@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Metro OD-SP Survey</title>
+<meta name="theme-color" content="#bfe3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm field tool, clinical, fast to tap
+   IDEA: a surveyor's clipboard form on a river survey map
+   PICTURE: the live form itself; mode strip as the route line
+   COLOUR and TYPE: sea #bfe3ee, land #fbfbf2, ink #13242e, route magenta #d6127e; Overpass
+   LAYOUT: one calm column, sticky mode strip, sections as legend panels */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--card:light-dark(#fff,#13262f);--ink:light-dark(#13242e,#e6f0f3);--mut:light-dark(#566872,#9fb4bc);--sea:light-dark(#bfe3ee,#173847);--acc:#d6127e;--line:light-dark(#d9e3e6,#25404c);--ok:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--sea);padding:18px max(4vw,14px) 14px}
+.top h1{font-size:clamp(24px,5vw,34px);font-weight:800}
+.top p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.modes{position:sticky;top:0;z-index:5;background:var(--ink);display:flex;gap:6px;padding:8px max(4vw,14px);overflow-x:auto}
+.modes button{flex:none;border:0;border-radius:22px;padding:10px 16px;min-height:44px;background:transparent;color:var(--bg);font-weight:600;cursor:pointer;border:2px solid transparent}
+.modes button[aria-pressed=true]{background:var(--acc);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(4vw,14px);font-size:14px;border-bottom:1px solid var(--line)}
+.bar .sp{flex:1}
+.pill{padding:3px 10px;border-radius:12px;background:var(--sea);font-weight:600}
+.pill.warn{background:var(--acc);color:#fff}
+.btn{border:2px solid var(--ink);background:transparent;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
+</style>
+<header class="top">
+  <h1>Water Metro Survey · Guwahati</h1>
+  <p>Pick the mode the respondent is using now. The questions match it.</p>
+</header>
+<nav class="modes" id="modes" aria-label="Survey type"></nav>
+<div class="bar">
+  <span id="stat" class="pill">0 saved</span><span id="pend" class="pill">0 to sync</span><span id="geo" class="pill">GPS off</span>
+  <span class="sp"></span>
+  <button class="btn" id="bClear" type="button">New</button>
+  <button class="btn" id="bRec" type="button">Records</button>
+</div>
+<style>
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 16px;overflow:hidden}
+section.sec>h2{font-size:18px;font-weight:800;padding:12px 16px;background:var(--sea);border-bottom:1px solid var(--line)}
+.q{padding:14px 16px;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.q[hidden]{display:none}
+.ql{font-weight:600;margin-bottom:8px;display:flex;gap:8px}
+.ql b{color:var(--acc);flex:none}
+.req::after{content:" *";color:var(--acc)}
+.hint{font-size:13px;color:var(--mut);margin:-4px 0 8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:22px;padding:8px 14px;min-height:44px;cursor:pointer;user-select:none}
+.opts input{position:absolute;opacity:0;width:1px;height:1px}
+.opts label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opts label:has(input:focus-visible){outline:3px solid var(--acc)}
+input[type=text],input[type=number],input[type=time],input[type=date],select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
+.grid5{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:6px}
+.grid5 span{font-size:12px;color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two label{font-size:13px;color:var(--mut)}
+.bad{outline:3px solid var(--acc);outline-offset:-3px;border-radius:6px}
+.rate{width:100%;border-collapse:collapse;font-size:14px}
+.rate th,.rate td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
+.rate td:first-child,.rate th:first-child{text-align:left}
+.rate input{width:22px;height:22px}
+.lad{border-left:4px solid var(--acc);padding:6px 0 6px 12px;margin-top:8px}
+.lad .row{padding:8px 0}
+.lad .big{font-size:22px;font-weight:800;color:var(--acc)}
+.res{font-weight:800;padding:8px 12px;border-radius:8px;background:var(--sea);display:inline-block;margin-top:6px}
+.note{font-size:14px;background:var(--sea);padding:10px 14px;border-radius:8px}
+@media(max-width:600px){.grid5{grid-template-columns:1fr 1fr}.grid5 .m{grid-column:1/-1}.grid5 span.h{display:none}.two{grid-template-columns:1fr}.rate{font-size:12px}}
+</style>
+<main>
+  <form id="f" novalidate></form>
+  <p id="msg" role="status" class="note" hidden></p>
+  <button class="btn pri" id="bSave" form="f" type="submit" style="width:100%;margin-top:4px;min-height:52px">Save response</button>
+</main>
+<style>
+dialog{border:0;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dl{padding:18px}
+.dl h3{font-size:20px;margin-bottom:10px}
+.dl .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.dl textarea{width:100%;height:120px;font:12px monospace}
+.dl small{color:var(--mut)}
+.rl{max-height:240px;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px}
+.rl div{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+</style>
+<dialog id="dlg"><div class="dl">
+  <h3>Records &amp; Google Sheets sync</h3>
+  <label for="url"><b>Google Apps Script Web App URL</b></label>
+  <input type="text" id="url" placeholder="https://script.google.com/macros/s/…/exec">
+  <small>Paste the URL from Deploy → Web app (see Code.gs). Responses stay saved on this device until they are sent.</small>
+  <div class="row">
+    <button class="btn pri" type="button" id="bSync">Sync now</button>
+    <button class="btn" type="button" id="bCsv">Download CSV</button>
+    <button class="btn" type="button" id="bCopy">Copy CSV</button>
+  </div>
+  <p id="sm" class="note" hidden></p>
+  <div class="rl" id="rl"></div>
+  <textarea id="csvbox" hidden readonly></textarea>
+  <div class="row"><button class="btn" type="button" id="bClose">Close</button></div>
+</div></dialog>
+<script>
+{
+/* Paste your Apps Script Web App URL in the Records dialog. TOKEN must match Code.gs. */
+const CONFIG={TOKEN:'PASTE_SAME_TOKEN_AS_CODE_GS',BATCH:20};
+const RK='gwm2_records'; // new key: old records are migrated as unsynced (server skips duplicates by _uid)
+const MODES=[
+ {id:'bus',name:'Bus',sheet:'OD SP Bus Commuter',stop:'bus stand',veh:'Bus',fare:'Bus fare',prob:['Traffic jam','Parking','Crowded buses','Long wait','Cost','Safety','Other']},
+ {id:'metro',name:'Metro',sheet:'OD SP Metro Commuter',stop:'metro station',veh:'Metro',fare:'Metro fare',prob:['Heat','Parking','Crowded metro','Long wait','Cost','Safety','Other']},
+ {id:'rail',name:'Commuter rail',sheet:'OD SP Rail Commuter',stop:'rail station',veh:'Train',fare:'Rail fare',prob:['Traffic jam','Parking','Crowded train','Long wait','Cost','Safety','Other']},
+ {id:'ipt',name:'IPT / Auto',sheet:'OD SP IPT Commuter',stop:'IPT / auto stand',veh:'IPT / Auto',fare:'IPT / Auto fare',prob:['Traffic jam','Parking','Crowded auto','Long wait','Cost','Safety','Other']},
+ {id:'ferry',name:'Ferry',sheet:'OD SP Ferry Commuter',stop:'ferry terminal',veh:'Ferry',fare:'Ferry fare',prob:['Getting to the ferry terminal','Parking','Crowded boats','Long wait','Cost','Safety','Other']}];
+const MODE_CODES=['1 Walk','2 Bicycle','3 Cycle-rickshaw','4 E-rickshaw / toto','5 Auto','6 Two-wheeler','7 Car','8 Taxi / app cab','9 Bike taxi','10 Shared taxi / matador','11 Govt bus','12 Private / mini bus','13 Metro','14 Local train','15 Tram','16 Ferry / launch','17 Boat','18 Other'];
+const TERM=['Gateway of Guwahati','Uzaan Bazaar','Umananda','Pandu Port','Guwahati Airport','Palashbari','IIT','North Guwahati','Rajadwar Ghat','Kurua','Sualkuchi','Choonsali'];
+const LIK=['Certainly not','Probably not','Not sure','Probably','Certainly'];
+const MULT=[2,1.5,1.25,1];
+const isF=A=>A.mode==='ferry', nF=A=>A.mode!=='ferry';
+const M=A=>MODES.find(m=>m.id===A.mode)||MODES[0];
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const autoCost=A=>num(A.s1_q7_cost)+num(A.s1_q9_fare)+num(A.s1_q8_cost);
+
+/* ---- question spec: k=column key, n=number, t=label (string or fn), ty=type ---- */
+function spec(A){const m=M(A);return [
+{sec:'Survey details',items:[
+ {k:'resp_id',t:'Respondent ID',ty:'text',req:1},
+ {k:'date',t:'Date',ty:'date',req:1},
+ {k:'day_type',t:'Day',ty:'radio',o:['Weekday','Weekend'],req:1},
+ {k:'interviewer',t:'Interviewer',ty:'text',req:1},
+ {k:'supervisor',t:'Supervisor',ty:'text'}]},
+{sec:'Step 1: Trip 1 in detail',items:[
+ {k:'s1_q1_from',n:1,t:'From (place + landmark)',ty:'text',req:1},
+ {k:'s1_q2_to',n:2,t:'To (place + landmark)',ty:'text',req:1},
+ {k:'s1_q3_purpose',n:3,t:'Trip purpose',ty:'radio',o:['Work','Business / trade','Education','Shopping','Religious','Leisure','Health','Social visit','Return home','Other'],req:1},
+ {k:'s1_q4_freq',n:4,t:'How often do you make this trip?',ty:'radio',o:['Daily','2–3 times a week','Weekly','Monthly','Rarely','First time'],req:1},
+ {k:'s1_q5_pax',n:5,t:'How many people are travelling with you?',ty:'number'},
+ {k:'s1_q6_start',n:6,t:'What time do you start this journey?',ty:'time'}]},
+{sec:'First and last mile: today',items:[
+ {k:'s1_q7',n:7,t:A=>`Today: from the origin to the ${M(A).stop} (first mile)`,ty:'flm'},
+ {k:'s1_q8',n:8,t:A=>`Today: from the ${M(A).stop} to the destination (last mile)`,ty:'flm'},
+ {k:'s1_q9_fare',n:9,t:A=>M(A).fare+' (Rs)',ty:'number',req:1},
+ {k:'s1_q10',n:10,t:A=>M(A).veh+': waiting time and time in the vehicle',ty:'pair'},
+ {k:'s1_q11_why',n:11,t:'Why do you use this mode?',ty:'radio',o:['Faster','Cheaper','Reliable','Comfortable','Safe','Only option','Other'],show:nF},
+ {k:'s1_q12_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
+ {k:'s1_q13_river',n:13,t:'Did this trip cross the river?',ty:'radio',o:A=>[isF(A)?'Yes, by ferry':'Yes, by bridge','No']},
+ {k:'s1_q13_via',t:A=>isF(A)?'Which ferry route?':'Which bridge?',ty:'text',show:A=>/^Yes/.test(A.s1_q13_river||'')},
+ {k:'s1_q14_luggage',n:14,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag','Heavy load / goods']},
+ {k:'s1_q15_problem',n:15,t:'Main problem on this trip',ty:'radio',o:A=>M(A).prob},
+ {k:'s1_q15_other',t:'Other problem, specify',ty:'text',show:A=>A.s1_q15_problem==='Other'},
+ {k:'s1_q16_ferry_used',n:16,t:'Have you used a ferry or boat in this city?',ty:'radio',o:['Often','Sometimes','Never'],show:nF},
+ {k:'s1_q17_why_not',n:17,t:'Why are you not using the ferry for this trip?',ty:'radio',o:['Ghat too far','Slow','Not frequent','Did not know','Unsafe','Timing does not suit','Other'],show:A=>nF(A)&&['Sometimes','Never'].includes(A.s1_q16_ferry_used)},
+ {k:'s1_q17_why_ferry',n:17,t:'Why are you using the ferry for this trip?',ty:'radio',o:['Faster','Cheaper','No traffic','Comfortable','Only option','Other'],show:isF},
+ {k:'s1_q18_term_o',n:18,t:'Nearest ferry terminal to origin',ty:'select',o:TERM,req:1},
+ {k:'s1_q19_term_d',n:19,t:'Nearest ferry terminal to destination',ty:'select',o:TERM,req:1}]},
+{sec:'First and last mile: with the ferry',show:nF,items:[
+ {k:'s1_q20',n:20,t:'With the ferry: origin to the nearest terminal (respondent’s estimate)',ty:'flm'},
+ {k:'s1_q21',n:21,t:'With the ferry: nearest terminal to the destination (respondent’s estimate)',ty:'flm'}]},
+{sec:'Step 2: Shift to ferry',show:nF,items:[
+ {k:'s2_q22_willing',n:22,t:A=>`Are you willing to consider shifting if a ferry were available between ${A.s1_q18_term_o||'________'} and ${A.s1_q19_term_d||'________'}?`,ty:'radio',o:LIK,req:1},
+ {k:'s2_q23_attract',n:23,t:'What would attract you to shift to the ferry? (choose 1)',ty:'radio',o:['Lower cost / fare','Reduction in total journey time','Less waiting time','More comfort and safety','Other'],req:1,show:A=>A.s2_q22_willing&&A.s2_q22_willing!=='Certainly not'},
+ {k:'s2_q23_other',t:'Other, specify',ty:'text',show:A=>A.s2_q23_attract==='Other'},
+ {k:'s2_q23_howmuch',t:'By how much?',ty:'radio',o:['10%','20%','30%'],show:A=>A.s2_q23_attract&&A.s2_q23_attract!=='Other'},
+ {k:'sp_cost',t:'SP cost game (continue until the respondent says YES)',ty:'ladder',kind:'cost',show:A=>['Reduction in total journey time','Less waiting time','More comfort and safety'].includes(A.s2_q23_attract)},
+ {k:'sp_time',t:'SP time game (continue until the respondent says YES)',ty:'ladder',kind:'time',show:A=>A.s2_q23_attract==='Lower cost / fare'}]},
+{sec:'Rate the present boat service',show:isF,items:[
+ {k:'f_rate',t:'Rate each item',ty:'rate',rows:['How often boats come','Running on time','Safety','Seats and comfort','Ghat cleanliness and toilets','Getting to the ghat','Ticket price']},
+ {k:'f_wtp',t:'Are you willing to pay more for reduction in time / less waiting time / more comfort and safety?',ty:'radio',o:['Yes','No'],req:1},
+ {k:'sp_fare',t:'SP fare game (continue until the respondent says YES)',ty:'ladder',kind:'fare',show:A=>A.f_wtp==='Yes'}]},
+{sec:'Vehicle taken on the boat',show:isF,items:[
+ {k:'f_q21_vehicle',n:21,t:'Are you taking a vehicle on the boat for this trip?',ty:'radio',o:['None','Bicycle','Two-wheeler']},
+ {k:'f_q22_charge',n:22,t:'Charge paid for the vehicle, one way (Rs)',ty:'number',show:A=>/Bicycle|Two/.test(A.f_q21_vehicle||'')},
+ {k:'f_q22_often',t:'How often do you carry it?',ty:'radio',o:['Every trip','Sometimes'],show:A=>/Bicycle|Two/.test(A.f_q21_vehicle||'')},
+ {k:'f_q23_nocarry',n:23,t:'The water metro will not carry bicycles or two-wheelers. What would you do?',ty:'radio',o:['Park at the ghat and use the ferry','Not bring vehicle from home','Go by road / bridge','Other'],show:A=>/Bicycle|Two/.test(A.f_q21_vehicle||'')},
+ {k:'f_q24_parking',n:24,t:'Parking charge you would accept per day (Rs)',ty:'number',show:A=>/Bicycle|Two/.test(A.f_q21_vehicle||'')&&/^Park/.test(A.f_q23_nocarry||'')},
+ {k:'f_q25_alt',n:25,t:'If this boat service stopped, how would you travel?',ty:'select',o:MODE_CODES}]},
+{sec:'Step 3',items:[
+ {k:'s3_q1_mattered',n:1,t:'What mattered most when you chose? (up to two)',ty:'check',max:2,o:['Travel time','Fare','Waiting','Getting to the terminal','Comfort','Safety on water','One ticket','Other']},
+ {k:'s3_q2_boat_comfort',n:2,t:'How comfortable are you travelling by boat?',ty:'radio',o:['Not at all','A little','Fairly','Very']},
+ {k:'s3_q3_nobike',n:3,t:'If there is no bike transport facility in the ferry, how likely are you to use it for this trip?',ty:'radio',o:LIK,show:A=>nF(A)&&/Bicycle|Two-wheeler/.test((A.s1_q7_mode||'')+' '+(A.s1_q8_mode||''))},
+ {k:'s3_q4_monsoon',n:4,t:A=>isF(A)?'Do you use the ferry in the monsoon months (June to September)?':'Would you use the ferry in the monsoon months (June to September)?',ty:'radio',o:['Yes, the same','Less often','No']}]},
+{sec:'About you',items:[
+ {k:'ab_q1_gender',n:1,t:'Gender',ty:'radio',o:['Male','Female','Other'],req:1},
+ {k:'ab_q2_age',n:2,t:'Age group',ty:'radio',o:['18–30','31–45','46–60','Above 60'],req:1},
+ {k:'ab_q3_occ',n:3,t:'Occupation',ty:'radio',o:['Service','Business','Student','Homemaker','Labour','Retired','Other']},
+ {k:'ab_q4_income',n:4,t:'Monthly household income',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
+ {k:'ab_q5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}]}
+const val=(f,A)=>typeof f==='function'?f(A):f;
+
+/* ---- state ---- */
+let A=ls.get('gwm_draft',null)||{};
+function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
+ const o={mode:keep.mode||'bus',interviewer:keep.interviewer||'',supervisor:keep.supervisor||'',location:keep.location||''};
+ o.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+ o.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday';
+ o.resp_id=`GWM-${o.date.replace(/-/g,'').slice(2)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+ o._start=d.toISOString();return o}
+if(!A.resp_id)A=fresh(ls.get('gwm_keep',{}));
+const F=document.getElementById('f');
+
+/* ---- location (GPS) ---- */
+let GEO={lat:'',lng:'',acc:'',t:'',status:'off'};
+function geoPill(){const g=document.getElementById('geo');if(!g)return;
+ g.textContent=GEO.status==='ok'?`GPS ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked':'GPS off';
+ g.classList.toggle('warn',GEO.status!=='ok')}
+function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
+ GEO.status='wait';geoPill();
+ navigator.geolocation.watchPosition(
+  p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},
+  e=>{GEO.status=e.code===1?'denied':'off';geoPill()},
+  {enableHighAccuracy:true,maximumAge:15000,timeout:20000})}
+
+/* ---- render ---- */
+function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
+ return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
+function field(it){const k=it.k,v=A[k]??'';
+ switch(it.ty){
+ case 'text':case 'date':case 'time':return `<input type="${it.ty}" name="${k}" id="i_${k}" value="${esc(v)}">`;
+ case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
+ case 'radio':return opts(it,k,'radio',val(it.o,A),v);
+ case 'check':return `<div class="hint">Choose up to ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
+ case 'select':return `<select name="${k}" id="i_${k}"><option value="">Select…</option>${it.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+ case 'flm':return `<div class="grid5"><span class="h">Mode</span><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span>
+  <select class="m" name="${k}_mode" aria-label="Mode"><option value="">Mode…</option>${MODE_CODES.map(o=>`<option${o===A[k+'_mode']?' selected':''}>${o}</option>`).join('')}</select>
+  ${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
+ case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
+ case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
+ }}
+function render(){const S=spec(A);
+ document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${m.name}</button>`).join('');
+ F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${esc(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
+ refresh()}
+
+/* ---- ladders ---- */
+function ladderInfo(kind,A){
+ if(kind==='cost')return{auto:autoCost(A),money:1,lab:'Right now, your daily cost of the trip is (Rs)',ask:'If, with the ferry, the cost of the trip is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ if(kind==='time')return{auto:num(A.s1_q12_d2d),money:0,lab:'Right now, your daily travel time for the trip is (min)',ask:'If, with the ferry, the time of the trip is',unit:'min',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ return{auto:num(A.s1_q9_fare),money:1,lab:'Right now, your ferry fare is (Rs)',ask:'If the ferry fare is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?'}}
+const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
+function drawLadder(it){const k=it.k,L=ladderInfo(it.kind,A);
+ if(!A[k+'_base_edited']){A[k+'_base']=L.auto||'';const inp=F.elements[k+'_base'];if(inp&&document.activeElement!==inp)inp.value=A[k+'_base']}
+ document.getElementById('lb_'+k).textContent=L.lab+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
+ const base=num(A[k+'_base']);let h='',stop=false,acc=null;
+ MULT.forEach((m,i)=>{if(stop)return;const key=`${k}_${i+1}`,v=A[key]||'';
+  const amt=Math.round(base*m*100)/100;
+  h+=`<div class="row"><div>${L.ask} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${L.tail}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
+  if(v==='Yes'){stop=true;acc={m,amt}}else if(v!=='No')stop=true});
+ const done=acc||MULT.every((m,i)=>A[`${k}_${i+1}`]==='No');
+ A[k+'_accept_mult']=acc?acc.m:(done?'None':'');A[k+'_accept_value']=acc?acc.amt:'';
+ if(acc)h+=`<div class="res">Accepted at ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">Did not accept at any level</div>`;
+ const box=document.getElementById('lad_'+k);if(box.innerHTML!==h)box.innerHTML=h}
+/* clear later ladder steps when an earlier answer changes to Yes */
+function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}`;if(hit)delete A[key];if(A[key]==='Yes'||!A[key])hit=true})}
+
+/* ---- visibility + dynamic text ---- */
+function refresh(){const S=spec(A);
+ S.forEach((s,si)=>{const sv=!s.show||s.show(A);document.getElementById('sec'+si).hidden=!sv;
+  s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
+   document.getElementById('t_'+it.k).textContent=val(it.t,A);
+   if(vis&&it.ty==='ladder')drawLadder(it)})});
+ ls.set('gwm_draft',A)}
+
+/* ---- input handling ---- */
+function onInput(e){const el=e.target;if(!el.name)return;
+ if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
+  if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
+ else A[el.name]=el.value;
+ if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
+ const lk=el.name.match(/^(sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
+ el.closest('.q')?.classList.remove('bad');
+ refresh()}
+F.addEventListener('input',onInput);F.addEventListener('change',onInput);
+document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===A.mode)return;
+ A.mode=b.dataset.m;render();window.scrollTo({top:0})});
+
+/* ---- validation + save ---- */
+function visibleItems(){const S=spec(A),out=[];S.forEach(s=>{if(s.show&&!s.show(A))return;s.items.forEach(it=>{if(!it.show||it.show(A))out.push(it)})});return out}
+function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait','cost'].map(s=>it.k+'_'+s);case 'pair':return[it.k+'_wait',it.k+'_ivt'];
+ case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
+const ALLKEYS=(()=>{const seen=new Set(),o=[];MODES.forEach(m=>spec({mode:m.id}).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
+F.addEventListener('submit',e=>{e.preventDefault();const items=visibleItems();let first=null;
+ items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
+  if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
+  if(it.ty==='ladder'&&!A[it.k+'_accept_mult']){w.classList.add('bad');first=first||w}});
+ if(first){first.scrollIntoView({behavior:'smooth',block:'center'});say('Please answer the highlighted questions.');return}
+ const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
+ const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
+ rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;
+ const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);
+ const kp={mode:A.mode,interviewer:A.interviewer,supervisor:A.supervisor,location:A.location};ls.set('gwm_keep',kp);
+ A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
+document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('gwm_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
+function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
+
+/* ---- records, sync, csv ---- */
+if(!localStorage.getItem(RK)&&localStorage.getItem('gwm_records'))ls.set(RK,JSON.parse(localStorage.getItem('gwm_records')).map(r=>({rec:r.rec,synced:false})));
+const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
+urlI.value=ls.get('gwm_url','');urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
+function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
+ document.getElementById('stat').textContent=R.length+' saved';const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
+ document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_q1_from)} → ${esc(r.rec.s1_q2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
+let busy=false,again=false,retryT=0,backoff=5000;
+/* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
+async function sync(){const url=ls.get('gwm_url','');const sm=document.getElementById('sm');
+ if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
+ if(busy){again=true;return}busy=true;clearTimeout(retryT);
+ const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0;
+ for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:CONFIG.TOKEN,records:part.map(r=>r.rec)})});
+   const j=await res.json();if(!j.ok)throw new Error(j.error||'server');
+   const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
+  }catch(e){fail=todo.length-i;break}
+ }
+ ls.set(RK,R);busy=false;counts();
+ if(again){again=false;setTimeout(sync,0)}
+ if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
+ sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
+function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
+ const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
+document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
+document.getElementById('bClose').addEventListener('click',()=>dlg.close());
+document.getElementById('bSync').addEventListener('click',sync);
+document.getElementById('bCsv').addEventListener('click',()=>{const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gwm_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
+ const t=document.getElementById('csvbox');t.value=csv();t.hidden=false});
+document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
+window.addEventListener('online',sync);
+render();counts();startGeo();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+}
+</script>
+</body>
+</html>
