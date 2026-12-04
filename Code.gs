@@ -1,29 +1,34 @@
 // Guwahati OD-SP survey receiver (Google Apps Script).
 // Bind this to a NEW Google Sheet (not the Srinagar one).
-// Setup: Extensions > Apps Script > paste this > set TOKEN below > Deploy > New deployment > Web app
+// Setup: Extensions > Apps Script > paste this > Deploy > New deployment > Web app
 //        Execute as: Me | Who has access: Anyone > copy the /exec URL into the app's Records dialog.
+// Surveyors log in with ID + PIN. Their rows live in the "Surveyors" tab (created on first run).
+// Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
-const TOKEN = 'PASTE_SAME_TOKEN_AS_INDEX_HTML'; // must match CONFIG.TOKEN in index.html
-const UID_RE = /^[A-Za-z0-9-]{8,80}$/;          // accepted id format (crypto.randomUUID or fallback)
-const MAX_BATCH = 50;                           // phone sends 20 per request
+const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
+const MAX_BATCH = 50;                  // phone sends 20 per request
+const MAX_FAILS = 5;                   // wrong PINs before an ID is locked (owner unlocks by setting fails to 0)
+const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails
 
 // Health check: open the /exec URL in a browser -> {"ok":true,...}
 function doGet() {
   return json({ ok: true, service: 'gwm-survey', time: new Date().toISOString() });
 }
 
-// Phone sends {token, records:[...]}. We reply {ok, accepted:[_uid...]}.
+// Phone sends {action:'login', id, pin}  -> {ok, name} or {ok:false, error}
+// Phone sends {id, pin, records:[...]}   -> {ok, accepted:[_uid...]}
 // The phone marks a record "synced" ONLY if its _uid is in "accepted".
 function doPost(e) {
+  const lock = LockService.getScriptLock();
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (body.token !== TOKEN) return json({ ok: false, error: 'bad token' });
-    const recs = (body.records || []).slice(0, MAX_BATCH);
-    const lock = LockService.getScriptLock();
-    // Two phones writing at once: second one waits up to 25 s, else asks the phone to retry later.
-    if (!lock.tryLock(25000)) return json({ ok: false, error: 'busy, retry' });
+    if (!lock.tryLock(25000)) return json({ ok: false, error: 'busy, retry' }); // many phones at once
     try {
-      return json({ ok: true, accepted: writeRecords(recs) });
+      const who = checkLogin(body.id, body.pin);
+      if (!who.ok) return json(who);
+      if (body.action === 'login') return json({ ok: true, name: who.name });
+      const recs = (body.records || []).slice(0, MAX_BATCH);
+      return json({ ok: true, accepted: writeRecords(recs, who.id) });
     } finally {
       lock.releaseLock();
     }
@@ -32,13 +37,48 @@ function doPost(e) {
   }
 }
 
+// Checks ID + PIN against the Surveyors tab. Counts wrong tries and locks the ID after MAX_FAILS.
+function checkLogin(id, pin) {
+  const sh = surveyorsSheet();
+  const last = sh.getLastRow();
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, 5).getValues() : [];
+  const want = String(id || '').trim().toLowerCase();
+  const idx = rows.findIndex(r => String(r[0]).trim().toLowerCase() === want);
+  if (!want || idx < 0) return { ok: false, error: 'ID not found' };
+  const row = idx + 2; // sheet row number
+  const name = String(rows[idx][2] || want);
+  if (String(rows[idx][3]).trim().toLowerCase() !== 'yes') return { ok: false, error: 'ID inactive, ask supervisor' };
+  if (Number(rows[idx][4]) >= MAX_FAILS) return { ok: false, error: 'ID locked after wrong PINs, ask supervisor' };
+  if (String(rows[idx][1]).trim() !== String(pin || '').trim()) {
+    sh.getRange(row, 5).setValue(Number(rows[idx][4] || 0) + 1);
+    return { ok: false, error: 'wrong PIN' };
+  }
+  if (Number(rows[idx][4])) sh.getRange(row, 5).setValue(0);
+  return { ok: true, id: String(rows[idx][0]).trim(), name: name };
+}
+
+// Creates the Surveyors tab with headers on first use. PIN column is plain text so "0123" keeps its zeros.
+function surveyorsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(SURV_TAB);
+  if (!sh) {
+    sh = ss.insertSheet(SURV_TAB);
+    sh.getRange(1, 1, 1, 5).setValues([['id', 'pin', 'name', 'active', 'fails']]);
+    sh.getRange('B:B').setNumberFormat('@');
+    sh.getRange(2, 4, 1, 1).setValue('yes');
+  }
+  return sh;
+}
+
 // Writes each record to the sheet named by rec.sheet (e.g. "OD SP Bus Commuter").
+// surveyorId comes from the verified login, never from the phone's record.
 // Skips a record already in the sheet (same _uid in column A) but still acknowledges it.
-function writeRecords(recs) {
+function writeRecords(recs, surveyorId) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const groups = {};
   recs.forEach(r => {
     if (!r || !UID_RE.test(String(r._uid || ''))) return; // no valid id: not saved, not acknowledged
+    r.surveyor_id = surveyorId;
     const name = String(r.sheet || 'Responses').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
     (groups[name] = groups[name] || []).push(r);
   });

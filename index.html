@@ -105,6 +105,8 @@ dialog::backdrop{background:#0008}
   <label for="url"><b>Google Apps Script Web App URL</b></label>
   <input type="text" id="url" placeholder="https://script.google.com/macros/s/…/exec">
   <small>Paste the URL from Deploy → Web app (see Code.gs). Responses stay saved on this device until they are sent.</small>
+  <div class="row"><input type="text" id="sid" placeholder="Surveyor ID" autocomplete="username"><input type="password" inputmode="numeric" id="spin" placeholder="PIN" autocomplete="current-password"></div>
+  <div class="row"><button class="btn pri" type="button" id="bLogin">Log in</button><button class="btn" type="button" id="bLogout">Log out</button><span id="who" class="pill"></span></div>
   <div class="row">
     <button class="btn pri" type="button" id="bSync">Sync now</button>
     <button class="btn" type="button" id="bCsv">Download CSV</button>
@@ -117,8 +119,8 @@ dialog::backdrop{background:#0008}
 </div></dialog>
 <script>
 {
-/* Paste your Apps Script Web App URL in the Records dialog. TOKEN must match Code.gs. */
-const CONFIG={TOKEN:'PASTE_SAME_TOKEN_AS_CODE_GS',BATCH:20};
+/* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
+const CONFIG={BATCH:20};
 const RK='gwm2_records'; // new key: old records are migrated as unsynced (server skips duplicates by _uid)
 const MODES=[
  {id:'bus',name:'Bus',sheet:'OD SP Bus Commuter',stop:'bus stand',veh:'Bus',fare:'Bus fare',prob:['Traffic jam','Parking','Crowded buses','Long wait','Cost','Safety','Other']},
@@ -295,7 +297,9 @@ function visibleItems(){const S=spec(A),out=[];S.forEach(s=>{if(s.show&&!s.show(
 function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait','cost'].map(s=>it.k+'_'+s);case 'pair':return[it.k+'_wait',it.k+'_ivt'];
  case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];MODES.forEach(m=>spec({mode:m.id}).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
-F.addEventListener('submit',e=>{e.preventDefault();const items=visibleItems();let first=null;
+F.addEventListener('submit',e=>{e.preventDefault();
+ if(!ls.get('gwm_auth',null)){say('Pehle login karein: Records (📋) mein Surveyor ID aur PIN daalein.');return}
+ const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
   if(it.ty==='ladder'&&!A[it.k+'_accept_mult']){w.classList.add('bad');first=first||w}});
@@ -318,20 +322,34 @@ function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_q1_from)} → ${esc(r.rec.s1_q2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
-async function sync(){const url=ls.get('gwm_url','');const sm=document.getElementById('sm');
+async function sync(){const url=ls.get('gwm_url','');const sm=document.getElementById('sm'),au=ls.get('gwm_auth',null);
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
+ if(!au){sm.hidden=false;sm.textContent='Pehle login karein (Records mein ID aur PIN).';return}
  if(busy){again=true;return}busy=true;clearTimeout(retryT);
- const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0;
+ const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
-  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:CONFIG.TOKEN,records:part.map(r=>r.rec)})});
-   const j=await res.json();if(!j.ok)throw new Error(j.error||'server');
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,records:part.map(r=>r.rec)})});
+   const j=await res.json();if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
    const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
-  }catch(e){fail=todo.length-i;break}
+  }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
  ls.set(RK,R);busy=false;counts();
+ if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync ruka: ${authErr}. Supervisor se baat karein.`;return}
  if(again){again=false;setTimeout(sync,0)}
  if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
  sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
+/* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
+function showAuth(){const a=ls.get('gwm_auth',null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in'}
+async function login(){const url=ls.get('gwm_url','')||urlI.value.trim();const sm=document.getElementById('sm');
+ const id=document.getElementById('sid').value.trim(),pin=document.getElementById('spin').value.trim();
+ if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
+ if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
+ try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
+  const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
+  ls.set('gwm_auth',{id,pin,name:j.name});document.getElementById('spin').value='';showAuth();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
+ }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
+document.getElementById('bLogin').addEventListener('click',login);
+document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem('gwm_auth');showAuth()});
 function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
@@ -342,7 +360,7 @@ document.getElementById('bCsv').addEventListener('click',()=>{const b=new Blob([
  const t=document.getElementById('csvbox');t.value=csv();t.hidden=false});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
-render();counts();startGeo();
+render();counts();showAuth();startGeo();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 }
 </script>
