@@ -1,0 +1,196 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passenger Vehicle OD Survey (Road)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f4f8fa;color:#13242e}
+header{background:#13242e;color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0} header small{opacity:.85}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+main{max-width:720px;margin:0 auto;padding:12px}
+.card{background:#fff;border-radius:10px;padding:14px;margin:10px 0;box-shadow:0 1px 2px #0002}
+.card h2{font-size:15px;margin:0 0 8px;color:#0b5d7a}
+.q-wrap{padding:8px 0;border-bottom:1px solid #eee}
+.q-wrap.bad{background:#fde2e2;border-radius:6px}
+.q{display:block;font-weight:600;margin-bottom:4px}
+.q-wrap small{display:block;color:#567;margin-bottom:4px}
+input[type=text],input[type=number],input[type=time],select,textarea{width:100%;box-sizing:border-box;padding:9px;font-size:16px;border:1px solid #bbb;border-radius:6px}
+.opts label{display:inline-block;margin:4px 12px 4px 0}
+input[type=radio],input[type=checkbox]{transform:scale(1.2);margin-right:4px}
+button{padding:11px 16px;font-size:15px;border:0;border-radius:8px;background:#0b5d7a;color:#fff}
+button.sec{background:#e4eef2;color:#13242e}
+#msg{padding:10px;border-radius:8px;background:#fff3cd;margin:8px 0}
+.pill{font-size:13px;padding:4px 8px;border-radius:99px;background:#e4eef2;color:#13242e}
+.pill.warn{background:#ffe08a}
+details summary{cursor:pointer;font-weight:600;color:#0b5d7a}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffe3c2"><link rel="icon" href="icon.svg"></head><body>
+<header><div class="bar"><div><h1>Passenger Vehicle OD Survey (Road)</h1><small id="who">Not logged in</small></div>
+<div><span class="pill" id="stat"></span> <span class="pill" id="pend"></span></div></div></header>
+<main>
+<details class="card" open><summary>Surveyor login (ek baar, phir same phone par yaad rahega)</summary>
+ <div class="bar" style="margin-top:8px"><input id="sid" type="text" placeholder="Surveyor ID" style="flex:1"><input id="spin" type="password" inputmode="numeric" placeholder="PIN" style="flex:1"></div>
+ <div style="margin-top:6px"><input id="url" type="text" placeholder="Apps Script /exec URL"></div>
+ <div class="bar" style="margin-top:8px"><button type="button" id="bLogin">Login</button><button type="button" class="sec" id="bLogout">Logout</button><button type="button" class="sec" id="bSync">Sync now</button></div>
+</details>
+<div id="msg" hidden></div>
+<form id="f" autocomplete="off" onsubmit="return false"></form>
+<div class="card"><div class="bar"><button type="button" id="bSave">Save record</button><button type="button" class="sec" id="bClear">Clear respondent</button></div></div>
+</main>
+<script>
+
+const S = {"id": "road_od", "title": "Passenger Vehicle OD Survey (Road)", "name": "OD Pass Road", "sheet": "OD Pass Road", "keep": ["site_no", "road", "location", "direction", "to_place", "enumerator", "shift_no", "date", "sheet_no", "checked_by", "s_no"], "autoInc": "s_no", "sections": [{"title": "Site details (header, har vehicle par same rahega)", "items": [{"k": "site_no", "label": "Site no.", "t": "text", "req": true, "hint": null, "show": null}, {"k": "road", "label": "Road", "t": "text", "req": true, "hint": null, "show": null}, {"k": "location", "label": "Location", "t": "text", "req": false, "hint": null, "show": null}, {"k": "direction", "label": "Direction (from)", "t": "text", "req": true, "hint": null, "show": null}, {"k": "to_place", "label": "To", "t": "text", "req": false, "hint": null, "show": null}, {"k": "enumerator", "label": "Name of enumerator", "t": "text", "req": true, "hint": null, "show": null}, {"k": "shift_no", "label": "Shift no.", "t": "text", "req": false, "hint": null, "show": null}, {"k": "date", "label": "Date", "t": "text", "req": true, "hint": "DD/MM/YYYY", "show": null}, {"k": "sheet_no", "label": "Sheet no.", "t": "text", "req": false, "hint": null, "show": null}, {"k": "checked_by", "label": "Checked by", "t": "text", "req": false, "hint": null, "show": null}]}, {"title": "Vehicle record (save karne par S.No +1 hoga)", "items": [{"k": "s_no", "label": "S.No", "t": "num", "req": true, "hint": null, "show": null}, {"k": "time", "label": "Time", "t": "time", "req": true, "hint": null, "show": null}, {"k": "vehicle_type", "label": "Vehicle type", "t": "select", "opts": ["1 Two Wheeler", "2 Hired Auto", "3 Private Car / Jeep / Van / SUV", "4 Hired Taxi", "5 Hired Mini Bus"], "req": true, "hint": null, "show": null}, {"k": "occupancy", "label": "Occupancy (persons)", "t": "num", "req": false, "hint": null, "show": null}, {"k": "origin", "label": "Origin (place / area)", "t": "text", "req": false, "hint": null, "show": null}, {"k": "destination", "label": "Destination (place / area)", "t": "text", "req": false, "hint": null, "show": null}, {"k": "trip_km", "label": "Trip length (km)", "t": "num", "req": false, "hint": null, "show": null}, {"k": "trip_min", "label": "Time taken (min)", "t": "num", "req": false, "hint": null, "show": null}, {"k": "purpose", "label": "Trip purpose", "t": "select", "opts": ["W Work", "B Business", "E Education", "O Social", "S Shopping", "T Tourism", "R Religious", "M Medical", "H Return home", "A Others"], "req": false, "hint": null, "show": null}, {"k": "frequency", "label": "Frequency", "t": "select", "opts": ["1 Daily", "2 Weekly", "3 Monthly", "4 Only once", "5 Occasionally"], "req": false, "hint": null, "show": null}, {"k": "cost_rs", "label": "Trip cost (Rs)", "t": "num", "req": false, "hint": null, "show": null}, {"k": "return_24h", "label": "Return within 24 hours?", "t": "radio", "opts": ["Yes", "No"], "req": false, "hint": null, "show": null}, {"k": "goods", "label": "Luggage or goods carried", "t": "select", "opts": ["0 None", "S Small bag", "L Heavy load / goods"], "req": false, "hint": null, "show": null}, {"k": "main_problem", "label": "Main problem on this trip", "t": "select", "opts": ["T Traffic jam", "P Parking", "C Cost", "S Safety", "H Too hot / too cold"], "req": false, "hint": null, "show": null}, {"k": "why_no_ferry", "label": "Why not using ferry for this trip?", "t": "select", "opts": ["1 Ghat too far from O/D", "2 Ferry is slow", "3 Frequency is less / waiting time is more", "4 Timing does not suit", "5 Unsafe"], "req": false, "hint": null, "show": null}, {"k": "willing_ferry", "label": "Willing to shift to AC ferry?", "t": "radio", "opts": ["Yes", "No", "Maybe"], "req": false, "hint": null, "show": null}, {"k": "why_willing", "label": "Why?", "t": "text", "req": false, "hint": null, "show": null}]}], "target": "road_od"};
+const CONFIG = { BATCH: 20 };
+const RK = 'rec_' + S.id, DK = 'draft_' + S.id;
+const ITEMS = S.sections.flatMap(s => s.items);
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+let A = ls.get(DK, {});
+const F = $('f');
+
+function say(t) { const m = $('msg'); m.textContent = t; m.hidden = !t; }
+function url() { return ls.get('gwm_url', ''); }
+
+function field(it) {
+  const v = A[it.k] ?? '';
+  const name = 'name="' + it.k + '"';
+  let inp = '';
+  switch (it.t) {
+    case 'radio':
+      inp = '<div class="opts">' + it.opts.map(o => `<label><input type="radio" ${name} value="${esc(o)}"${v === o ? ' checked' : ''}> ${esc(o)}</label>`).join('') + '</div>'; break;
+    case 'check': {
+      const cur = String(v).split('; ');
+      inp = '<div class="opts">' + it.opts.map(o => `<label><input type="checkbox" ${name} value="${esc(o)}"${cur.includes(o) ? ' checked' : ''}> ${esc(o)}</label>`).join('') + '</div>'; break;
+    }
+    case 'select':
+      inp = `<select ${name}><option value="">-- choose --</option>` + it.opts.map(o => `<option value="${esc(o)}"${v === o ? ' selected' : ''}>${esc(o)}</option>`).join('') + '</select>'; break;
+    case 'area': inp = `<textarea ${name} rows="2">${esc(v)}</textarea>`; break;
+    case 'num': inp = `<input type="number" inputmode="decimal" step="any" ${name} value="${esc(v)}">`; break;
+    case 'time': inp = `<input type="time" ${name} value="${esc(v)}">`; break;
+    default: inp = `<input type="text" ${name} value="${esc(v)}">`;
+  }
+  return `<div class="q-wrap" id="w_${it.k}"><span class="q">${esc(it.label)}${it.req ? ' *' : ''}</span>` +
+         (it.hint ? `<small>${esc(it.hint)}</small>` : '') + inp + '</div>';
+}
+
+function render() {
+  F.innerHTML = S.sections.map((s, si) =>
+    `<section class="card" id="sec${si}"><h2>${esc(s.title)}</h2>${s.items.map(field).join('')}</section>`).join('');
+  refresh();
+}
+
+function shown(it) { return !(it.show && A[it.show.k] !== it.show.eq); }
+
+function refresh() {
+  ITEMS.forEach(it => { const w = $('w_' + it.k); if (w) w.hidden = !shown(it); });
+}
+
+function collect() {
+  ITEMS.forEach(it => {
+    if (it.t === 'radio') { const c = F.querySelector(`input[name="${it.k}"]:checked`); A[it.k] = c ? c.value : ''; }
+    else if (it.t === 'check') { A[it.k] = [...F.querySelectorAll(`input[name="${it.k}"]:checked`)].map(x => x.value).join('; '); }
+    else { const el = F.querySelector(`[name="${it.k}"]`); if (el) A[it.k] = el.value; }
+  });
+  ls.set(DK, A);
+}
+
+F.addEventListener('input', () => { collect(); refresh(); });
+F.addEventListener('change', () => { collect(); refresh(); });
+
+function counts() {
+  const R = ls.get(RK, []), p = R.filter(r => !r.synced).length;
+  $('stat').textContent = R.length + ' saved';
+  const pe = $('pend'); pe.textContent = p + ' to sync'; pe.classList.toggle('warn', p > 0);
+}
+
+function showAuth() {
+  const a = ls.get('gwm_auth', null);
+  $('who').textContent = a ? 'Logged in: ' + a.name : 'Not logged in';
+}
+
+function post(body) {
+  return fetch(url(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+    .then(r => r.json());
+}
+
+async function login() {
+  const u = $('url').value.trim() || url();
+  if (!u) { say('Apps Script /exec URL daalein.'); return; }
+  ls.set('gwm_url', u);
+  const id = $('sid').value.trim(), pin = $('spin').value.trim();
+  if (!id || !pin) { say('Surveyor ID aur PIN dono daalein.'); return; }
+  try {
+    const j = await post({ action: 'login', id, pin });
+    if (!j.ok) throw new Error(j.error || 'login failed');
+    ls.set('gwm_auth', { id, pin, name: j.name || id });
+    showAuth(); say('Login ok.');
+  } catch (e) { say('Login fail: ' + e.message); }
+}
+
+async function sync() {
+  const au = ls.get('gwm_auth', null);
+  if (!url() || !au) { say('Pehle login karein.'); return; }
+  const R = ls.get(RK, []), todo = R.filter(r => !r.synced);
+  let err = '';
+  for (let i = 0; i < todo.length; i += CONFIG.BATCH) {
+    const part = todo.slice(i, i + CONFIG.BATCH);
+    try {
+      const j = await post({ id: au.id, pin: au.pin, target: S.target, records: part.map(r => r.rec) });
+      if (!j.ok) throw Object.assign(new Error(j.error || 'server'), { auth: /PIN|ID|locked|inactive/.test(j.error || '') });
+      const acc = new Set(j.accepted || []);
+      part.forEach(r => { if (acc.has(r.rec._uid)) r.synced = true; });
+    } catch (e) {
+      err = e.message;
+      if (e.auth) break;
+      break;
+    }
+  }
+  ls.set(RK, R); counts();
+  const left = R.filter(r => !r.synced).length;
+  say(left ? 'Sync adhura. Baaki: ' + left + (err ? ' | ' + err : '') : 'Sab records sync ho gaye.');
+}
+
+$('bLogin').addEventListener('click', login);
+$('bLogout').addEventListener('click', () => { localStorage.removeItem('gwm_auth'); showAuth(); say('Logged out.'); });
+$('bSync').addEventListener('click', sync);
+window.addEventListener('online', sync);
+
+$('bSave').addEventListener('click', () => {
+  collect();
+  ITEMS.forEach(it => { const w = $('w_' + it.k); if (w) w.classList.remove('bad'); });
+  if (S.screen && S.screen.some(k => A[k] !== 'Yes')) {
+    say('Respondent eligible nahi hai (screening mein No ya khali). Form save nahi hoga.'); return;
+  }
+  const bad = ITEMS.filter(it => it.req && shown(it) && !A[it.k]);
+  if (bad.length) {
+    bad.forEach(it => $('w_' + it.k).classList.add('bad'));
+    $('w_' + bad[0].k).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    say('Ye fields bharein: ' + bad.map(i => i.label).join(' | ')); return;
+  }
+  const rec = {
+    _uid: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
+    sheet: S.sheet, form: S.name, saved_at: new Date().toISOString()
+  };
+  ITEMS.forEach(it => { rec[it.k] = shown(it) ? (A[it.k] ?? '') : ''; });
+  const R = ls.get(RK, []); R.push({ rec, synced: false }); ls.set(RK, R);
+  const keep = {};
+  (S.keep || []).forEach(k => { keep[k] = A[k] ?? ''; });
+  if (S.autoInc) keep[S.autoInc] = String((parseFloat(A[S.autoInc]) || 0) + 1);
+  A = keep; ls.set(DK, A);
+  render(); counts(); window.scrollTo(0, 0);
+  say('Record save ho gaya. Internet milne par Sync karein.');
+});
+
+$('bClear').addEventListener('click', () => {
+  if (!confirm('Ye respondent ke sab answers hata dein? (header rahega)')) return;
+  const keep = {}; (S.keep || []).forEach(k => { keep[k] = A[k] ?? ''; });
+  A = keep; ls.set(DK, A); render(); say('');
+});
+
+$('url').value = url();
+render(); showAuth(); counts();
+
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+</script></body></html>

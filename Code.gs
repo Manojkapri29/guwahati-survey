@@ -10,6 +10,20 @@ const MAX_BATCH = 50;                  // phone sends 20 per request
 const MAX_FAILS = 5;                   // wrong PINs before an ID is locked (owner unlocks by setting fails to 0)
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails
 
+// Each survey writes to its OWN Google Sheet. The phone sends body.target; missing target = 'guwahati'.
+// Surveyors login always lives in the bound sheet (the Guwahati one).
+const TARGET_SHEETS = {
+  guwahati: '1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k', // Guwahati OD-SP Responses
+  household: '1zV9CxFvW3dYQ3iR1GVR-oIJV8jLeHEMX1jpc1pzSplA', // Household Diary Responses
+  road_od: '1gt8gO403DlkKywYjrhLfQCya5DI4QZcXX6O7eWhr7K8',   // Road OD Pass Responses
+  tourist: '1v49mSNOXxOFDx2a2dUahxWbHZWVC3r7bUC10I6lsU70'    // Tourist OD Responses
+};
+function targetSS(target) {
+  const id = TARGET_SHEETS[target || 'guwahati'];
+  if (!id) throw new Error('unknown target: ' + target);
+  return SpreadsheetApp.openById(id);
+}
+
 // Health check: open the /exec URL in a browser -> {"ok":true,...}
 function doGet() {
   return json({ ok: true, service: 'gwm-survey', time: new Date().toISOString() });
@@ -28,7 +42,7 @@ function doPost(e) {
       if (!who.ok) return json(who);
       if (body.action === 'login') return json({ ok: true, name: who.name });
       const recs = (body.records || []).slice(0, MAX_BATCH);
-      return json({ ok: true, accepted: writeRecords(recs, who.id) });
+      return json({ ok: true, accepted: writeRecords(recs, who.id, body.target) });
     } finally {
       lock.releaseLock();
     }
@@ -73,8 +87,8 @@ function surveyorsSheet() {
 // Writes each record to the sheet named by rec.sheet (e.g. "OD SP Bus Commuter").
 // surveyorId comes from the verified login, never from the phone's record.
 // Skips a record already in the sheet (same _uid in column A) but still acknowledges it.
-function writeRecords(recs, surveyorId) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+function writeRecords(recs, surveyorId, target) {
+  const ss = targetSS(target);
   const groups = {};
   recs.forEach(r => {
     if (!r || !UID_RE.test(String(r._uid || ''))) return; // no valid id: not saved, not acknowledged

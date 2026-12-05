@@ -1,0 +1,16 @@
+{
+  "name": "Road OD Pass Survey",
+  "short_name": "Road OD Pass",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#ffe3c2",
+  "background_color": "#fbfbf2",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
