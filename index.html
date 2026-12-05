@@ -67,6 +67,7 @@ section.sec>h2{font-size:18px;font-weight:800;padding:12px 16px;background:var(-
 .opts input{position:absolute;opacity:0;width:1px;height:1px}
 .opts label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .opts label:has(input:focus-visible){outline:3px solid var(--acc)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
 input[type=text],input[type=number],input[type=time],input[type=date],select{width:100%;min-height:44px;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg)}
 .grid5{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:6px}
 .grid5 span{font-size:12px;color:var(--mut)}
@@ -237,10 +238,8 @@ function field(it){const k=it.k,v=A[k]??'';
  case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
  case 'check':return `<div class="hint">Choose up to ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
- case 'select':return `<select name="${k}" id="i_${k}"><option value="">Select…</option>${it.o.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
- case 'flm':return `<div class="grid5"><span class="h">Mode</span><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span>
-  <select class="m" name="${k}_mode" aria-label="Mode"><option value="">Mode…</option>${MODE_CODES.map(o=>`<option${o===A[k+'_mode']?' selected':''}>${o}</option>`).join('')}</select>
-  ${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
+ case 'select':return opts(it,k,'radio',it.o,v);
+ case 'flm':return `<div class="h" style="margin-top:6px">Mode</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
  case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
