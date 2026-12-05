@@ -324,13 +324,14 @@ function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=
 /* ---- records, sync, csv ---- */
 if(!localStorage.getItem(RK)&&localStorage.getItem('gwm_records'))ls.set(RK,JSON.parse(localStorage.getItem('gwm_records')).map(r=>({rec:r.rec,synced:false})));
 const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
-urlI.value=ls.get('gwm_url','');urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
+const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
+urlI.value=ls.get('gwm_url',DEFAULT_URL);urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
 function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('stat').textContent=R.length+' saved';const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_q1_from)} → ${esc(r.rec.s1_q2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
-async function sync(){const url=ls.get('gwm_url','');const sm=document.getElementById('sm'),au=ls.get('gwm_auth',null);
+async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.getElementById('sm'),au=ls.get('gwm_auth',null);
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Pehle login karein (Records mein ID aur PIN).';return}
  if(busy){again=true;return}busy=true;clearTimeout(retryT);
@@ -348,7 +349,7 @@ async function sync(){const url=ls.get('gwm_url','');const sm=document.getElemen
  sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 function showAuth(){const a=ls.get('gwm_auth',null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in'}
-async function login(){const url=ls.get('gwm_url','')||urlI.value.trim();const sm=document.getElementById('sm');
+async function login(){const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();const sm=document.getElementById('sm');
  const id=document.getElementById('sid').value.trim(),pin=document.getElementById('spin').value.trim();
  if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
