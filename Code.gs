@@ -73,7 +73,8 @@ function checkLogin(id, pin) {
 
 // Creates the Surveyors tab with headers on first use. PIN column is plain text so "0123" keeps its zeros.
 function surveyorsSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  // Opened by ID so it works even when this script is standalone (not bound to a sheet).
+  const ss = SpreadsheetApp.openById(TARGET_SHEETS.guwahati);
   let sh = ss.getSheetByName(SURV_TAB);
   if (!sh) {
     sh = ss.insertSheet(SURV_TAB);
