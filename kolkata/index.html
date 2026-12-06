@@ -272,8 +272,8 @@ function render(){const S=spec(A);
 
 /* ---- ladders ---- */
 function ladderInfo(kind,A){
- if(kind==='cost')return{auto:autoCost(A),money:1,lab:'Right now, your daily cost of the trip is (Rs)',ask:'If, with the ferry, the cost of the trip is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
- if(kind==='time')return{auto:num(A.s1_q12_d2d),money:0,lab:'Right now, your daily travel time for the trip is (min)',ask:'If, with the ferry, the time of the trip is',unit:'min',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ if(kind==='cost')return{auto:autoCost(A),money:1,lab:'Right now, your daily cost of the trip (door-to-door) is (Rs)',ask:'If, with the ferry, the cost of the trip is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ if(kind==='time')return{auto:num(A.s1_q12_d2d),money:0,lab:'Right now, your daily travel time for the trip (door-to-door) is (min)',ask:'If, with the ferry, the time of the trip is',unit:'min',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
  return{auto:num(A.s1_q9_fare),money:1,lab:'Right now, your ferry fare is (Rs)',ask:'If the ferry fare is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?'}}
 const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
 function drawLadder(it){const k=it.k,L=ladderInfo(it.kind,A);
