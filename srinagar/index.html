@@ -382,7 +382,8 @@ async function login(){clearTimeout(loginT);const onGate=!document.getElementByI
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=JSON.parse(txt);if(!j.ok)throw new Error(j.error||'login failed');
-  if(j.survey&&j.survey!==CITY)throw new Error('this ID is for the '+j.survey+' survey, open that link');ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
+  if(j.survey&&j.survey!==CITY){ls.set('gwm_auth_'+j.survey,{id,pin,name:j.name,survey:j.survey});location.href={guwahati:'../',kolkata:'../kolkata/',srinagar:'../srinagar/'}[j.survey]||'../';return}
+  ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   loginWait=0;pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){if(e.busy&&loginWait<4){loginWait++;sm.hidden=false;sm.textContent=`Server busy, auto retry ${loginWait}/4...`;loginT=setTimeout(login,4000*loginWait);return}loginWait=0;sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
