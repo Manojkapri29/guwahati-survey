@@ -382,7 +382,7 @@ async function login(){const onGate=!document.getElementById('gate').hidden;
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
-  if(j.survey&&j.survey!==CITY)throw new Error('this ID is for the '+j.survey+' survey, open that link');ls.set('gwm_auth',{id,pin,name:j.name,survey:j.survey||''});
+  if(j.survey&&j.survey!==CITY)throw new Error('this ID is for the '+j.survey+' survey, open that link');ls.set('gwm_auth',{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id&&/NOLOGIN/.test(A.resp_id))A.resp_id=A.resp_id.replace('NOLOGIN',id.replace(/[^A-Za-z0-9]/g,''));
   pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
