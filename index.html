@@ -136,6 +136,7 @@ dialog::backdrop{background:#0008}
   <div class="row"><button class="btn" type="button" id="bClose">Close</button></div>
 </div></dialog>
 <script>
+const AUTH_KEY='gwm_auth_guwahati'; // login is stored per city, so one city's login never changes another city's sync
 {
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
 const CONFIG={BATCH:20};
@@ -349,7 +350,6 @@ function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=
 /* ---- records, sync, csv ---- */
 if(!localStorage.getItem(RK)&&localStorage.getItem('gwm_records'))ls.set(RK,JSON.parse(localStorage.getItem('gwm_records')).map(r=>({rec:r.rec,synced:false})));
 const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
-const AUTH_KEY='gwm_auth_guwahati'; // login is stored per city, so one city's login never changes another city's sync
 const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
 urlI.value=ls.get('gwm_url',DEFAULT_URL);urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
 function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
