@@ -33,17 +33,20 @@ function doGet() {
 // Phone sends {id, pin, records:[...]}   -> {ok, accepted:[_uid...]}
 // The phone marks a record "synced" ONLY if its _uid is in "accepted".
 function doPost(e) {
-  const lock = LockService.getScriptLock();
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (!lock.tryLock(25000)) return json({ ok: false, error: 'busy, retry' }); // many phones at once
+    // Login check reads only (plus a wrong-PIN counter), so it runs outside the lock.
+    const who = checkLogin(body.id, body.pin);
+    if (!who.ok) return json(who);
+    if (body.action === 'login') return json({ ok: true, name: who.name, survey: who.survey });
+    // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
+    if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
+    const recs = (body.records || []).slice(0, MAX_BATCH);
+    // Only the sheet write is serialized. Wait up to 90 s for the lock (6 min is the script run limit)
+    // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(90000)) return json({ ok: false, error: 'busy, retry' });
     try {
-      const who = checkLogin(body.id, body.pin);
-      if (!who.ok) return json(who);
-      if (body.action === 'login') return json({ ok: true, name: who.name, survey: who.survey });
-      // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
-      if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
-      const recs = (body.records || []).slice(0, MAX_BATCH);
       return json({ ok: true, accepted: writeRecords(recs, who.id, who.survey) });
     } finally {
       lock.releaseLock();
