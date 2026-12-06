@@ -360,7 +360,8 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,records:part.map(r=>r.rec)})});
-   const j=await res.json();if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
+   const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=JSON.parse(txt); // Google's per-account limit page is retried like "busy"
+   if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
    const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
   }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
