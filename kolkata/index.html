@@ -308,7 +308,7 @@ function autoNext(el){
  if(new Set([...q.querySelectorAll('input[type=radio]')].map(r=>r.name)).size>1)return;
  const all=[...document.querySelectorAll('.q')];
  const next=all.slice(all.indexOf(q)+1).find(x=>!x.hidden&&x.offsetParent!==null);
- if(next&&!matchMedia('(max-width:600px)').matches)setTimeout(()=>next.scrollIntoView({behavior:'smooth',block:'nearest'}),250); // no auto-scroll on phones
+ if(next){const r=next.getBoundingClientRect();if(r.bottom>innerHeight)setTimeout(()=>next.scrollIntoView({behavior:'smooth',block:'nearest'}),250)} // scroll only if the next question is cut off at the bottom
 }
 function onInput(e){const el=e.target;if(!el.name)return;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
