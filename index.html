@@ -379,7 +379,8 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
 function showAuth(){const a=ls.get(AUTH_KEY,null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in';
  document.getElementById('gate').hidden=!!a;
  if(!a)setTimeout(()=>document.getElementById('gid').focus(),0)}
-async function login(){const onGate=!document.getElementById('gate').hidden;
+let loginT=0,loginWait=0;
+async function login(){clearTimeout(loginT);const onGate=!document.getElementById('gate').hidden;
  const sm=onGate?document.getElementById('gm'):document.getElementById('sm');
  const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
  const id=(onGate?document.getElementById('gid'):document.getElementById('sid')).value.trim();
@@ -387,14 +388,14 @@ async function login(){const onGate=!document.getElementById('gate').hidden;
  if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
-  const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
+  const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=JSON.parse(txt);if(!j.ok)throw new Error(j.error||'login failed');
   ls.set('gwm_auth_'+(j.survey||'guwahati'),{id,pin,name:j.name,survey:j.survey||'guwahati'});
   // The form may have been made before this login (old NOLOGIN or another surveyor's ID): put this surveyor's ID in it.
   if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   // Surveyor of another city: send them to that city's form (Guwahati stays on this page).
   if((j.survey||'guwahati')!=='guwahati'){location.href=j.survey+'/';return}
-  pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
- }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
+  loginWait=0;pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
+ }catch(e){if(e.busy&&loginWait<4){loginWait++;sm.hidden=false;sm.textContent=`Server busy, auto retry ${loginWait}/4...`;loginT=setTimeout(login,4000*loginWait);return}loginWait=0;sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
