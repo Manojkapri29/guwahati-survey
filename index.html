@@ -40,7 +40,24 @@ button,input,select{font:inherit;color:inherit}
 .btn{border:2px solid var(--ink);background:transparent;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:600}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:18px}
+#gate[hidden]{display:none}
+#gate .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:380px;display:grid;gap:12px}
+#gate h2{font-size:22px;font-weight:800}
+#gate label{font-size:14px;color:var(--mut)}
 </style>
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="card">
+    <h2 id="gTitle">Surveyor login</h2>
+    <p class="hint" style="margin:0">Surveyor ID aur PIN daalein. Login ke baad hi form khulega.</p>
+    <label for="gid">Surveyor ID</label>
+    <input type="text" id="gid" autocomplete="username" autocapitalize="characters">
+    <label for="gpin">PIN</label>
+    <input type="password" inputmode="numeric" id="gpin" autocomplete="current-password">
+    <button class="btn pri" type="button" id="gLogin" style="min-height:52px">Log in</button>
+    <p id="gm" class="note" hidden></p>
+  </div>
+</div>
 <header class="top">
   <h1>Water Metro Survey · Guwahati</h1>
   <p>Pick the mode the respondent is using now. The questions match it.</p>
@@ -348,16 +365,23 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
  if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
  sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
-function showAuth(){const a=ls.get('gwm_auth',null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in'}
-async function login(){const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();const sm=document.getElementById('sm');
- const id=document.getElementById('sid').value.trim(),pin=document.getElementById('spin').value.trim();
+/* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
+function showAuth(){const a=ls.get('gwm_auth',null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in';
+ document.getElementById('gate').hidden=!!a;if(!a)setTimeout(()=>document.getElementById('gid').focus(),0)}
+async function login(){const onGate=!document.getElementById('gate').hidden;
+ const sm=onGate?document.getElementById('gm'):document.getElementById('sm');
+ const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
+ const id=(onGate?document.getElementById('gid'):document.getElementById('sid')).value.trim();
+ const pinEl=onGate?document.getElementById('gpin'):document.getElementById('spin');const pin=pinEl.value.trim();
  if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
-  ls.set('gwm_auth',{id,pin,name:j.name});document.getElementById('spin').value='';showAuth();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
+  ls.set('gwm_auth',{id,pin,name:j.name});pinEl.value='';showAuth();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
+document.getElementById('gLogin').addEventListener('click',login);
+document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem('gwm_auth');showAuth()});
 function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
