@@ -8,19 +8,19 @@
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const MAX_FAILS = 5;                   // wrong PINs before an ID is locked (owner unlocks by setting fails to 0)
-const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails
+const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
 
-// Each survey writes to its OWN Google Sheet. The phone sends body.target; missing target = 'guwahati'.
-// Surveyors login always lives in the bound sheet (the Guwahati one).
+// Each city writes to its OWN Google Sheet. The survey comes from the surveyor's row (column F),
+// NOT from the phone, so a Kolkata ID can never write into the Guwahati sheet.
+// Surveyors login always lives in the Guwahati sheet (the bound one).
 const TARGET_SHEETS = {
   guwahati: '1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k', // Guwahati OD-SP Responses
-  household: '1zV9CxFvW3dYQ3iR1GVR-oIJV8jLeHEMX1jpc1pzSplA', // Household Diary Responses
-  road_od: '1gt8gO403DlkKywYjrhLfQCya5DI4QZcXX6O7eWhr7K8',   // Road OD Pass Responses
-  tourist: '1v49mSNOXxOFDx2a2dUahxWbHZWVC3r7bUC10I6lsU70'    // Tourist OD Responses
+  kolkata: '1jBqOrjchaCrHJe34EmXnncyUWVJEBguoVDesMnZywBQ',  // Kolkata OD-SP Responses
+  srinagar: '1FtLHhirflbG2zFpwuuxxXFzw5dYRk3rKg6lXrHxrDgg'  // Srinagar OD-SP Responses
 };
-function targetSS(target) {
-  const id = TARGET_SHEETS[target || 'guwahati'];
-  if (!id) throw new Error('unknown target: ' + target);
+function targetSS(survey) {
+  const id = TARGET_SHEETS[survey || 'guwahati'];
+  if (!id) throw new Error('unknown survey: ' + survey);
   return SpreadsheetApp.openById(id);
 }
 
@@ -40,9 +40,11 @@ function doPost(e) {
     try {
       const who = checkLogin(body.id, body.pin);
       if (!who.ok) return json(who);
-      if (body.action === 'login') return json({ ok: true, name: who.name });
+      if (body.action === 'login') return json({ ok: true, name: who.name, survey: who.survey });
+      // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
+      if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
       const recs = (body.records || []).slice(0, MAX_BATCH);
-      return json({ ok: true, accepted: writeRecords(recs, who.id, body.target) });
+      return json({ ok: true, accepted: writeRecords(recs, who.id, who.survey) });
     } finally {
       lock.releaseLock();
     }
@@ -55,20 +57,23 @@ function doPost(e) {
 function checkLogin(id, pin) {
   const sh = surveyorsSheet();
   const last = sh.getLastRow();
-  const rows = last > 1 ? sh.getRange(2, 1, last - 1, 5).getValues() : [];
+  const rows = last > 1 ? sh.getRange(2, 1, last - 1, 6).getValues() : [];
   const want = String(id || '').trim().toLowerCase();
   const idx = rows.findIndex(r => String(r[0]).trim().toLowerCase() === want);
   if (!want || idx < 0) return { ok: false, error: 'ID not found' };
   const row = idx + 2; // sheet row number
   const name = String(rows[idx][2] || want);
   if (String(rows[idx][3]).trim().toLowerCase() !== 'yes') return { ok: false, error: 'ID inactive, ask supervisor' };
+  // Old rows have no survey value: they belong to Guwahati.
+  const survey = String(rows[idx][5] || 'guwahati').trim().toLowerCase();
+  if (!TARGET_SHEETS[survey]) return { ok: false, error: 'unknown survey for this ID, ask supervisor' };
   if (Number(rows[idx][4]) >= MAX_FAILS) return { ok: false, error: 'ID locked after wrong PINs, ask supervisor' };
   if (String(rows[idx][1]).trim() !== String(pin || '').trim()) {
     sh.getRange(row, 5).setValue(Number(rows[idx][4] || 0) + 1);
     return { ok: false, error: 'wrong PIN' };
   }
   if (Number(rows[idx][4])) sh.getRange(row, 5).setValue(0);
-  return { ok: true, id: String(rows[idx][0]).trim(), name: name };
+  return { ok: true, id: String(rows[idx][0]).trim(), name: name, survey: survey };
 }
 
 // Creates the Surveyors tab with headers on first use. PIN column is plain text so "0123" keeps its zeros.
@@ -78,7 +83,7 @@ function surveyorsSheet() {
   let sh = ss.getSheetByName(SURV_TAB);
   if (!sh) {
     sh = ss.insertSheet(SURV_TAB);
-    sh.getRange(1, 1, 1, 5).setValues([['id', 'pin', 'name', 'active', 'fails']]);
+    sh.getRange(1, 1, 1, 6).setValues([['id', 'pin', 'name', 'active', 'fails', 'survey']]);
     sh.getRange('B:B').setNumberFormat('@');
     sh.getRange(2, 4, 1, 1).setValue('yes');
   }

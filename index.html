@@ -386,7 +386,9 @@ async function login(){const onGate=!document.getElementById('gate').hidden;
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
-  ls.set('gwm_auth',{id,pin,name:j.name});
+  ls.set('gwm_auth',{id,pin,name:j.name,survey:j.survey||'guwahati'});
+  // Surveyor of another city: send them to that city's form (Guwahati stays on this page).
+  if((j.survey||'guwahati')!=='guwahati'){location.href=j.survey+'/';return}
   pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
