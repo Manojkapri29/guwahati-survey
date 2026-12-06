@@ -140,6 +140,7 @@ dialog::backdrop{background:#0008}
 const CONFIG={BATCH:20};
 const RK='kol_records';
 const CITY="kolkata", CITY_NAME="Kolkata", PREFIX="KOL";
+const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
 const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Other"]}, {"id": "ghat", "name": "Ghat", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Other"], "screen": true}];
 const MODE_CODES=["1 Walk", "2 Bicycle", "3 Cycle-rickshaw", "4 E-rickshaw / toto", "5 Auto", "6 Two-wheeler", "7 Car", "8 Taxi / app cab", "9 Bike taxi", "10 Shared taxi / van", "11 Govt bus", "12 Private / mini bus", "13 Metro", "14 Local train", "15 Tram", "16 Ferry / launch", "17 Boat", "18 Other"];
 const TERM=["Shalimar Ghat", "Golabari", "Princep Ghat", "Ahirtola", "Babughat Ferry", "Shovabazaar", "Ramkrishnapur Ferry Ghat", "Bag bazaar", "Shipping Ferry Ghat", "Kashipur", "Fairlie", "Belur Math", "Armenian", "Kutighat / Baranagar", "Howrah Station Jetty", "Dakhshineshwar"];
@@ -152,7 +153,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const autoCost=A=>num(A.s1_q7_cost)+num(A.s1_q9_fare)+num(A.s1_q8_cost);
 const M=A=>MODES.find(m=>m.id===A.mode)||MODES[0];
 /* A login for another city's survey is not used here (it would write to the wrong sheet). */
-const authHere=()=>{const a=ls.get('gwm_auth',null);return a&&(!a.survey||a.survey===CITY)?a:null};
+const authHere=()=>{const a=ls.get(AUTH_KEY,null);return a&&(!a.survey||a.survey===CITY)?a:null};
 
 /* ---- question spec (from the Kolkata Excel forms) ---- */
 function spec(A){const m=M(A);return [
@@ -223,10 +224,10 @@ const val=(f,A)=>typeof f==='function'?f(A):f;
 /* ---- state ---- */
 let A=ls.get('kol_draft',null)||{};
 /* Interviewer = logged-in surveyor's name; supervisor = saved once at login (gwm_sup). Both are read-only in the form. */
-function authName(){const a=ls.get('gwm_auth',null);return a?a.name:''}
+function authName(){const a=ls.get(AUTH_KEY,null);return a?a.name:''}
 function authFields(){return {interviewer:authName(),supervisor:ls.get('gwm_sup','')||''}}
 function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
- const a=ls.get('gwm_auth',null);const sid=String((a&&a.id)||'NOLOGIN').replace(/[^A-Za-z0-9]/g,'');
+ const a=ls.get(AUTH_KEY,null);const sid=String((a&&a.id)||'NOLOGIN').replace(/[^A-Za-z0-9]/g,'');
  const o={mode:keep.mode||'bus',location:keep.location||'',...authFields()};
  o.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
  o.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday';
@@ -328,7 +329,7 @@ function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait',
  case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];MODES.forEach(m=>spec({mode:m.id}).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
 F.addEventListener('submit',e=>{e.preventDefault();
- if(!ls.get('gwm_auth',null)){say('Pehle login karein: Records (📋) mein Surveyor ID aur PIN daalein.');return}
+ if(!ls.get(AUTH_KEY,null)){say('Pehle login karein: Records (📋) mein Surveyor ID aur PIN daalein.');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
@@ -382,13 +383,13 @@ async function login(){const onGate=!document.getElementById('gate').hidden;
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
-  if(j.survey&&j.survey!==CITY)throw new Error('this ID is for the '+j.survey+' survey, open that link');ls.set('gwm_auth',{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
+  if(j.survey&&j.survey!==CITY)throw new Error('this ID is for the '+j.survey+' survey, open that link');ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem('gwm_auth');showAuth()});
+document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);showAuth()});
 function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
