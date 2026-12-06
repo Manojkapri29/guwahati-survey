@@ -54,8 +54,6 @@ main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
     <input type="text" id="gid" autocomplete="username" autocapitalize="characters">
     <label for="gpin">PIN</label>
     <input type="password" inputmode="numeric" id="gpin" autocomplete="current-password">
-    <label for="gsup">Supervisor ka naam (ek baar daalein, yaad rahega)</label>
-    <input type="text" id="gsup" autocomplete="off">
     <button class="btn pri" type="button" id="gLogin" style="min-height:52px">Log in</button>
     <p id="gm" class="note" hidden></p>
   </div>
@@ -166,7 +164,7 @@ function spec(A){const m=M(A);return [
  {k:'date',t:'Date (auto)',ty:'date',req:1,ro:1},
  {k:'day_type',t:'Day',ty:'radio',o:['Weekday','Weekend'],req:1},
  {k:'interviewer',t:'Interviewer (login se)',ty:'text',req:1,ro:1},
- {k:'supervisor',t:'Supervisor (login se)',ty:'text',ro:1}]},
+ {k:'supervisor',t:'Supervisor (ek baar bharein, yaad rahega)',ty:'text'}]},
 {sec:'Step 1: Trip 1 in detail',items:[
  {k:'s1_q1_from',n:1,t:'From (place + landmark)',ty:'text',req:1},
  {k:'s1_q2_to',n:2,t:'To (place + landmark)',ty:'text',req:1},
@@ -318,6 +316,7 @@ function onInput(e){const el=e.target;if(!el.name)return;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
+ if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
  const lk=el.name.match(/^(sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
  el.closest('.q')?.classList.remove('bad');
@@ -377,7 +376,7 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
 function showAuth(){const a=ls.get('gwm_auth',null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in';
  document.getElementById('gate').hidden=!!a;
- if(!a){document.getElementById('gsup').value=ls.get('gwm_sup','')||'';setTimeout(()=>document.getElementById('gid').focus(),0)}}
+ if(!a)setTimeout(()=>document.getElementById('gid').focus(),0)}
 async function login(){const onGate=!document.getElementById('gate').hidden;
  const sm=onGate?document.getElementById('gm'):document.getElementById('sm');
  const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
@@ -385,11 +384,9 @@ async function login(){const onGate=!document.getElementById('gate').hidden;
  const pinEl=onGate?document.getElementById('gpin'):document.getElementById('spin');const pin=pinEl.value.trim();
  if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
  if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
- const sup=onGate?document.getElementById('gsup').value.trim():'';
- if(onGate&&!sup){sm.hidden=false;sm.textContent='Supervisor ka naam daalein.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const j=await res.json();if(!j.ok)throw new Error(j.error||'login failed');
-  ls.set('gwm_auth',{id,pin,name:j.name});if(onGate)ls.set('gwm_sup',sup);
+  ls.set('gwm_auth',{id,pin,name:j.name});
   pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
