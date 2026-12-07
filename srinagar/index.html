@@ -236,6 +236,9 @@ Object.assign(A,authFields()); // a draft saved before login must show the curre
 /* Date is always today's: a draft saved on an earlier day gets today's date (answers and resp_id are kept). */
 function setToday(){const d=new Date(),p=n=>String(n).padStart(2,'0');A.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;A.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday'}
 setToday();
+/* If the form stays open past midnight, switch the date to the new day (checked every minute and when the tab is shown again). */
+function dayCheck(){const old=A.date;setToday();if(old===A.date)return;const de=document.querySelector('input[name="date"]');if(de)de.value=A.date;document.querySelectorAll('input[name="day_type"]').forEach(r=>{r.checked=r.value===A.day_type});ls.set('sri_draft',A)}
+setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 const F=document.getElementById('f');
 
 /* ---- location (GPS) ---- */
