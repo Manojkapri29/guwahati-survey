@@ -250,13 +250,13 @@ const F=document.getElementById('f');
 /* ---- location (GPS) ---- */
 let GEO={lat:'',lng:'',acc:'',t:'',status:'off'};
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
- g.textContent=GEO.status==='ok'?`GPS ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked':'GPS off';
+ g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (phone/browser mein location allow karein)':GEO.status==='unavailable'?'GPS signal nahi mila':'GPS off';
  g.classList.toggle('warn',GEO.status!=='ok')}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
  GEO.status='wait';geoPill();
  navigator.geolocation.watchPosition(
   p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},
-  e=>{GEO.status=e.code===1?'denied':'off';geoPill()},
+  e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()},
   {enableHighAccuracy:true,maximumAge:15000,timeout:20000})}
 
 /* ---- render ---- */
@@ -347,7 +347,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
- rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;
+ rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);
  const kp={mode:A.mode,location:A.location};ls.set('gwm_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
