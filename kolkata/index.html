@@ -115,6 +115,10 @@ dialog::backdrop{background:#0008}
 .dl small{color:var(--mut)}
 .rl{max-height:240px;overflow:auto;font-size:13px;border:1px solid var(--line);border-radius:8px}
 .rl div{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+.bn{color:var(--mut);font-family:'Nirmala UI','Noto Sans Bengali',sans-serif}
+.langbar{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.langbar button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+.langbar button[aria-pressed="true"]{font-weight:bold;outline:2px solid currentColor}
 </style>
 <dialog id="dlg"><div class="dl">
   <h3>Records &amp; Google Sheets sync</h3>
@@ -146,6 +150,152 @@ const TERM=["Shalimar Ghat", "Golabari", "Princep Ghat", "Ahirtola", "Babughat F
 const LIK=["No", "Probably not", "Not sure", "Probably", "Yes"];
 const LIK_BIKE=["Certainly not", "Probably not", "Not sure", "Probably", "Certainly"];
 const MULT=[2,1.5,1.25,1];
+/* ---- Bengali labels: shown under the English text. Data keys and option values stay English (Sheet unchanged). ---- */
+/* shortcut: BN is keyed by the exact English text; missing entries show English only. Needs native-speaker review. */
+const BN={
+"Survey details":"সার্ভে তথ্য","Respondent ID (auto)":"উত্তরদাতার আইডি (স্বয়ংক্রিয়)","Date (auto)":"তারিখ (স্বয়ংক্রিয়)","Day":"দিন","Weekday":"সপ্তাহের দিন","Weekend":"সপ্তাহান্ত",
+"Interviewer (naam likhein, logout tak yaad rahega)":"সাক্ষাৎকারকারীর নাম (লগআউট পর্যন্ত মনে থাকবে)","Supervisor (ek baar bharein, yaad rahega)":"সুপারভাইজার (একবার লিখুন, মনে থাকবে)",
+"Screening":"স্ক্রিনিং","Screening (stop if any answer is No)":"স্ক্রিনিং (কোনো উত্তর না হলে থামুন)",
+"Are you a local resident? (Continue only if Yes. If No, stop this interview.)":"আপনি কি এই এলাকার স্থানীয় বাসিন্দা? (হ্যাঁ হলেই চালিয়ে যান। না হলে সাক্ষাৎকার বন্ধ করুন।)",
+"Are you a local resident? (Yes = local form, No = this tourist form)":"আপনি কি স্থানীয় বাসিন্দা? (হ্যাঁ = স্থানীয় ফর্ম, না = এই পর্যটক ফর্ম)",
+"Are you 18 years or older?":"আপনার বয়স কি ১৮ বছর বা তার বেশি?",
+"Are you visiting this place for leisure, sightseeing or worship (not for work)?":"আপনি কি বেড়ানো, দর্শনীয় স্থান দেখা বা উপাসনার জন্য এসেছেন (কাজের জন্য নয়)?",
+"Yes":"হ্যাঁ","No":"না",
+"Section A: Your visit":"বিভাগ ক: আপনার ভ্রমণ","Where do you live?":"আপনি কোথায় থাকেন?","This city":"এই শহর","Rest of the state":"রাজ্যের বাকি অংশ","Other state":"অন্য রাজ্য","Other country":"অন্য দেশ",
+"Name of the other state / country":"অন্য রাজ্য / দেশের নাম","Purpose of the visit":"ভ্রমণের উদ্দেশ্য","Worship":"উপাসনা","Sightseeing":"দর্শনীয় স্থান দেখা","Photography":"ছবি তোলা","Shopping":"কেনাকাটা","Visiting family":"পরিবার দেখতে আসা","Other":"অন্য",
+"Purpose: Other, specify":"উদ্দেশ্য: অন্য, উল্লেখ করুন","Length of stay":"থাকার সময়কাল","Day trip":"একদিনের ভ্রমণ","2–3 days":"২–৩ দিন","4–7 days":"৪–৭ দিন","More than 7 days":"৭ দিনের বেশি",
+"Where are you staying? (area / hotel)":"আপনি কোথায় থাকছেন? (এলাকা / হোটেল)","Group size: adults":"দলে প্রাপ্তবয়স্ক সংখ্যা","Group size: children":"দলে শিশুর সংখ্যা",
+"Luggage or goods carried":"সঙ্গে থাকা লাগেজ বা মালপত্র","None":"কিছু নেই","Small bag":"ছোট ব্যাগ","Heavy bag / trolley bag":"ভারী ব্যাগ / ট্রলি ব্যাগ","Heavy load / goods":"ভারী মাল / পণ্য",
+"Places visited or planned in this trip (in order)":"এই ভ্রমণে যে যে জায়গায় গেছেন বা যাওয়ার পরিকল্পনা (ক্রম অনুযায়ী)",
+"Today's plan (from, to, modes used, time taken)":"আজকের পরিকল্পনা (কোথা থেকে, কোথায়, যানবাহন, সময়)",
+"Where are you going next (area / attraction) and mode to the next place (code)":"পরের গন্তব্য কোথায় (এলাকা / দর্শনীয় স্থান) এবং যানবাহন (কোড)",
+"Amount spent on local travel today, whole group (Rs)":"আজ স্থানীয় যাতায়াতে পুরো দলের মোট খরচ (টাকা)",
+"Boat or Ferry ride taken on this trip?":"এই ভ্রমণে নৌকা বা ফেরিতে চড়েছেন?","Where?":"কোথায়?","Price per person (Rs)":"জনপ্রতি ভাড়া (টাকা)","If no, why not?":"না হলে কেন নয়?",
+"Did not know":"জানতাম না","Too costly":"খুব খরচ","Unsafe":"নিরাপদ নয়","No time":"সময় ছিল না","Not available":"পাওয়া যায় না",
+"Why not: Other, specify":"না কেন: অন্য, উল্লেখ করুন","Main problem as a visitor here":"এখানে দর্শনার্থী হিসেবে প্রধান সমস্যা",
+"Traffic":"যানজট","Parking":"পার্কিং","Crowd":"ভিড়","Toilets":"শৌচাগার","Signs / information":"সাইনবোর্ড / তথ্য","Touts":"দালাল",
+"Problem: Other, specify":"সমস্যা: অন্য, উল্লেখ করুন","What matters most to you when you choose mode of travel? (up to two)":"যাতায়াতের মাধ্যম বাছার সময় আপনার কাছে কোনটি সবচেয়ে জরুরি? (সর্বোচ্চ দুটি)",
+"Travel time":"যাতায়াতের সময়","Fare":"ভাড়া","Waiting time":"অপেক্ষার সময়","Getting to the terminal":"টার্মিনালে পৌঁছানো","Comfort":"আরাম","Safety on water":"জলপথে নিরাপত্তা","Integrated ticketing":"একীভূত টিকিট",
+"Mode choice: Other, specify":"মাধ্যম বাছাই: অন্য, উল্লেখ করুন","How comfortable are you travelling by boat?":"নৌকায় যাতায়াতে আপনি কতটা স্বচ্ছন্দ্য বোধ করেন?",
+"How comfortable are you travelling by boat / ferry?":"নৌকা / ফেরিতে যাতায়াতে আপনি কতটা স্বচ্ছন্দ্য বোধ করেন?",
+"Not at all":"একেবারেই না","A little":"একটু","Fairly":"মোটামুটি","Very":"খুব",
+"Section B: Product A: a hop-on hop-off day pass covering major tourist attractions such as Dakshineshwar Temple, Belur Math and Prinsep Ghat":"বিভাগ খ: পণ্য A: একদিনের হপ-অন হপ-অফ পাস, যা দক্ষিণেশ্বর মন্দির, বেলুড় মঠ ও প্রিন্সেপ ঘাটের মতো প্রধান দর্শনীয় স্থান কভার করে",
+"Section B: Product B: Hooghly sunset cruise with tea / snacks":"বিভাগ খ: পণ্য B: চা / জলখাবার সহ হুগলি নদীতে সূর্যাস্ত ক্রুজ",
+"How likely are you to use it for this trip?":"এই ভ্রমণে এটি ব্যবহারের সম্ভাবনা কতটা?",
+"Probably not":"সম্ভবত না","Not sure":"নিশ্চিত নই","Probably":"সম্ভবত","Certainly":"অবশ্যই","Certainly not":"একেবারেই না",
+"If No / Probably not / Not sure: why?":"না / সম্ভবত না / নিশ্চিত নই হলে কেন?","If No / Probably not / Not sure: Other, specify":"না / সম্ভবত না / নিশ্চিত নই: অন্য, উল্লেখ করুন",
+"Not comfortable":"স্বচ্ছন্দ্য নয়","Slow":"ধীর","Not frequent / long waiting time":"কম চলাচল / দীর্ঘ অপেক্ষা","Does not cover the places we want to see":"যেসব জায়গায় যেতে চাই সেগুলো কভার করে না","Timing does not suit":"সময় মেলে না",
+"Why: Other, specify":"কেন: অন্য, উল্লেখ করুন","How much are you willing to pay per person?":"জনপ্রতি কত টাকা দিতে রাজি?",
+"Up to Rs 100":"১০০ টাকা পর্যন্ত","Rs 101–150":"১০১–১৫০ টাকা","Rs 151–250":"১৫১–২৫০ টাকা","Rs 251–500":"২৫১–৫০০ টাকা","Above Rs 500":"৫০০ টাকার বেশি","Rs 501–1000":"৫০১–১০০০ টাকা","Above Rs 1000":"১০০০ টাকার বেশি","Not willing to use":"ব্যবহার করতে রাজি নই",
+"What facilities would you like to have? (skip if not willing to use)":"কোন সুবিধা চান? (ব্যবহারে রাজি না হলে বাদ দিন)","Facilities: Other, specify":"সুবিধা: অন্য, উল্লেখ করুন",
+"About you":"আপনার সম্পর্কে","Gender":"লিঙ্গ","Male":"পুরুষ","Female":"মহিলা","Age group":"বয়সের গ্রুপ","Age":"বয়স","Occupation":"পেশা",
+"Service":"চাকরি","Business":"ব্যবসা","Student":"ছাত্র / ছাত্রী","Homemaker":"গৃহিণী / গৃহকর্মী","Labour":"শ্রমিক","Retired":"অবসরপ্রাপ্ত","Occupation: Other, specify":"পেশা: অন্য, উল্লেখ করুন",
+"Monthly household income (show card)":"পরিবারের মাসিক আয় (কার্ড দেখান)","Monthly household income":"পরিবারের মাসিক আয়","Monthly household income (show card A–F)":"পরিবারের মাসিক আয় (কার্ড A–F দেখান)",
+"Below Rs 10,000":"১০,০০০ টাকার নিচে","Rs 10,000–25,000":"১০,০০০–২৫,০০০ টাকা","Rs 25,001–50,000":"২৫,০০১–৫০,০০০ টাকা","Rs 50,001–1,00,000":"৫০,০০১–১,০০,০০০ টাকা","Above Rs 1,00,000":"১,০০,০০০ টাকার বেশি","Prefer not to say":"বলতে চাই না",
+"Any difficulty walking or climbing steps?":"হাঁটতে বা সিঁড়ি উঠতে কোনো অসুবিধা হয়?","18–30":"১৮–৩০","31–45":"৩১–৪৫","46–60":"৪৬–৬০","Above 60":"৬০-এর বেশি",
+"Part 1: About the household":"অংশ ১: পরিবার সম্পর্কে","Address and nearest landmark":"ঠিকানা ও কাছের ল্যান্ডমার্ক","Dwelling type":"বাড়ির ধরন",
+"1 Own house":"১ নিজের বাড়ি","2 Rented":"২ ভাড়া","3 Govt / company quarters":"৩ সরকারি / কোম্পানির কোয়ার্টার","4 Other":"৪ অন্য",
+"Number of people living here":"এখানে বসবাসকারী মানুষের সংখ্যা","Number of earning members":"উপার্জনকারী সদস্যের সংখ্যা",
+"Vehicles owned: cars":"গাড়ির সংখ্যা","Vehicles owned: two-wheelers":"দুই চাকার গাড়ির সংখ্যা","Vehicles owned: bicycles":"সাইকেলের সংখ্যা",
+"Walking time to nearest ghat (min)":"কাছের ঘাটে হাঁটার সময় (মিনিট)","Walking time to nearest metro (min)":"কাছের মেট্রোতে হাঁটার সময় (মিনিট)","Walking time to nearest bus stop (min)":"কাছের বাস স্টপে হাঁটার সময় (মিনিট)",
+"Part 2: Member 1":"অংশ ২: সদস্য ১","Part 2: Member 2":"অংশ ২: সদস্য ২","Part 2: Member 3":"অংশ ২: সদস্য ৩","Part 2: Member 4":"অংশ ২: সদস্য ৪","Part 2: Member 5":"অংশ ২: সদস্য ৫","Part 2: Member 6":"অংশ ২: সদস্য ৬","Part 2: Member 7":"অংশ ২: সদস্য ৭","Part 2: Member 8":"অংশ ২: সদস্য ৮",
+"Part 3: Willingness to shift, member 1":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ১","Part 3: Willingness to shift, member 2":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ২","Part 3: Willingness to shift, member 3":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ৩","Part 3: Willingness to shift, member 4":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ৪","Part 3: Willingness to shift, member 5":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ৫","Part 3: Willingness to shift, member 6":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ৬","Part 3: Willingness to shift, member 7":"অংশ ৩: স্থানান্তরে আগ্রহ, সদস্য ৭",
+"Gender (M/F/O)":"লিঙ্গ (M/F/O)","Relation to head":"পরিবারের প্রধানের সঙ্গে সম্পর্ক","Education":"শিক্ষা","Education (code)":"শিক্ষা (কোড)",
+"1 No formal schooling":"১ প্রথাগত শিক্ষা নেই","2 Up to Class 10":"২ দশম শ্রেণি পর্যন্ত","3 Class 12":"৩ দ্বাদশ শ্রেণি","4 Graduate":"৪ স্নাতক","5 Post-graduate":"৫ স্নাতকোত্তর",
+"Occupation (code)":"পেশা (কোড)","1 Service":"১ চাকরি","2 Business":"২ ব্যবসা","3 Student":"৩ ছাত্র / ছাত্রী","4 Homemaker":"৪ গৃহিণী","5 Labour":"৫ শ্রমিক","6 Retired":"৬ অবসরপ্রাপ্ত","7 Other":"৭ অন্য",
+"Work / study place + landmark":"কাজ / পড়ার জায়গা + ল্যান্ডমার্ক","Mode of travel (code)":"যাতায়াতের মাধ্যম (কোড)","Route / route no.":"রুট / রুট নম্বর",
+"Crossing the river? (Y/N)":"নদী পার হন? (Y/N)","Travelling along the river? (Y/N)":"নদীর পাশ দিয়ে যান? (Y/N)",
+"Cost: fare / fuel + parking (Rs/day)":"খরচ: ভাড়া / জ্বালানি + পার্কিং (টাকা/দিন)","Time taken from home to destination (min)":"বাড়ি থেকে গন্তব্যে সময় (মিনিট)",
+"Nearest ferry terminal to home":"বাড়ির কাছের ফেরি টার্মিনাল","Nearest ferry terminal to destination (office / school etc.)":"গন্তব্যের কাছের ফেরি টার্মিনাল (অফিস / স্কুল ইত্যাদি)",
+"Would they be willing to consider shifting if an AC ferry were available between these points?":"এই দুই জায়গার মধ্যে এসি ফেরি চালু হলে তারা কি সরে যাওয়ার কথা ভাববেন?",
+"Terminal / ghat too far":"টার্মিনাল / ঘাট অনেক দূরে","Cost too high":"খরচ বেশি",
+"What would attract them to shift to the ferry? (choose 1 major factor)":"ফেরিতে সরে যেতে কোন বিষয় আকর্ষণ করবে? (একটি প্রধান বিষয় বাছুন)",
+"Lower cost / fare":"কম খরচ / ভাড়া","Reduction in total journey time":"মোট যাত্রার সময় কমবে","Less waiting time":"অপেক্ষার সময় কম","More comfort, convenience and safety":"বেশি আরাম, সুবিধা ও নিরাপত্তা","Nothing":"কিছুই না",
+"Section A: Trip details (ferry)":"বিভাগ ক: ভ্রমণের বিবরণ (ফেরি)","Section A: Trip details":"বিভাগ ক: ভ্রমণের বিবরণ",
+"From (place + landmark)":"কোথা থেকে (জায়গা + ল্যান্ডমার্ক)","To (place + landmark)":"কোথায় (জায়গা + ল্যান্ডমার্ক)","From":"থেকে","To":"পর্যন্ত",
+"Trip purpose":"ভ্রমণের উদ্দেশ্য","Work":"কাজ","Business / trade":"ব্যবসা / বাণিজ্য","Education":"শিক্ষা","Religious":"ধর্মীয়","Leisure":"অবকাশ","Health":"স্বাস্থ্য","Social visit":"সামাজিক দেখা-সাক্ষাৎ","Return home":"বাড়ি ফেরা",
+"Trip purpose: Other, specify":"ভ্রমণের উদ্দেশ্য: অন্য, উল্লেখ করুন","How often do you make this trip?":"এই ভ্রমণ আপনি কত ঘন ঘন করেন?",
+"Daily":"প্রতিদিন","2–3 times a week":"সপ্তাহে ২–৩ বার","Weekly":"সাপ্তাহিক","Monthly":"মাসিক","Rarely":"কালেভদ্রে","First time":"এই প্রথমবার",
+"How many people are travelling with you?":"আপনার সঙ্গে কতজন যাচ্ছেন?","What time do you start this journey?":"এই যাত্রা কখন শুরু করেন?",
+"Today (by ferry)":"আজ (ফেরিতে)","From the origin to the ferry terminal (first mile)":"শুরুর জায়গা থেকে ফেরি টার্মিনাল পর্যন্ত (প্রথম মাইল)","From the ferry terminal to the destination (last mile)":"ফেরি টার্মিনাল থেকে গন্তব্য পর্যন্ত (শেষ মাইল)",
+"Ferry fare, one way (Rs)":"ফেরি ভাড়া, একমুখী (টাকা)","Ferry: waiting time and time on board (min)":"ফেরি: অপেক্ষার সময় ও নৌকায় থাকার সময় (মিনিট)",
+"Why do you use this mode?":"এই মাধ্যম কেন ব্যবহার করেন?","Faster":"দ্রুত","Cheaper":"সস্তা","Reliable":"নির্ভরযোগ্য","Comfortable":"আরামদায়ক","Safe":"নিরাপদ","No traffic":"যানজট নেই","Only option":"একমাত্র বিকল্প",
+"Why do you use this mode: Other, specify":"কেন: অন্য, উল্লেখ করুন","Why: Other, specify ":"কেন: অন্য, উল্লেখ করুন",
+"Total door-to-door time (min)":"দরজা থেকে দরজা মোট সময় (মিনিট)",
+"Are you taking a vehicle on the boat for this trip?":"এই ভ্রমণে নৌকায় কোনো যানবাহন নিচ্ছেন?","Bicycle":"সাইকেল","Two-wheeler":"দুই চাকার গাড়ি",
+"If a vehicle is taken: charge paid for the vehicle, one way (Rs)":"যানবাহন নিলে: যানবাহনের ভাড়া, একমুখী (টাকা)","How often you carry it":"কতবার নিয়ে যান","Every trip":"প্রতিটি ভ্রমণে","Sometimes":"মাঝে মাঝে",
+"Main problem on this trip":"এই ভ্রমণে প্রধান সমস্যা","Traffic jam on the way to the ferry terminal":"ফেরি টার্মিনালের পথে যানজট","Crowded ferry":"ফেরিতে ভিড়","Long wait":"দীর্ঘ অপেক্ষা","Cost":"খরচ","Safety":"নিরাপত্তা",
+"Rate the present boat service":"বর্তমান নৌকা পরিষেবাকে রেট করুন","Very bad":"খুব খারাপ","Bad":"খারাপ","OK":"মোটামুটি","Good":"ভালো","Very good":"খুব ভালো","Item":"বিষয়",
+"Terminals":"টার্মিনাল","Nearest ferry terminal to origin":"শুরুর কাছের ফেরি টার্মিনাল","Nearest ferry terminal to destination":"গন্তব্যের কাছের ফেরি টার্মিনাল",
+"Section B: Willingness to shift":"বিভাগ খ: স্থানান্তরে আগ্রহ","Section C: What would make you shift?":"বিভাগ গ: কোন বিষয় আপনাকে সরিয়ে আনবে?",
+"What would attract you to shift to the ferry? (choose 1 major factor)":"ফেরিতে সরে আসতে কোন বিষয় আপনাকে আকর্ষণ করবে? (একটি প্রধান বিষয় বাছুন)",
+"What would attract you to shift to the AC ferry? (choose 1 major factor)":"এসি ফেরিতে সরে আসতে কোন বিষয় আপনাকে আকর্ষণ করবে? (একটি প্রধান বিষয় বাছুন)",
+"Other, specify":"অন্য, উল্লেখ করুন","Attraction: Other, specify":"আকর্ষণ: অন্য, উল্লেখ করুন",
+"By how much should the journey time reduce?":"যাত্রার সময় কতটা কমলে ভালো হয়?",
+"Up to 10 min":"১০ মিনিট পর্যন্ত","11–20 min":"১১–২০ মিনিট","21–40 min":"২১–৪০ মিনিট","41–60 min":"৪১–৬০ মিনিট","More than 60 min":"৬০ মিনিটের বেশি",
+"How much waiting time would be acceptable to you?":"কতক্ষণ অপেক্ষা আপনার কাছে গ্রহণযোগ্য?","21–30 min":"২১–৩০ মিনিট","31–45 min":"৩১–৪৫ মিনিট","46–60 min":"৪৬–৬০ মিনিট",
+"How much fare are you willing to pay for the ferry?":"ফেরির জন্য কত ভাড়া দিতে রাজি?",
+"Less than Rs 10":"১০ টাকার কম","Rs 10":"১০ টাকা","Rs 11–15":"১১–১৫ টাকা","Rs 16–25":"১৬–২৫ টাকা","Rs 26–40":"২৬–৪০ টাকা","Rs 41–60":"৪১–৬০ টাকা","More than Rs 60":"৬০ টাকার বেশি",
+"What facilities do you want? (tick all that apply)":"কোন কোন সুবিধা চান? (যতগুলো প্রযোজ্য টিক দিন)",
+"AC":"এসি","Well-lit waiting lounges":"ভালোভাবে আলোকিত অপেক্ষাগার","Toilets at terminals":"টার্মিনালে শৌচাগার","Online ticketing / travel card":"অনলাইন টিকিট / ট্র্যাভেল কার্ড","Smooth and stable ride":"মসৃণ ও স্থির যাত্রা","Universal accessibility":"সবার জন্য সহজ প্রবেশ","Ladies-only compartments / ferries":"শুধু মহিলাদের জন্য কামরা / ফেরি","Onboard charging ports":"নৌকায় চার্জিং পয়েন্ট","Onboard Wi-Fi":"নৌকায় ওয়াই-ফাই",
+"Ferry use":"ফেরি ব্যবহার","Ferry use in this city":"এই শহরে ফেরি ব্যবহার","Have you used a ferry or boat in this city?":"এই শহরে কখনো ফেরি বা নৌকায় চড়েছেন?","Often":"প্রায়ই","Never":"কখনো না",
+"Why are you not using the ferry for this trip?":"এই ভ্রমণে ফেরি কেন ব্যবহার করছেন না?","Why not using the ferry: Other, specify":"ফেরি না নেওয়ার কারণ: অন্য, উল্লেখ করুন",
+"Ferry terminals (show and explain the pamphlet)":"ফেরি টার্মিনাল (পুস্তিকা দেখিয়ে বুঝিয়ে বলুন)",
+"With the ferry":"ফেরিতে গেলে","With the ferry: origin to the nearest terminal (respondent’s estimate)":"ফেরিতে গেলে: শুরু থেকে কাছের টার্মিনাল (উত্তরদাতার অনুমান)","With the ferry: nearest terminal to the destination (respondent’s estimate)":"ফেরিতে গেলে: কাছের টার্মিনাল থেকে গন্তব্য (উত্তরদাতার অনুমান)",
+"Would you use the ferry in the monsoon months (June to September)?":"আপনি কি বর্ষায় (জুন থেকে সেপ্টেম্বর) ফেরি ব্যবহার করবেন?","Yes, the same":"হ্যাঁ, আগের মতোই","Less often":"কম বার",
+"If there is no bike transport facility in the ferry, how likely are you to use it for this trip?":"ফেরিতে বাইক পরিবহনের সুবিধা না থাকলে, এই ভ্রমণে ফেরি ব্যবহারের সম্ভাবনা কতটা?",
+"If there is no bicycle / bike transport facility in the proposed ferry, how likely are you to use it for this trip?":"প্রস্তাবিত ফেরিতে সাইকেল / বাইক পরিবহনের সুবিধা না থাকলে, এই ভ্রমণে ফেরি ব্যবহারের সম্ভাবনা কতটা?",
+"Mode":"মাধ্যম","Distance (km)":"দূরত্ব (কিমি)","Time (min)":"সময় (মিনিট)","Wait (min)":"অপেক্ষা (মিনিট)","Cost (Rs)":"খরচ (টাকা)","In the vehicle (min)":"যানবাহনে (মিনিট)","Modes used (codes)":"ব্যবহৃত মাধ্যম (কোড)","#":"#",
+"Choose up to 10":"সর্বোচ্চ ১০টি বাছুন","Choose up to 2":"সর্বোচ্চ ২টি বাছুন","Did not accept at any level":"কোনো স্তরেই গ্রহণ করেননি",
+"(auto from answers above)":"(উপরের উত্তর থেকে স্বয়ংক্রিয়)","(edited)":"(সম্পাদিত)",
+"First and last mile: today":"আজকের প্রথম ও শেষ মাইল","Ferry terminals":"ফেরি টার্মিনাল",
+"Did you cross the river to reach here?":"এখানে পৌঁছাতে কি নদী পার হয়েছেন?","Did this trip cross the river?":"এই ভ্রমণে কি নদী পার হয়েছেন?","Yes, by bridge":"হ্যাঁ, সেতু দিয়ে","Which bridge?":"কোন সেতু?",
+"At what time do you usually come here? (and by which mode)":"সাধারণত কখন এখানে আসেন? (এবং কোন মাধ্যমে)",
+"Have you used a ferry or boat":"এই শহরে কখনো ফেরি বা নৌকায় চড়েছেন?",
+"Why do you use this mode? ":"এই মাধ্যম কেন ব্যবহার করেন?",
+"Traffic jam":"যানজট","Crowded buses":"বাসে ভিড়","Crowded metro":"মেট্রোতে ভিড়","Crowded train":"ট্রেনে ভিড়","Crowded auto / taxi":"অটো / ট্যাক্সিতে ভিড়",
+"Bus":"বাস","Metro":"মেট্রো","Rail":"ট্রেন","IPT / Auto":"অটো / আইপিটি","Ghat":"ঘাট","Ferry":"ফেরি","Household":"পরিবার",
+"Ferry (mode)":"ফেরি",
+"Bus fare (Rs)":"বাস ভাড়া (টাকা)","Metro fare (Rs)":"মেট্রো ভাড়া (টাকা)","Rail fare (Rs)":"রেল ভাড়া (টাকা)","Auto / Taxi fare (Rs)":"অটো / ট্যাক্সি ভাড়া (টাকা)","Primary mode fare (Rs)":"প্রধান মাধ্যমের ভাড়া (টাকা)",
+"Bus: waiting time and time in the vehicle":"বাস: অপেক্ষার সময় ও যানবাহনে সময়","Metro: waiting time and time in the vehicle":"মেট্রো: অপেক্ষার সময় ও যানবাহনে সময়","Train: waiting time and time in the vehicle":"ট্রেন: অপেক্ষার সময় ও যানবাহনে সময়","Auto / Taxi: waiting time and time in the vehicle":"অটো / ট্যাক্সি: অপেক্ষার সময় ও যানবাহনে সময়","Primary mode: waiting time and time in the vehicle":"প্রধান মাধ্যম: অপেক্ষার সময় ও যানবাহনে সময়",
+"1 Walk":"১ হাঁটা","2 Bicycle":"২ সাইকেল","3 Cycle-rickshaw":"৩ সাইকেল-রিকশা","4 E-rickshaw / toto":"৪ ই-রিকশা / টোটো","5 Auto":"৫ অটো","6 Two-wheeler":"৬ দুই চাকার গাড়ি","7 Car":"৭ গাড়ি","8 Taxi / app cab":"৮ ট্যাক্সি / অ্যাপ ক্যাব","9 Bike taxi":"৯ বাইক ট্যাক্সি","10 Shared taxi / van":"১০ শেয়ার্ড ট্যাক্সি / ভ্যান","11 Govt bus":"১১ সরকারি বাস","12 Private / mini bus":"১২ প্রাইভেট / মিনি বাস","13 Metro":"১৩ মেট্রো","14 Local train":"১৪ লোকাল ট্রেন","15 Tram":"১৫ ট্রাম","16 Ferry / launch":"১৬ ফেরি / লঞ্চ","17 Boat":"১৭ নৌকা","18 Other":"১৮ অন্য",
+"Shalimar Ghat":"শালিমার ঘাট","Golabari":"গোলাবাড়ি","Princep Ghat":"প্রিন্সেপ ঘাট","Ahirtola":"আহিরীটোলা","Babughat Ferry":"বাবুঘাট ফেরি","Shovabazaar":"শোভাবাজার","Ramkrishnapur Ferry Ghat":"রামকৃষ্ণপুর ফেরি ঘাট","Bag bazaar":"বাগবাজার","Shipping Ferry Ghat":"শিপিং ফেরি ঘাট","Kashipur":"কাশীপুর","Fairlie":"ফেয়ারলি","Belur Math":"বেলুড় মঠ","Armenian":"আর্মেনিয়ান","Kutighat / Baranagar":"কুটিঘাট / বরানগর","Howrah Station Jetty":"হাওড়া স্টেশন জেটি","Dakhshineshwar":"দক্ষিণেশ্বর",
+"Less waiting time ":"অপেক্ষার সময় কম",
+"Reduction in total journey time ":"মোট যাত্রার সময় কমবে",
+"Ladies-only compartments / ferries ":"শুধু মহিলাদের জন্য কামরা / ফেরি",
+"A Below Rs 10,000":"ক ১০,০০০ টাকার নিচে","B Rs 10,000–25,000":"খ ১০,০০০–২৫,০০০ টাকা","C Rs 25,001–50,000":"গ ২৫,০০১–৫০,০০০ টাকা","D Rs 50,001–1,00,000":"ঘ ৫০,০০১–১,০০,০০০ টাকা","E Above Rs 1,00,000":"ঙ ১,০০,০০০ টাকার বেশি","F Prefer not to say":"চ বলতে চাই না","F":"মহিলা (F)","M":"পুরুষ (M)","O":"অন্য (O)","Y":"হ্যাঁ (Y)","N":"না (N)",
+"AC not required":"এসি না হলেও চলবে","Higher fare":"বেশি ভাড়া","Other problem, specify":"অন্য সমস্যা, উল্লেখ করুন",
+"From the auto / taxi stand to the destination (last mile)":"অটো / ট্যাক্সি স্ট্যান্ড থেকে গন্তব্য পর্যন্ত (শেষ মাইল)","From the bus stand to the destination (last mile)":"বাস স্ট্যান্ড থেকে গন্তব্য পর্যন্ত (শেষ মাইল)","From the metro station to the destination (last mile)":"মেট্রো স্টেশন থেকে গন্তব্য পর্যন্ত (শেষ মাইল)","From the rail station to the destination (last mile)":"রেল স্টেশন থেকে গন্তব্য পর্যন্ত (শেষ মাইল)",
+"From the origin to the auto / taxi stand (first mile)":"শুরুর জায়গা থেকে অটো / ট্যাক্সি স্ট্যান্ড পর্যন্ত (প্রথম মাইল)","From the origin to the bus stand (first mile)":"শুরুর জায়গা থেকে বাস স্ট্যান্ড পর্যন্ত (প্রথম মাইল)","From the origin to the metro station (first mile)":"শুরুর জায়গা থেকে মেট্রো স্টেশন পর্যন্ত (প্রথম মাইল)","From the origin to the rail station (first mile)":"শুরুর জায়গা থেকে রেল স্টেশন পর্যন্ত (প্রথম মাইল)",
+"SP cost game: facilities (continue until the respondent says YES)":"SP খরচ খেলা: সুবিধা (উত্তরদাতা হ্যাঁ বলা পর্যন্ত চালিয়ে যান)","SP cost game: other improvement (continue until the respondent says YES)":"SP খরচ খেলা: অন্য উন্নতি (উত্তরদাতা হ্যাঁ বলা পর্যন্ত চালিয়ে যান)","SP cost game: reduced journey time (continue until the respondent says YES)":"SP খরচ খেলা: যাত্রার সময় কমানো (উত্তরদাতা হ্যাঁ বলা পর্যন্ত চালিয়ে যান)","SP cost game: waiting time (continue until the respondent says YES)":"SP খরচ খেলা: অপেক্ষার সময় (উত্তরদাতা হ্যাঁ বলা পর্যন্ত চালিয়ে যান)","SP time game: fare (continue until the respondent says YES)":"SP সময় খেলা: ভাড়া (উত্তরদাতা হ্যাঁ বলা পর্যন্ত চালিয়ে যান)",
+"Right now, your daily cost of the trip (door-to-door) is (Rs)":"এখন, যাতায়াতে আপনার দৈনিক খরচ (দরজা থেকে দরজা) কত (টাকা)","Right now, your daily travel time for the trip (door-to-door) is (min)":"এখন, যাতায়াতে আপনার দৈনিক সময় (দরজা থেকে দরজা) কত (মিনিট)","Right now, your ferry fare is (Rs)":"এখন আপনার ফেরি ভাড়া কত (টাকা)",
+"If, with the ferry, the cost of the trip is":"যদি ফেরিতে যাতায়াতের খরচ হয়","If, with the ferry, the time of the trip is":"যদি ফেরিতে যাতায়াতের সময় হয়","If the ferry fare is":"যদি ফেরি ভাড়া হয়",
+"but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?":"কিন্তু আপনি এসি, ভালো অপেক্ষার সুবিধা ও নিশ্চিত আসন পাবেন। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?":"কিন্তু আপনি এসি, ভালো অপেক্ষার সুবিধা ও নিশ্চিত আসন পাবেন। আপনি কি ফেরি ব্যবহার চালিয়ে যাবেন?",
+"but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the ferry?":"কিন্তু আপনি কম যাত্রার সময় পাবেন, সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the AC ferry?":"কিন্তু আপনি কম যাত্রার সময় পাবেন, সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি এসি ফেরিতে সরে যাবেন?",
+"but you will get your desired waiting time, along with AC and good waiting facilities. Will you shift to the ferry?":"কিন্তু আপনি চাওয়া অপেক্ষার সময় পাবেন, সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get your desired fare, along with AC and good waiting facilities. Will you shift to the ferry?":"কিন্তু আপনি চাওয়া ভাড়া পাবেন, সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get your desired facilities. Will you shift to the ferry?":"কিন্তু আপনি চাওয়া সুবিধা পাবেন। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get your desired improvement (as specified in the Other answer), along with AC and good waiting facilities. Will you shift to the AC ferry?":"কিন্তু আপনি চাওয়া উন্নতি পাবেন (অন্য উত্তরে যেমন বলা হয়েছে), সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি এসি ফেরিতে সরে যাবেন?",
+"but you will get your desired improvement (as specified in Q23), along with AC and good waiting facilities. Will you shift to the ferry?":"কিন্তু আপনি চাওয়া উন্নতি পাবেন (প্রশ্ন ২৩ অনুযায়ী), সঙ্গে এসি ও ভালো অপেক্ষার সুবিধা। আপনি কি ফেরিতে সরে যাবেন?",
+"but you will get your desired facilities. Will you shift to the AC ferry?":"কিন্তু আপনি চাওয়া সুবিধা পাবেন। আপনি কি এসি ফেরিতে সরে যাবেন?"
+};
+const TERM_BN=(n)=>BN[n]||n;
+/* Dynamic questions whose terminal names are filled in at run time */
+function bnDynamic(s){
+ const m=/^Are you willing to consider (shifting|upgrading) if an? (AC )?ferry were available between (.+) and (.+)\?$/.exec(s);
+ if(!m)return null;
+ return `আপনি কি ${m[1]==='shifting'?'সরে যাওয়ার':'আপগ্রেড করার'} কথা ভাববেন যদি ${TERM_BN(m[3])} ও ${TERM_BN(m[4])} এর মধ্যে ${m[2]?'এসি ':''}ফেরি চালু থাকে?`;
+}
+let BI=(()=>{try{return JSON.parse(localStorage.getItem('kol_lang'))||'both'}catch(e){return 'both'}})(); // 'both' = English + Bengali, 'en' = English only
+const tr=s=>{if(BI!=='both')return esc(s);const b=BN[s]||bnDynamic(s);return b?`${esc(s)}<span class="bn"> / ${esc(b)}</span>`:esc(s)};
+function setLang(v){BI=v;ls.set('kol_lang',v);render()}
+function langBar(){const m=document.getElementById('modes');if(!m)return;
+ if(!document.getElementById('langbar')){const d=document.createElement('div');d.id='langbar';d.className='langbar';
+  d.innerHTML='<button type="button" data-lang="both">English + বাংলা</button><button type="button" data-lang="en">English only</button>';m.after(d)}
+ document.querySelectorAll('#langbar [data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===BI)))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#langbar [data-lang]');if(b)setLang(b.dataset.lang)});
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -421,23 +571,23 @@ function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
- return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
+ return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${tr(o)}</label>`).join('')}</div>`}
 function field(it){const k=it.k,v=A[k]??'';
  switch(it.ty){
  case 'text':case 'date':case 'time':return `<input type="${it.ty}" name="${k}" id="i_${k}" value="${esc(v)}"${it.ro?' readonly tabindex="-1" style="background:var(--sea)"':''}>`;
  case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
- case 'check':return `<div class="hint">Choose up to ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
+ case 'check':return `<div class="hint">${tr('Choose up to '+it.max)}</div>`+opts(it,k,'checkbox',it.o,v);
  case 'select':return opts(it,k,'radio',it.o,v);
- case 'flm':return `<div class="h" style="margin-top:6px">Mode</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
+ case 'flm':return `<div class="h" style="margin-top:6px">${tr('Mode')}</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">${tr('Distance (km)')}</span><span class="h">${tr('Time (min)')}</span><span class="h">${tr('Wait (min)')}</span><span class="h">${tr('Cost (Rs)')}</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
  case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
- case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
- case 'plan':{const L=['From','To','Modes used (codes)','Time (min)'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>#</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;return `<tr><td>${i+1}</td><td><input type="text" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><input type="text" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div>`}
+ case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>${tr('Item')}</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${tr(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ case 'plan':{const L=['From','To','Modes used (codes)','Time (min)'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>#</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;return `<tr><td>${i+1}</td><td><input type="text" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><input type="text" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
  }}
-function render(){const S=spec(A);
- document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${m.name}</button>`).join('');
- F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${esc(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
+function render(){const S=spec(A);langBar();
+ document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${tr(m.name)}</button>`).join('');
+ F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${tr(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
  refresh()}
 
 /* ---- ladders ---- */
@@ -448,15 +598,15 @@ function ladderInfo(kind,A){
 const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
 function drawLadder(it){const k=it.k,L=ladderInfo(it.kind,A);
  if(!A[k+'_base_edited']){A[k+'_base']=L.auto||'';const inp=F.elements[k+'_base'];if(inp&&document.activeElement!==inp)inp.value=A[k+'_base']}
- document.getElementById('lb_'+k).textContent=L.lab+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
+ document.getElementById('lb_'+k).innerHTML=tr(L.lab)+' '+tr(A[k+'_base_edited']?'(edited)':'(auto from answers above)');
  const base=num(A[k+'_base']);let h='',stop=false,acc=null;
  MULT.forEach((m,i)=>{if(stop)return;const key=`${k}_${i+1}`,v=A[key]||'';
   const amt=Math.round(base*m*100)/100;
-  h+=`<div class="row"><div>${L.ask} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${it.tail||L.tail}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
+  h+=`<div class="row"><div>${tr(L.ask)} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${tr(it.tail||L.tail)}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
   if(v==='Yes'){stop=true;acc={m,amt}}else if(v!=='No')stop=true});
  const done=acc||MULT.every((m,i)=>A[`${k}_${i+1}`]==='No');
  A[k+'_accept_mult']=acc?acc.m:(done?'None':'');A[k+'_accept_value']=acc?acc.amt:'';
- if(acc)h+=`<div class="res">Accepted at ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">Did not accept at any level</div>`;
+ if(acc)h+=`<div class="res">Accepted at ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">${tr('Did not accept at any level')}</div>`;
  const box=document.getElementById('lad_'+k);if(box.innerHTML!==h)box.innerHTML=h}
 /* clear later ladder steps when an earlier answer changes to Yes */
 function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}`;if(hit)delete A[key];if(A[key]==='Yes'||!A[key])hit=true})}
@@ -465,7 +615,7 @@ function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}
 function refresh(){const S=spec(A);
  S.forEach((s,si)=>{const sv=!s.show||s.show(A);document.getElementById('sec'+si).hidden=!sv;
   s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
-   document.getElementById('t_'+it.k).textContent=val(it.t,A);
+   document.getElementById('t_'+it.k).innerHTML=tr(val(it.t,A));
    if(vis&&it.ty==='ladder')drawLadder(it)})});
  ls.set('kol_draft',A)}
 
