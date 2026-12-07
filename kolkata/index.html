@@ -236,6 +236,9 @@ function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  o._start=d.toISOString();return o}
 if(!A.resp_id)A=fresh(ls.get('kol_keep',{}));
 Object.assign(A,authFields()); // a draft saved before login must show the current surveyor and supervisor
+/* Date is always today's: a draft saved on an earlier day gets today's date (answers and resp_id are kept). */
+function setToday(){const d=new Date(),p=n=>String(n).padStart(2,'0');A.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;A.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday'}
+setToday();
 const F=document.getElementById('f');
 
 /* ---- location (GPS) ---- */
@@ -334,6 +337,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
   if(it.ty==='ladder'&&!A[it.k+'_accept_mult']){w.classList.add('bad');first=first||w}});
  if(first){first.scrollIntoView({behavior:'smooth',block:'center'});say('Please answer the highlighted questions.');return}
+ setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;
