@@ -163,7 +163,7 @@ function spec(A){const m=M(A);return [
  {k:'resp_id',t:'Respondent ID (auto)',ty:'text',req:1,ro:1},
  {k:'date',t:'Date (auto)',ty:'date',req:1,ro:1},
  {k:'day_type',t:'Day',ty:'radio',o:['Weekday','Weekend'],req:1},
- {k:'interviewer',t:'Interviewer (login se)',ty:'text',req:1,ro:1},
+ {k:'interviewer',t:'Interviewer (naam likhein, logout tak yaad rahega)',ty:'text',req:1},
  {k:'supervisor',t:'Supervisor (ek baar bharein, yaad rahega)',ty:'text'}]},
 {sec:'Step 1: Trip 1 in detail',items:[
  {k:'s1_q1_from',n:1,t:'From (place + landmark)',ty:'text',req:1},
@@ -227,7 +227,7 @@ const val=(f,A)=>typeof f==='function'?f(A):f;
 let A=ls.get('gwm_draft',null)||{};
 /* Interviewer = logged-in surveyor's name; supervisor = saved once at login (gwm_sup). Both are read-only in the form. */
 function authName(){const a=ls.get(AUTH_KEY,null);return a?a.name:''}
-function authFields(){return {interviewer:authName(),supervisor:ls.get('gwm_sup','')||''}}
+function authFields(){return {interviewer:ls.get('gwm_int','')||'',supervisor:ls.get('gwm_sup','')||''}}
 function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  const a=ls.get(AUTH_KEY,null);const sid=String((a&&a.id)||'NOLOGIN').replace(/[^A-Za-z0-9]/g,'');
  const o={mode:keep.mode||'bus',location:keep.location||'',...authFields()};
@@ -323,6 +323,7 @@ function onInput(e){const el=e.target;if(!el.name)return;
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
  if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
+ if(el.name==='interviewer')ls.set('gwm_int',el.value.trim()); // remembered until logout
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
  const lk=el.name.match(/^(sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
  el.closest('.q')?.classList.remove('bad');
@@ -405,7 +406,7 @@ async function login(){clearTimeout(loginT);const onGate=!document.getElementByI
 document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);showAuth()});
+document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
 function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
