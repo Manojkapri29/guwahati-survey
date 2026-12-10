@@ -401,6 +401,7 @@ function onInput(e){const el=e.target;if(!el.name)return;
  el.closest('.q')?.classList.remove('bad');
  refresh(); if(e.type==='change')autoNext(el)}
 F.addEventListener('input',onInput);F.addEventListener('change',onInput);
+F.addEventListener('focusin',e=>{if(e.target.type==='number'&&e.target.select)e.target.select()}); // typing replaces an old value instead of appending to it
 document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===A.mode)return;
  A.mode=b.dataset.m;render();window.scrollTo({top:0})});
 
