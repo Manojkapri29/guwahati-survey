@@ -98,6 +98,10 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 .lad .big{font-size:22px;font-weight:800;color:var(--acc)}
 .res{font-weight:800;padding:8px 12px;border-radius:8px;background:var(--sea);display:inline-block;margin-top:6px}
 .note{font-size:14px;background:var(--sea);padding:10px 14px;border-radius:8px}
+.langbar{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.langbar button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+.langbar button[aria-pressed="true"]{font-weight:bold;outline:2px solid currentColor}
+.bn{color:var(--mut);font-family:'Noto Naskh Arabic','Noto Nastaliq Urdu','Nirmala UI',sans-serif}
 @media(max-width:600px){.grid5{grid-template-columns:1fr 1fr}.grid5 .m{grid-column:1/-1}.grid5 span.h{display:none}.two{grid-template-columns:1fr}.rate{font-size:12px}}
 </style>
 <main>
@@ -155,6 +159,199 @@ const TOURIST={id:'tourist',name:'Tourist',sheet:'Tourist OD Srinagar',tourist:t
 const M=A=>(A.mode===SCREEN_ID&&A.scr_local==='No')?TOURIST:(MODES.find(m=>m.id===A.mode)||MODES[0]);
 /* A login for another city's survey is not used here (it would write to the wrong sheet). */
 const authHere=()=>{const a=ls.get(AUTH_KEY,null);return a&&(!a.survey||a.survey===CITY)?a:null};
+
+/* ---- Local-language labels: shown under the English text. Data keys and option values stay English (Sheet unchanged). ---- */
+/* shortcut: dictionaries are keyed by the exact English text; a missing entry shows English only.
+   Urdu: first draft, needs native-speaker review. Kashmiri: rough first draft, MUST be checked by a Kashmiri speaker before field use. */
+const LG={
+ur:{
+"Survey details":"سروے کی تفصیلات","Respondent ID (auto)":"جواب دہندہ کی شناخت (خودکار)","Date (auto)":"تاریخ (خودکار)","Day":"دن","Weekday":"ہفتے کا دن","Weekend":"ہفتے کا آخری دن",
+"Interviewer (naam likhein, logout tak yaad rahega)":"انٹرویو کرنے والا (نام لکھیں، لاگ آؤٹ تک یاد رہے گا)","Supervisor (ek baar bharein, yaad rahega)":"سپروائزر (ایک بار لکھیں، یاد رہے گا)",
+"Screening":"اسکریننگ","Screening (stop if any answer is No)":"اسکریننگ (کسی جواب میں نہیں ہو تو رکیں)",
+"Are you a local resident? (Continue only if Yes. If No, stop this interview.)":"کیا آپ مقامی رہائشی ہیں؟ (ہاں ہو تو جاری رکھیں۔ نہیں ہو تو انٹرویو بند کریں۔)",
+"Are you a local resident? (Yes = local form, No = this tourist form)":"کیا آپ مقامی رہائشی ہیں؟ (ہاں = مقامی فارم، نہیں = یہ سیاح فارم)",
+"Are you 18 years or older?":"کیا آپ کی عمر 18 سال یا اس سے زیادہ ہے؟",
+"Are you visiting this place for leisure, sightseeing or worship (not for work)?":"کیا آپ یہاں تفریح، سیر یا عبادت کے لیے آئے ہیں (کام کے لیے نہیں)؟",
+"Yes":"ہاں","No":"نہیں","Other":"دیگر","Other, specify":"دیگر، وضاحت کریں",
+"Section A: Your visit":"حصہ A: آپ کا دورہ","Where do you live?":"آپ کہاں رہتے ہیں؟","This city":"یہی شہر","Rest of the state":"ریاست کا باقی حصہ","Other state":"دوسری ریاست","Other country":"دوسرا ملک",
+"Name of the other state / country":"دوسری ریاست / ملک کا نام","Purpose of the visit":"دورے کا مقصد","Worship":"عبادت","Sightseeing":"سیر","Photography":"فوٹوگرافی","Shopping":"خریداری","Visiting family":"خاندان سے ملاقات",
+"Purpose: Other, specify":"مقصد: دیگر، وضاحت کریں","Length of stay":"قیام کی مدت","Day trip":"ایک دن کا سفر","2–3 days":"2–3 دن","4–7 days":"4–7 دن","More than 7 days":"7 دن سے زیادہ",
+"Where are you staying? (area / hotel / houseboat)":"آپ کہاں ٹھہرے ہیں؟ (علاقہ / ہوٹل / ہاؤس بوٹ)","Group size: adults":"گروپ کی تعداد: بالغ","Group size: children":"گروپ کی تعداد: بچے",
+"Luggage or goods carried":"ساتھ لیا گیا سامان","None":"کچھ نہیں","Small bag":"چھوٹا بیگ","Heavy bag / trolley bag":"بھاری بیگ / ٹرالی بیگ","Heavy load / goods":"بھاری سامان",
+"Places visited or planned in this trip (in order)":"اس سفر میں دیکھی یا منصوبہ بند جگہیں (ترتیب سے)","Today's plan (from, to, modes used, time taken)":"آج کا منصوبہ (کہاں سے، کہاں تک، ذرائع، وقت)",
+"Where are you going next (area / attraction) and mode to the next place (code)":"اگلی جگہ کہاں ہے (علاقہ / مقام) اور وہاں تک کا ذریعہ (کوڈ)",
+"Amount spent on local travel today, whole group (Rs)":"آج مقامی سفر پر پورے گروپ کا خرچ (روپے)","Shikara ride taken on this trip?":"اس سفر میں شکارا کی سواری لی؟","Where?":"کہاں؟","Price per person (Rs)":"فی شخص قیمت (روپے)",
+"If no, why not?":"نہیں تو کیوں نہیں؟","Did not know":"معلوم نہیں تھا","Too costly":"بہت مہنگا","Unsafe":"غیر محفوظ","No time":"وقت نہیں","Not available":"دستیاب نہیں","Why not: Other, specify":"کیوں نہیں: دیگر، وضاحت کریں",
+"Main problem as a visitor here":"یہاں ایک سیاح کے طور پر بڑی مشکل","Traffic":"ٹریفک","Parking":"پارکنگ","Crowd":"ہجوم","Toilets":"بیت الخلا","Signs / information":"نشانات / معلومات","Touts":"ٹاؤٹس","Problem: Other, specify":"مشکل: دیگر، وضاحت کریں",
+"What matters most to you when you choose mode of travel? (up to two)":"سفر کا ذریعہ چنتے وقت آپ کے لیے سب سے اہم کیا ہے؟ (زیادہ سے زیادہ دو)",
+"Travel time":"سفر کا وقت","Fare":"کرایہ","Waiting time":"انتظار کا وقت","Getting to the terminal":"ٹرمینل تک پہنچنا","Comfort":"آرام","Safety on water":"پانی پر حفاظت","Integrated ticketing":"یکجا ٹکٹنگ","Mode choice: Other, specify":"ذریعے کا انتخاب: دیگر، وضاحت کریں",
+"How comfortable are you travelling by boat?":"کشتی سے سفر کرنے میں آپ کتنا آرام محسوس کرتے ہیں؟","Not at all":"بالکل نہیں","A little":"تھوڑا","Fairly":"کافی","Very":"بہت",
+"Section B: Product A: a hop-on hop-off day pass covering major tourist attractions such as Nehru Park, Zabarwan Park, Tulip Garden, Char Chinar, Nishat Garden, Shalimar Bagh and Dargah Hazratbal":"حصہ B: پروڈکٹ A: ایک دن کا ہاپ آن ہاپ آف پاس، جو نہرو پارک، زبروان پارک، ٹیولپ گارڈن، چار چنار، نشاط باغ، شالیمار باغ اور درگاہ حضرت بل جیسی بڑی سیاحتی جگہوں کو کور کرتا ہے",
+"How likely are you to use it for this trip?":"اس سفر کے لیے آپ اسے استعمال کرنے کا کتنا امکان رکھتے ہیں؟",
+"If No / Probably not / Not sure: why?":"اگر نہیں / شاید نہیں / یقین نہیں: کیوں؟","Why: Other, specify":"کیوں: دیگر، وضاحت کریں",
+"Not comfortable":"آرام دہ نہیں","Slow":"سست","Not frequent / long waiting time":"بار بار نہیں / انتظار کا وقت زیادہ","Does not cover the places we want to see":"وہ جگہیں کور نہیں کرتا جو ہم دیکھنا چاہتے ہیں","Timing does not suit":"وقت موزوں نہیں",
+"Probably not":"شاید نہیں","Not sure":"یقین نہیں","Probably":"شاید ہاں","Certainly":"یقیناً","Certainly not":"یقیناً نہیں",
+"How much are you willing to pay per person?":"فی شخص آپ کتنا کرایہ دینے کو تیار ہیں؟","Up to Rs 100":"100 روپے تک","Rs 101–150":"101–150 روپے","Rs 151–250":"151–250 روپے","Rs 251–500":"251–500 روپے","Above Rs 500":"500 روپے سے زیادہ","Not willing to use":"استعمال کرنے کو تیار نہیں",
+"What facilities would you like to have? (skip if not willing to use)":"آپ کون سی سہولیات چاہیں گے؟ (استعمال کرنے کو تیار نہ ہوں تو چھوڑ دیں)","Facilities: Other, specify":"سہولیات: دیگر، وضاحت کریں",
+"AC":"اے سی","Well-lit waiting lounges":"روشن انتظار گاہیں","Toilets at terminals":"ٹرمینلز پر بیت الخلا","Online ticketing / travel card":"آن لائن ٹکٹ / ٹریول کارڈ","Smooth and stable ride":"ہموار اور مستحکم سفر","Universal accessibility":"سب کے لیے رسائی","Ladies-only compartments / ferries":"صرف خواتین کے ڈبے / فیریاں","Onboard charging ports":"سوار ہونے پر چارجنگ پورٹ","Onboard Wi-Fi":"وائی فائی",
+"Section B: Product B: Dal Lake sunset cruise with tea / snacks":"حصہ B: پروڈکٹ B: ڈل جھیل پر غروب آفتاب کی کروز، چائے / ناشتے کے ساتھ",
+"About you":"آپ کے بارے میں","Gender":"جنس","Male":"مرد","Female":"عورت","Age group":"عمر کا گروپ","Occupation":"پیشہ","Service":"ملازمت","Business":"کاروبار","Student":"طالب علم","Homemaker":"گھریلو خاتون","Labour":"مزدور","Retired":"ریٹائرڈ","Occupation: Other, specify":"پیشہ: دیگر، وضاحت کریں",
+"Monthly household income (show card)":"گھر کی ماہانہ آمدنی (کارڈ دکھائیں)","Below Rs 10,000":"10,000 روپے سے کم","Rs 10,000–25,000":"10,000–25,000 روپے","Rs 25,001–50,000":"25,001–50,000 روپے","Rs 50,001–1,00,000":"50,001–1,00,000 روپے","Above Rs 1,00,000":"1,00,000 روپے سے زیادہ","Prefer not to say":"بتانا پسند نہیں",
+"Any difficulty walking or climbing steps?":"کیا چلنے یا سیڑھیاں چڑھنے میں کوئی دشواری ہے؟",
+"Part 1: About the household":"حصہ 1: گھرانے کے بارے میں","Address and nearest landmark":"پتہ اور قریبی نشانی","Dwelling type":"رہائش کی قسم","1 Own house":"1 اپنا گھر","2 Rented":"2 کرائے کا","3 Govt / company quarters":"3 سرکاری / کمپنی کوارٹر","4 Other":"4 دیگر",
+"Number of people living here":"یہاں رہنے والے افراد کی تعداد","Number of earning members":"کمانے والے افراد کی تعداد","Vehicles owned: cars":"گاڑیاں: کاریں","Vehicles owned: two-wheelers":"گاڑیاں: دو پہیہ","Vehicles owned: bicycles":"گاڑیاں: سائیکلیں",
+"Monthly household income (show card A–F)":"گھر کی ماہانہ آمدنی (کارڈ A–F دکھائیں)","A Below Rs 10,000":"A 10,000 روپے سے کم","B Rs 10,000–25,000":"B 10,000–25,000 روپے","C Rs 25,001–50,000":"C 25,001–50,000 روپے","D Rs 50,001–1,00,000":"D 50,001–1,00,000 روپے","E Above Rs 1,00,000":"E 1,00,000 روپے سے زیادہ","F Prefer not to say":"F بتانا پسند نہیں",
+"Walking time to nearest ghat (min)":"قریبی گھاٹ تک پیدل وقت (منٹ)","Walking time to nearest metro (min)":"قریبی میٹرو تک پیدل وقت (منٹ)","Walking time to nearest bus stop (min)":"قریبی بس اسٹاپ تک پیدل وقت (منٹ)",
+"Gender (M/F/O)":"جنس (M/F/O)","Relation to head":"سربراہ سے رشتہ","Age":"عمر","Education (code)":"تعلیم (کوڈ)","1 No formal schooling":"1 کوئی رسمی تعلیم نہیں","2 Up to Class 10":"2 دسویں تک","3 Class 12":"3 بارہویں","4 Graduate":"4 گریجویٹ","5 Post-graduate":"5 پوسٹ گریجویٹ",
+"Occupation (code)":"پیشہ (کوڈ)","1 Service":"1 ملازمت","2 Business":"2 کاروبار","3 Student":"3 طالب علم","4 Homemaker":"4 گھریلو","5 Labour":"5 مزدور","6 Retired":"6 ریٹائرڈ","7 Other":"7 دیگر",
+"Work / study place + landmark":"کام / پڑھائی کی جگہ + نشانی","Mode of travel (code)":"سفر کا ذریعہ (کوڈ)","Route / route no.":"راستہ / روٹ نمبر","Crossing the river? (Y/N)":"دریا پار کرتے ہیں؟ (Y/N)","Travelling along the river? (Y/N)":"دریا کے ساتھ سفر کرتے ہیں؟ (Y/N)",
+"Cost: fare / fuel + parking (Rs/day)":"خرچ: کرایہ / ایندھن + پارکنگ (روپے/دن)","Time taken from home to destination (min)":"گھر سے منزل تک وقت (منٹ)",
+"Part 3: Willingness to shift, member ":"حصہ 3: منتقل ہونے کی آمادگی، رکن ",
+"Nearest ferry terminal to home":"گھر کے قریب فیری ٹرمینل","Nearest ferry terminal to destination (office / school etc.)":"منزل (دفتر / اسکول وغیرہ) کے قریب فیری ٹرمینل",
+"Would they be willing to consider shifting if an AC ferry were available between these points?":"اگر ان مقامات کے درمیان اے سی فیری دستیاب ہو تو کیا وہ منتقل ہونے پر غور کریں گے؟",
+"What would attract them to shift to the ferry? (choose 1 major factor)":"کس چیز سے وہ فیری پر منتقل ہونے کی طرف راغب ہوں گے؟ (ایک بڑا عنصر چنیں)",
+"Attraction: Other, specify":"کشش: دیگر، وضاحت کریں","Terminal / ghat too far":"ٹرمینل / گھاٹ بہت دور ہے","Cost too high":"خرچ بہت زیادہ",
+"Lower cost / fare":"کم خرچ / کرایہ","Reduction in total journey time":"کل سفر کے وقت میں کمی","Less waiting time":"انتظار کا کم وقت","More comfort, convenience and safety":"زیادہ آرام، سہولت اور حفاظت","Nothing":"کچھ نہیں",
+"Section A: Trip details":"حصہ A: سفر کی تفصیل","From (place + landmark)":"کہاں سے (جگہ + نشانی)","To (place + landmark)":"کہاں تک (جگہ + نشانی)","Trip purpose":"سفر کا مقصد",
+"Work":"کام","Business / trade":"کاروبار / تجارت","Education":"تعلیم","Religious":"مذہبی","Leisure":"تفریح","Health":"صحت","Social visit":"سماجی ملاقات","Return home":"گھر واپسی","Trip purpose: Other, specify":"سفر کا مقصد: دیگر، وضاحت کریں",
+"How often do you make this trip?":"آپ یہ سفر کتنی بار کرتے ہیں؟","Daily":"روزانہ","2–3 times a week":"ہفتے میں 2–3 بار","Weekly":"ہفتہ وار","Monthly":"ماہانہ","Rarely":"شاذ و نادر","First time":"پہلی بار",
+"How many people are travelling with you?":"آپ کے ساتھ کتنے لوگ سفر کر رہے ہیں؟",
+"At what time do you usually come here? (and by which mode)":"آپ عام طور پر یہاں کس وقت آتے ہیں؟ (اور کس ذریعے سے)","What time do you start this journey?":"آپ یہ سفر کس وقت شروع کرتے ہیں؟",
+"First and last mile: today":"پہلا اور آخری میل: آج",
+"Total door-to-door time (min)":"گھر سے منزل تک کل وقت (منٹ)","Did you cross the river to reach here?":"یہاں پہنچنے کے لیے کیا آپ نے دریا پار کیا؟","Did this trip cross the river?":"کیا اس سفر میں دریا پار ہوا؟","Yes, by bridge":"ہاں، پل کے ذریعے","Which bridge?":"کون سا پل؟",
+"Why do you use this mode?":"آپ یہ ذریعہ کیوں استعمال کرتے ہیں؟","Faster":"تیز","Cheaper":"سستا","Reliable":"قابلِ اعتماد","Comfortable":"آرام دہ","Safe":"محفوظ","Only option":"واحد راستہ",
+"Why do you use this mode: Other, specify":"یہ ذریعہ کیوں: دیگر، وضاحت کریں",
+"Main problem on this trip":"اس سفر میں بڑی مشکل","Traffic jam":"ٹریفک جام","Crowded buses":"بسوں میں ہجوم","Crowded auto / taxi":"آٹو / ٹیکسی میں ہجوم","Long wait":"انتظار کا طویل وقت","Cost":"خرچ","Safety":"حفاظت","Other problem, specify":"دیگر مشکل، وضاحت کریں",
+"Ferry terminals (show and explain the pamphlet)":"فیری ٹرمینلز (پمفلٹ دکھائیں اور سمجھائیں)","Nearest ferry terminal to origin":"شروع کی جگہ کے قریب فیری ٹرمینل","Nearest ferry terminal to destination":"منزل کے قریب فیری ٹرمینل",
+"With the ferry":"فیری کے ساتھ","With the ferry: origin to the nearest terminal (respondent’s estimate)":"فیری کے ساتھ: شروع کی جگہ سے قریبی ٹرمینل تک (جواب دہندہ کا اندازہ)","With the ferry: nearest terminal to the destination (respondent’s estimate)":"فیری کے ساتھ: قریبی ٹرمینل سے منزل تک (جواب دہندہ کا اندازہ)",
+"Section B: Willingness to shift":"حصہ B: منتقل ہونے کی آمادگی","If No / Probably not / Not sure: Other, specify":"اگر نہیں / شاید نہیں / یقین نہیں: دیگر، وضاحت کریں",
+"Section C: What would make you shift?":"حصہ C: آپ کو منتقل ہونے پر کیا مجبور کرے گا؟","What would attract you to shift to the ferry? (choose 1 major factor)":"کس چیز سے آپ فیری پر منتقل ہوں گے؟ (ایک بڑا عنصر چنیں)","Other, specify":"دیگر، وضاحت کریں",
+"By how much should the journey time reduce?":"سفر کا وقت کتنا کم ہونا چاہیے؟","Up to 10 min":"10 منٹ تک","11–20 min":"11–20 منٹ","21–40 min":"21–40 منٹ","41–60 min":"41–60 منٹ","More than 60 min":"60 منٹ سے زیادہ",
+"How much waiting time would be acceptable to you?":"آپ کے لیے کتنا انتظار قابلِ قبول ہے؟","21–30 min":"21–30 منٹ","31–45 min":"31–45 منٹ","46–60 min":"46–60 منٹ",
+"How much fare are you willing to pay for the ferry?":"فیری کے لیے آپ کتنا کرایہ دینے کو تیار ہیں؟","Less than Rs 10":"10 روپے سے کم","Rs 10":"10 روپے","Rs 11–15":"11–15 روپے","Rs 16–25":"16–25 روپے","Rs 26–40":"26–40 روپے","Rs 41–60":"41–60 روپے","More than Rs 60":"60 روپے سے زیادہ",
+"What facilities do you want? (tick all that apply)":"آپ کون سی سہولیات چاہتے ہیں؟ (جو لاگو ہوں سب چنیں)","Facilities: Other, specify":"سہولیات: دیگر، وضاحت کریں",
+"Ferry use":"فیری کا استعمال","If there is bicycle / bike transport facility in the ferry, how likely are you to use it for this trip?":"اگر فیری میں سائیکل / بائیک لے جانے کی سہولت ہو تو اس سفر کے لیے آپ اسے استعمال کرنے کا کتنا امکان رکھتے ہیں؟",
+"Would you use the ferry in the rainy season and winter season?":"کیا آپ بارش اور سردی کے موسم میں فیری استعمال کریں گے؟","Yes, the same":"ہاں، اتنا ہی","Less often":"کم بار",
+"Right now, your daily cost of the trip (door-to-door) is (Rs)":"ابھی آپ کا روزانہ سفر کا خرچ (گھر سے منزل تک) ہے (روپے)","If, with the ferry, the cost of the trip is":"اگر فیری کے ساتھ سفر کا خرچ ہو",
+"Right now, your daily travel time for the trip (door-to-door) is (min)":"ابھی آپ کا روزانہ سفر کا وقت (گھر سے منزل تک) ہے (منٹ)","If, with the ferry, the time of the trip is":"اگر فیری کے ساتھ سفر کا وقت ہو",
+"Right now, your ferry fare is (Rs)":"ابھی آپ کا فیری کرایہ ہے (روپے)","If the ferry fare is":"اگر فیری کا کرایہ ہو",
+"but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?":"لیکن آپ کو اے سی، اچھی انتظار گاہ اور یقینی نشست ملے گی۔ کیا آپ فیری پر منتقل ہوں گے؟",
+"but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?":"لیکن آپ کو اے سی، اچھی انتظار گاہ اور یقینی نشست ملے گی۔ کیا آپ فیری استعمال کرتے رہیں گے؟",
+"Accepted at":"قبول کیا گیا","Did not accept at any level":"کسی سطح پر قبول نہیں کیا",
+"Mode":"ذریعہ","Distance (km)":"فاصلہ (km)","Time (min)":"وقت (منٹ)","Wait (min)":"انتظار (منٹ)","Cost (Rs)":"خرچ (روپے)","In the vehicle (min)":"گاڑی میں (منٹ)","Choose up to":"زیادہ سے زیادہ چنیں",
+"From":"سے","To":"تک","Modes used (codes)":"استعمال شدہ ذرائع (کوڈ)","Very bad":"بہت خراب","Bad":"خراب","OK":"ٹھیک","Good":"اچھا","Very good":"بہت اچھا","Yes, the same":"ہاں، اتنا ہی",
+"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Riverfront":"ریور فرنٹ","Household":"گھرانہ",
+"1 Walk":"1 پیدل","2 Bicycle":"2 سائیکل","3 Cycle-rickshaw":"3 سائیکل رکشہ","4 E-rickshaw / toto":"4 ای رکشہ / ٹوٹو","5 Auto":"5 آٹو","6 Two-wheeler":"6 دو پہیہ","7 Private Car / Jeep / Van":"7 نجی کار / جیپ / وین","8 Private Taxi / app cab":"8 نجی ٹیکسی / ایپ کیب","9 Shared taxi / Tavera / Sumo":"9 شیئرڈ ٹیکسی / ٹیورا / سومو","10 Shared auto / magic":"10 شیئرڈ آٹو / میجک","11 Govt bus":"11 سرکاری بس","12 Private / mini bus":"12 نجی / منی بس","13 Shikara":"13 شکارا","14 Other":"14 دیگر"
+},
+ks:{
+"Survey details":"سروے تفصیل","Respondent ID (auto)":"جواب دیہندٕ شناخت (آٹو)","Date (auto)":"تاریخ (آٹو)","Day":"دۄہ","Weekday":"ہفتہٕ کۄن دۄہ","Weekend":"ہفتہٕ اخیرٕ دۄہ",
+"Interviewer (naam likhein, logout tak yaad rahega)":"انٹرویو کرنہٕ آلہٕ (ناو لیکھِو، لاگ آؤٹ تایِ یاد رہٕو)","Supervisor (ek baar bharein, yaad rahega)":"سپروائزر (اکہٕ وار لیکھِو، یاد رہٕو)",
+"Screening":"سکریننگ","Screening (stop if any answer is No)":"سکریننگ (کنہِ جوابس میہِ نٕہ ہِو تۄ روکِو)",
+"Are you a local resident? (Continue only if Yes. If No, stop this interview.)":"کیا آپ مقامی باشندٕ چھِو؟ (ہا ہِو تۄ جاری رکھِو۔ نٕہ ہِو تۄ انٹرویو بند کرِو۔)",
+"Are you a local resident? (Yes = local form, No = this tourist form)":"کیا آپ مقامی باشندٕ چھِو؟ (ہا = مقامی فارم، نٕہ = یۄ سیاح فارم)",
+"Are you 18 years or older?":"کیا آپس عمر 18 برس یا اُس سٕے زیادٕ چھِ؟",
+"Are you visiting this place for leisure, sightseeing or worship (not for work)?":"کیا آپ یتھ تفریح، سیر یا عبادت کُن واسطٕ آو چھِو (کامس واسطٕ نٕہ)؟",
+"Yes":"ہا","No":"نٕہ","Other":"دِگر","Other, specify":"دِگر، واضح کرِو",
+"Section A: Your visit":"حصہ A: آپس دۄرٕ","Where do you live?":"آپ کُتھ رٮ۪ۍ چھِو؟","This city":"یہ شہر","Rest of the state":"ریاست کِس باقی حصہ","Other state":"دِگر ریاست","Other country":"دِگر ملک",
+"Name of the other state / country":"دِگر ریاست / ملک کِس ناو","Purpose of the visit":"دۄرٕس مقصد","Worship":"عبادت","Sightseeing":"سیر","Photography":"فوٹوگرافی","Shopping":"خریداری","Visiting family":"پرائے ۄس ملاقات",
+"Purpose: Other, specify":"مقصد: دِگر، واضح کرِو","Length of stay":"رۄنہٕ کُن مدت","Day trip":"اکہٕ دۄہٕ سفر","2–3 days":"2–3 دۄہ","4–7 days":"4–7 دۄہ","More than 7 days":"7 دۄہ سٕے زیادٕ",
+"Where are you staying? (area / hotel / houseboat)":"آپ کُتھ ٹھہرٕ چھِو؟ (علاقہ / ہوٹل / ہاؤس بوٹ)","Group size: adults":"گروپ تعداد: بالغ","Group size: children":"گروپ تعداد: بچ",
+"Luggage or goods carried":"سامان یا مال کُن ساتھ","None":"کٲنہِ نٕہ","Small bag":"چھوٹ بیگ","Heavy bag / trolley bag":"بھاری بیگ / ٹرالی","Heavy load / goods":"بھاری سامان",
+"Places visited or planned in this trip (in order)":"اس سفرس میہِ دیکھٕ یا منصوبہ کرٕ جایہِ (ترتیب سٕیتی)","Today's plan (from, to, modes used, time taken)":"اَج کُن منصوبہ (کُتھہٕ، کُتھ تایِ، ذرائع، وقت)",
+"Where are you going next (area / attraction) and mode to the next place (code)":"اگلی جایہٕ کُتھ چھِ (علاقہ / مقام) تہٕ اوتھ تایِ ذریعہ (کوڈ)",
+"Amount spent on local travel today, whole group (Rs)":"اَج مقامی سفرس پؠٹھ پورٕ گروپس خرچ (روپے)","Shikara ride taken on this trip?":"اس سفرس میہِ شکارٕ سواری لی؟","Where?":"کُتھ؟","Price per person (Rs)":"فی شخص قیمت (روپے)",
+"If no, why not?":"نٕہ تۄ کِیاہٕ نٕہ؟","Did not know":"معلوم نٕہ آسٕہ","Too costly":"بڑ مہنگ","Unsafe":"غیر محفوظ","No time":"وقت نٕہ","Not available":"دستیاب نٕہ","Why not: Other, specify":"کِیاہٕ نٕہ: دِگر، واضح کرِو",
+"Main problem as a visitor here":"یتھ سیاح کٔرُن پؠٹھ بڑ مشکل","Traffic":"ٹریفک","Parking":"پارکنگ","Crowd":"ہجوم","Toilets":"بیت الخلا","Signs / information":"نشان / معلومات","Touts":"ٹاؤٹس","Problem: Other, specify":"مشکل: دِگر، واضح کرِو",
+"What matters most to you when you choose mode of travel? (up to two)":"سفرس ذریعہ چُنٕتؠ وقت آپس کِیاہ سٕے زیادٕ اہم چھِ؟ (زیادٕ سٕے زیادٕ دۄ)",
+"Travel time":"سفرس وقت","Fare":"کرایہ","Waiting time":"انتظار وقت","Getting to the terminal":"ٹرمینلس تایِ پُہچُن","Comfort":"آرام","Safety on water":"پانیس اُپرٕ حفاظت","Integrated ticketing":"یکجا ٹکٹنگ","Mode choice: Other, specify":"ذریعہ چُنۍ: دِگر، واضح کرِو",
+"How comfortable are you travelling by boat?":"کشتیس سٕیتی سفر کرٕنہٕ میہِ آپ کِتھ آرام محسوس کرِو؟","Not at all":"بالکل نٕہ","A little":"ٹھیک ٹھاک نٕہ","Fairly":"کاف","Very":"بہٕ",
+"Section B: Product A: a hop-on hop-off day pass covering major tourist attractions such as Nehru Park, Zabarwan Park, Tulip Garden, Char Chinar, Nishat Garden, Shalimar Bagh and Dargah Hazratbal":"حصہ B: پروڈکٹ A: اکہٕ دۄہٕ ہاپ آن ہاپ آف پاس، نہرو پارک، زبروان پارک، ٹیولپ گارڈن، چار چنار، نشاط باغ، شالیمار باغ تہٕ درگاہ حضرت بل کُن سیر",
+"How likely are you to use it for this trip?":"اس سفرس واسطٕ آپ اسہٕ کِتھ استعمال کرٕنُک امکان رکھِو؟",
+"If No / Probably not / Not sure: why?":"اگر نٕہ / شاید نٕہ / یقین نٕہ: کِیوٕ؟","Why: Other, specify":"کِیوٕ: دِگر، واضح کرِو",
+"Not comfortable":"آرام دہ نٕہ","Slow":"سست","Not frequent / long waiting time":"بار بار نٕہ / انتظار وقت زیادٕ","Does not cover the places we want to see":"جایہِ کُن کوریج نٕہ کرٕ جنہِ اسۍ دیکھُن چھِ","Timing does not suit":"وقت موزوں نٕہ",
+"Probably not":"شاید نٕہ","Not sure":"یقین نٕہ","Probably":"شاید","Certainly":"یقیناً","Certainly not":"یقیناً نٕہ",
+"How much are you willing to pay per person?":"فی شخص آپ کِتھ کرایہ دِنہٕ تیار چھِو؟","Up to Rs 100":"100 روپے تایِ","Rs 101–150":"101–150 روپے","Rs 151–250":"151–250 روپے","Rs 251–500":"251–500 روپے","Above Rs 500":"500 روپے سٕے زیادٕ","Not willing to use":"استعمال کرٕنہٕ تیار نٕہ",
+"What facilities would you like to have? (skip if not willing to use)":"آپ کنہِ سہولیات چاہِو؟ (استعمال تیار نٕہ ہِو تۄ چھوڑِو)","Facilities: Other, specify":"سہولیات: دِگر، واضح کرِو",
+"AC":"اے سی","Well-lit waiting lounges":"روشن انتظار گاہ","Toilets at terminals":"ٹرمینلس اُپرٕ بیت الخلا","Online ticketing / travel card":"آن لائن ٹکٹ / ٹریول کارڈ","Smooth and stable ride":"ہموار تہٕ مستحکم سفر","Universal accessibility":"سبھ کُن رسائی","Ladies-only compartments / ferries":"صرف زنانٕ ڈبے / فیریاں","Onboard charging ports":"سوار ہُنہٕ چارجنگ پورٹ","Onboard Wi-Fi":"وائی فائی",
+"Section B: Product B: Dal Lake sunset cruise with tea / snacks":"حصہ B: پروڈکٹ B: ڈل جھیلس اُپرٕ غروبِ آفتاب کروز، چاء / ناشتہ سٕیتی",
+"About you":"آپس بارٕ میہِ","Gender":"جنس","Male":"مرد","Female":"زن","Age group":"عمرٕ گروپ","Occupation":"پیشہ","Service":"نوکری","Business":"کاروبار","Student":"طالب علم","Homemaker":"گھریلو","Labour":"مزدور","Retired":"ریٹائرڈ","Occupation: Other, specify":"پیشہ: دِگر، واضح کرِو",
+"Monthly household income (show card)":"گھرٕ ماہانہ آمدنی (کارڈ ۄچھِو)","Below Rs 10,000":"10,000 روپے سٕے کم","Rs 10,000–25,000":"10,000–25,000 روپے","Rs 25,001–50,000":"25,001–50,000 روپے","Rs 50,001–1,00,000":"50,001–1,00,000 روپے","Above Rs 1,00,000":"1,00,000 روپے سٕے زیادٕ","Prefer not to say":"بتاوُن پسند نٕہ",
+"Any difficulty walking or climbing steps?":"پیدل چلُن یا سیڑھیاں چڑھُن میہِ کُنہِ دشواری چھِ؟",
+"Part 1: About the household":"حصہ 1: گھرٕ بارٕ میہِ","Address and nearest landmark":"پتہ تہٕ قریبی نشانی","Dwelling type":"رہائشک قسم","1 Own house":"1 اپنٕ گھر","2 Rented":"2 کرایہ داری","3 Govt / company quarters":"3 سرکاری / کمپنی کوارٹر","4 Other":"4 دِگر",
+"Number of people living here":"یتھ رہُن آلٕ لوگ","Number of earning members":"کمُن آلٕ ممبر","Vehicles owned: cars":"گاڑیاں: کارَ","Vehicles owned: two-wheelers":"گاڑیاں: دۄ پہیٕ","Vehicles owned: bicycles":"گاڑیاں: سائیکلاں",
+"Monthly household income (show card A–F)":"گھرٕ ماہانہ آمدنی (کارڈ A–F ۄچھِو)","A Below Rs 10,000":"A 10,000 روپے سٕے کم","B Rs 10,000–25,000":"B 10,000–25,000 روپے","C Rs 25,001–50,000":"C 25,001–50,000 روپے","D Rs 50,001–1,00,000":"D 50,001–1,00,000 روپے","E Above Rs 1,00,000":"E 1,00,000 روپے سٕے زیادٕ","F Prefer not to say":"F بتاوُن پسند نٕہ",
+"Walking time to nearest ghat (min)":"قریبی گھاٹ تایِ پیدل وقت (منٹ)","Walking time to nearest metro (min)":"قریبی میٹرو تایِ پیدل وقت (منٹ)","Walking time to nearest bus stop (min)":"قریبی بس اسٹاپ تایِ پیدل وقت (منٹ)",
+"Gender (M/F/O)":"جنس (M/F/O)","Relation to head":"سربراہ سٕیتی رشتہ","Age":"عمر","Education (code)":"تعلیم (کوڈ)","1 No formal schooling":"1 کوئی رسمی تعلیم نٕہ","2 Up to Class 10":"2 دَہ تایِ","3 Class 12":"3 بارٕہ","4 Graduate":"4 گریجویٹ","5 Post-graduate":"5 پوسٹ گریجویٹ",
+"Occupation (code)":"پیشہ (کوڈ)","1 Service":"1 نوکری","2 Business":"2 کاروبار","3 Student":"3 طالب علم","4 Homemaker":"4 گھریلو","5 Labour":"5 مزدور","6 Retired":"6 ریٹائرڈ","7 Other":"7 دِگر",
+"Work / study place + landmark":"کامس / پڑھائیس جایہ + نشانی","Mode of travel (code)":"سفرس ذریعہ (کوڈ)","Route / route no.":"راستہ / روٹ نمبر","Crossing the river? (Y/N)":"دریا پار کرٕنۍ؟ (Y/N)","Travelling along the river? (Y/N)":"دریا ہؠٹھ سفر کرٕنۍ؟ (Y/N)",
+"Cost: fare / fuel + parking (Rs/day)":"خرچ: کرایہ / تیل + پارکنگ (روپے/دۄہ)","Time taken from home to destination (min)":"گھرٕ تایِ منزل تایِ وقت (منٹ)",
+"Part 3: Willingness to shift, member ":"حصہ 3: منتقل ہُنٕہٕ آمادگی، ممبر ",
+"Nearest ferry terminal to home":"گھرٕ قریب فیری ٹرمینل","Nearest ferry terminal to destination (office / school etc.)":"منزل (دفتر / اسکول وغیرہ) قریب فیری ٹرمینل",
+"Would they be willing to consider shifting if an AC ferry were available between these points?":"اگر ان جایوں درمیان اے سی فیری ہِو تۄ کیا وٮ منتقل ہُنٕہٕ غور کَرٕنٕ؟",
+"What would attract them to shift to the ferry? (choose 1 major factor)":"کِیاہ چیز وٮ فیریس طرف راغب کَرٕنٕ؟ (اکہٕ بڑ عنصر چُنِو)",
+"Attraction: Other, specify":"کشش: دِگر، واضح کرِو","Terminal / ghat too far":"ٹرمینل / گھاٹ بہٕ دۄر","Cost too high":"خرچ بہٕ زیادٕ",
+"Lower cost / fare":"کم خرچ / کرایہ","Reduction in total journey time":"کُل سفرس وقتس کم","Less waiting time":"انتظارس کم وقت","More comfort, convenience and safety":"زیادٕ آرام، سہولت تہٕ حفاظت","Nothing":"کٲنہِ نٕہ",
+"Section A: Trip details":"حصہ A: سفرس تفصیل","From (place + landmark)":"کُتھ سٕے (جایہ + نشانی)","To (place + landmark)":"کُتھ تایِ (جایہ + نشانی)","Trip purpose":"سفرس مقصد",
+"Work":"کام","Business / trade":"کاروبار / تجارت","Education":"تعلیم","Religious":"مذہبی","Leisure":"تفریح","Health":"صحت","Social visit":"سماجی ملاقات","Return home":"گھرٕ واپسی","Trip purpose: Other, specify":"سفرس مقصد: دِگر، واضح کرِو",
+"How often do you make this trip?":"آپ یہ سفر کِتنی بار کَرٕنۍ؟","Daily":"روزانہ","2–3 times a week":"ہفتہ میہِ 2–3 بار","Weekly":"ہفتہ وار","Monthly":"ماہانہ","Rarely":"کبھار","First time":"پؠلی بار",
+"How many people are travelling with you?":"آپ کِ ساتھ کِتنٕ لوگ سفر کَرٕنۍ؟",
+"At what time do you usually come here? (and by which mode)":"آپ عام طور یتھ کِس وقت آوٕ چھِو؟ (تہٕ کِس ذریعہ سٕیتی)","What time do you start this journey?":"آپ یہ سفر کِس وقت شروع کَرٕنۍ؟",
+"First and last mile: today":"پؠلی تہٕ آخری میل: اَج",
+"Total door-to-door time (min)":"گھرٕ تایِ منزل تایِ کُل وقت (منٹ)","Did you cross the river to reach here?":"یتھ پُہچُنہٕ واسطٕ کیا آپ دریا پار کرٕنۍ؟","Did this trip cross the river?":"کیا اس سفرس میہِ دریا پار ہَوُن؟","Yes, by bridge":"ہا، پُلس ذریعہ","Which bridge?":"کنہِ پُلس؟",
+"Why do you use this mode?":"آپ یہ ذریعہ کِیوٕ استعمال کَرٕنۍ؟","Faster":"تیز","Cheaper":"سستا","Reliable":"قابلِ اعتماد","Comfortable":"آرام دہ","Safe":"محفوظ","Only option":"واحد راستہ",
+"Why do you use this mode: Other, specify":"یہ ذریعہ کِیوٕ: دِگر، واضح کرِو",
+"Main problem on this trip":"اس سفرس میہِ بڑ مشکل","Traffic jam":"ٹریفک جام","Crowded buses":"بسن میہِ ہجوم","Crowded auto / taxi":"آٹو / ٹیکسی میہِ ہجوم","Long wait":"انتظارس طویل وقت","Cost":"خرچ","Safety":"حفاظت","Other problem, specify":"دِگر مشکل، واضح کرِو",
+"Ferry terminals (show and explain the pamphlet)":"فیری ٹرمینلس (پمفلٹ ۄچھِو تہٕ سمجھاوِو)","Nearest ferry terminal to origin":"شروعاتی جایہِ قریب فیری ٹرمینل","Nearest ferry terminal to destination":"منزل قریب فیری ٹرمینل",
+"With the ferry":"فیریہ سٕیتی","With the ferry: origin to the nearest terminal (respondent’s estimate)":"فیریہ سٕیتی: شروعاتی جایہٕ تایِ قریبی ٹرمینل (جوابدہندٕ اندازہ)","With the ferry: nearest terminal to the destination (respondent’s estimate)":"فیریہ سٕیتی: قریبی ٹرمینل تایِ منزل (جوابدہندٕ اندازہ)",
+"Section B: Willingness to shift":"حصہ B: منتقل ہُنٕہٕ آمادگی","If No / Probably not / Not sure: Other, specify":"اگر نٕہ / شاید نٕہ / یقین نٕہ: دِگر، واضح کرِو",
+"Section C: What would make you shift?":"حصہ C: آپس منتقل ہُنٕہٕ کِیاہ مجبور کَرٕنۍ؟","What would attract you to shift to the ferry? (choose 1 major factor)":"کِیاہ چیز آپس فیریس طرف راغب کَرٕنۍ؟ (اکہٕ بڑ عنصر چُنِو)","Other, specify":"دِگر، واضح کرِو",
+"By how much should the journey time reduce?":"سفرس وقت کِتنٕہ کم ہِیوٕ؟","Up to 10 min":"10 منٹ تایِ","11–20 min":"11–20 منٹ","21–40 min":"21–40 منٹ","41–60 min":"41–60 منٹ","More than 60 min":"60 منٹ سٕے زیادٕ",
+"How much waiting time would be acceptable to you?":"آپس واسطٕ کِتنٕ انتظار قابلِ قبول چھِ؟","21–30 min":"21–30 منٹ","31–45 min":"31–45 منٹ","46–60 min":"46–60 منٹ",
+"How much fare are you willing to pay for the ferry?":"فیریس واسطٕ آپ کِتھ کرایہ دِنہٕ تیار چھِو؟","Less than Rs 10":"10 روپے سٕے کم","Rs 10":"10 روپے","Rs 11–15":"11–15 روپے","Rs 16–25":"16–25 روپے","Rs 26–40":"26–40 روپے","Rs 41–60":"41–60 روپے","More than Rs 60":"60 روپے سٕے زیادٕ",
+"What facilities do you want? (tick all that apply)":"آپ کنہِ سہولیات چاہِو؟ (جِ لاگو ہِوَن سبھ چُنِو)","Facilities: Other, specify":"سہولیات: دِگر، واضح کرِو",
+"Ferry use":"فیریس استعمال","If there is bicycle / bike transport facility in the ferry, how likely are you to use it for this trip?":"اگر فیریس میہِ سائیکل / بائیک لیجُن سہولت ہِو تۄ اس سفرس واسطٕ آپ اسہٕ کِتھ استعمال کَرٕنُک امکان رکھِو؟",
+"Would you use the ferry in the rainy season and winter season?":"کیا آپ بارش تہٕ سیالس موسمس میہِ فیری استعمال کَرٕنۍ؟","Yes, the same":"ہا، اتنا ہی","Less often":"کم بار",
+"Right now, your daily cost of the trip (door-to-door) is (Rs)":"ابھی آپس روزانہ سفرس خرچ (گھرٕ تایِ منزل تایِ) چھِ (روپے)","If, with the ferry, the cost of the trip is":"اگر فیریہ سٕیتی سفرس خرچ ہِو",
+"Right now, your daily travel time for the trip (door-to-door) is (min)":"ابھی آپس روزانہ سفرس وقت (گھرٕ تایِ منزل تایِ) چھِ (منٹ)","If, with the ferry, the time of the trip is":"اگر فیریہ سٕیتی سفرس وقت ہِو",
+"Right now, your ferry fare is (Rs)":"ابھی آپس فیریس کرایہ چھِ (روپے)","If the ferry fare is":"اگر فیریس کرایہ ہِو",
+"but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?":"لیکن آپس اے سی، اچھ انتظار گاہ تہٕ یقینی نشست ملِ۔ کیا آپ فیریس طرف منتقل ہُنٕ؟",
+"but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?":"لیکن آپس اے سی، اچھ انتظار گاہ تہٕ یقینی نشست ملِ۔ کیا آپ فیری استعمال کَرٕتِ رَہِو گے؟",
+"Accepted at":"قبول کیہ گیٕو","Did not accept at any level":"کنہِ سطحس اُپرٕ قبول نٕہ کیہ",
+"Mode":"ذریعہ","Distance (km)":"فاصلہ (km)","Time (min)":"وقت (منٹ)","Wait (min)":"انتظار (منٹ)","Cost (Rs)":"خرچ (روپے)","In the vehicle (min)":"گاڑیس میہِ (منٹ)","Choose up to":"زیادٕ سٕے زیادٕ چُنِو",
+"From":"کُتھ سٕے","To":"کُتھ تایِ","Modes used (codes)":"استعمال ذرائع (کوڈ)","Very bad":"بہٕ خراب","Bad":"خراب","OK":"ٹھیک","Good":"اچھ","Very good":"بہٕ اچھ",
+"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Riverfront":"ریور فرنٹ","Household":"گھرانہ",
+"1 Walk":"1 پیدل","2 Bicycle":"2 سائیکل","3 Cycle-rickshaw":"3 سائیکل رکشہ","4 E-rickshaw / toto":"4 ای رکشہ / ٹوٹو","5 Auto":"5 آٹو","6 Two-wheeler":"6 دۄ پہیٕ","7 Private Car / Jeep / Van":"7 نجی کار / جیپ / وین","8 Private Taxi / app cab":"8 نجی ٹیکسی / ایپ کیب","9 Shared taxi / Tavera / Sumo":"9 شیئرڈ ٹیکسی / ٹیورا / سومو","10 Shared auto / magic":"10 شیئرڈ آٹو / میجک","11 Govt bus":"11 سرکاری بس","12 Private / mini bus":"12 نجی / منی بس","13 Shikara":"13 شکارا","14 Other":"14 دِگر"
+}
+};
+/* Dynamic lines (numbered parts, terminal names, mode-specific wording) */
+function trDyn(s,d){
+ let m=/^Part 2: Member (\d)$/.exec(s); if(m) return (d===LG.ur?'حصہ 2: رکن ':'حصہ 2: ممبر ')+m[1];
+ m=/^Part 3: Willingness to shift, member (\d)$/.exec(s); if(m) return (d===LG.ur?'حصہ 3: منتقل ہونے کی آمادگی، رکن ':'حصہ 3: منتقل ہُنٕہٕ آمادگی، ممبر ')+m[1];
+ m=/^Are you willing to consider shifting if a ferry were available between (.+) and (.+)\?$/.exec(s);
+ if(m) return (d===LG.ur?`کیا آپ ${m[1]} اور ${m[2]} کے درمیان فیری دستیاب ہونے پر منتقل ہونے پر غور کریں گے؟`:`کیا آپ ${m[1]} تہٕ ${m[2]} درمیان فیری ہِو تۄ منتقل ہُنٕہٕ غور کَرٕنۍ؟`);
+ const ur=d===LG.ur;
+ const ST={'bus stand':ur?'بس اسٹینڈ':'بس اسٹینڈ','auto / taxi stand':ur?'آٹو / ٹیکسی اسٹینڈ':'آٹو / ٹیکسی اسٹینڈ','mode stand':ur?'ذریعہ اسٹینڈ':'ذریعہ اسٹینڈ'};
+ const VE={'Bus':ur?'بس':'بس','Auto / Taxi':ur?'آٹو / ٹیکسی':'آٹو / ٹیکسی','Primary mode':ur?'بنیادی ذریعہ':'بنیادی ذریعہ'};
+ const FR={'Bus fare':ur?'بس کا کرایہ':'بس کرایہ','Auto / Taxi fare':ur?'آٹو / ٹیکسی کا کرایہ':'آٹو / ٹیکسی کرایہ','Primary mode fare / cost per day':ur?'بنیادی ذریعہ کا کرایہ / روزانہ خرچ':'بنیادی ذریعہ کرایہ / روزانہ خرچ'};
+ const IF=ur?' (اگر لاگو ہو)':' (اگر ہِو)';
+ m=/^From the origin to the (.+) \(first mile\)( \(if applicable\))?$/.exec(s);
+ if(m) return (ur?`مبدا سے ${ST[m[1]]||m[1]} تک (پہلا میل)`:`مبدا تایِ ${ST[m[1]]||m[1]} (پؠلی میل)`)+(m[2]?IF:'');
+ m=/^From the (.+) to the destination \(last mile\)( \(if applicable\))?$/.exec(s);
+ if(m) return (ur?`${ST[m[1]]||m[1]} سے منزل تک (آخری میل)`:`${ST[m[1]]||m[1]} تایِ منزل (آخری میل)`)+(m[2]?IF:'');
+ m=/^(.+) \(Rs\)$/.exec(s);
+ if(m&&FR[m[1]]) return `${FR[m[1]]} (روپے)`;
+ m=/^(.+): waiting time and time in the vehicle$/.exec(s);
+ if(m&&VE[m[1]]) return ur?`${VE[m[1]]}: انتظار اور گاڑی میں وقت`:`${VE[m[1]]}: انتظار تہٕ گاڑیس میہِ وقت`;
+ return null}
+const LSTR=(s,d)=>d[s]||trDyn(s,d);
+let BI=(()=>{try{const v=JSON.parse(localStorage.getItem('sri_lang'));return LG[v]?v:'en'}catch(e){return 'en'}})(); // 'en' = English only; 'ur' / 'ks' = English + that language
+const TR=s=>{if(BI==='en')return esc(s);const b=LSTR(s,LG[BI]);return b?`${esc(s)}<span class="bn" dir="auto"> / ${esc(b)}</span>`:esc(s)};
+function setLang(v){BI=v;ls.set('sri_lang',v);render()}
+function langBar(){const m=document.getElementById('modes');if(!m)return;
+ if(!document.getElementById('langbar')){const d=document.createElement('div');d.id='langbar';d.className='langbar';
+  d.innerHTML='<button type="button" data-lang="ur">English + اردو</button><button type="button" data-lang="ks">English + Kashmiri (کٲشُر)</button><button type="button" data-lang="en">English only</button>';m.after(d)}
+ document.querySelectorAll('#langbar [data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===BI)))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#langbar [data-lang]');if(b)setLang(b.dataset.lang)});
 
 /* ---- question spec (from the Srinagar Excel forms) ---- */
 
@@ -359,23 +556,23 @@ function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
- return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
+ return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${TR(o)}</label>`).join('')}</div>`}
 function field(it){const k=it.k,v=A[k]??'';
  switch(it.ty){
  case 'text':case 'date':case 'time':return `<input type="${it.ty}" name="${k}" id="i_${k}" value="${esc(v)}"${it.ro?' readonly tabindex="-1" style="background:var(--sea)"':''}>`;
  case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
- case 'check':return `<div class="hint">Choose up to ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
+ case 'check':return `<div class="hint">${TR('Choose up to')} ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
  case 'select':return opts(it,k,'radio',it.o,v);
- case 'flm':return `<div class="h" style="margin-top:6px">Mode</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
- case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
- case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
- case 'plan':{const L=['From','To','Modes used (codes)','Time (min)'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>#</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;return `<tr><td>${i+1}</td><td><input type="text" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><input type="text" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div>`}
+ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">${TR('Distance (km)')}</span><span class="h">${TR('Time (min)')}</span><span class="h">${TR('Wait (min)')}</span><span class="h">${TR('Cost (Rs)')}</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
+ case 'pair':return `<div class="two"><div><label>${TR('Wait (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>${TR('In the vehicle (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
+ case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${TR(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ case 'plan':{const L=['From','To','Modes used (codes)','Time (min)'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>#</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;return `<tr><td>${i+1}</td><td><input type="text" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><input type="text" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
  }}
-function render(){const S=spec(A);
- document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${m.name}</button>`).join('');
- F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${esc(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
+function render(){langBar();const S=spec(A);
+ document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${TR(m.name)}</button>`).join('');
+ F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${TR(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
  refresh()}
 
 /* ---- ladders ---- */
@@ -386,15 +583,15 @@ function ladderInfo(kind,A){
 const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
 function drawLadder(it){const k=it.k,L=ladderInfo(it.kind,A);
  if(!A[k+'_base_edited']){A[k+'_base']=L.auto||'';const inp=F.elements[k+'_base'];if(inp&&document.activeElement!==inp)inp.value=A[k+'_base']}
- document.getElementById('lb_'+k).textContent=L.lab+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
+ document.getElementById('lb_'+k).innerHTML=TR(L.lab)+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
  const base=num(A[k+'_base']);let h='',stop=false,acc=null;
  MULT.forEach((m,i)=>{if(stop)return;const key=`${k}_${i+1}`,v=A[key]||'';
   const amt=Math.round(base*m*100)/100;
-  h+=`<div class="row"><div>${L.ask} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${it.tail||L.tail}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
+  h+=`<div class="row"><div>${TR(L.ask)} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${TR(it.tail||L.tail)}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
   if(v==='Yes'){stop=true;acc={m,amt}}else if(v!=='No')stop=true});
  const done=acc||MULT.every((m,i)=>A[`${k}_${i+1}`]==='No');
  A[k+'_accept_mult']=acc?acc.m:(done?'None':'');A[k+'_accept_value']=acc?acc.amt:'';
- if(acc)h+=`<div class="res">Accepted at ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">Did not accept at any level</div>`;
+ if(acc)h+=`<div class="res">${TR('Accepted at')} ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">${TR('Did not accept at any level')}</div>`;
  const box=document.getElementById('lad_'+k);if(box.innerHTML!==h)box.innerHTML=h}
 /* clear later ladder steps when an earlier answer changes to Yes */
 function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}`;if(hit)delete A[key];if(A[key]==='Yes'||!A[key])hit=true})}
@@ -403,7 +600,7 @@ function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}
 function refresh(){const S=spec(A);
  S.forEach((s,si)=>{const sv=!s.show||s.show(A);document.getElementById('sec'+si).hidden=!sv;
   s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
-   document.getElementById('t_'+it.k).textContent=val(it.t,A);
+   document.getElementById('t_'+it.k).innerHTML=TR(val(it.t,A));
    if(vis&&it.ty==='ladder')drawLadder(it)})});
  ls.set('sri_draft',A)}
 

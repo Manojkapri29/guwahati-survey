@@ -99,6 +99,10 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 .lad .big{font-size:22px;font-weight:800;color:var(--acc)}
 .res{font-weight:800;padding:8px 12px;border-radius:8px;background:var(--sea);display:inline-block;margin-top:6px}
 .note{font-size:14px;background:var(--sea);padding:10px 14px;border-radius:8px}
+.langbar{display:flex;gap:6px;margin:6px 0 10px;flex-wrap:wrap}
+.langbar button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit}
+.langbar button[aria-pressed="true"]{font-weight:bold;outline:2px solid currentColor}
+.bn{color:var(--mut);font-family:'Nirmala UI','Noto Sans Bengali','Noto Sans Assamese',sans-serif}
 @media(max-width:600px){.grid5{grid-template-columns:1fr 1fr}.grid5 .m{grid-column:1/-1}.grid5 span.h{display:none}.two{grid-template-columns:1fr}.rate{font-size:12px}}
 </style>
 <main>
@@ -156,6 +160,74 @@ const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const autoCost=A=>num(A.s1_q7_cost)+num(A.s1_q9_fare)+num(A.s1_q8_cost);
+
+/* ---- Local-language labels (Assamese): shown under the English text. Data keys and option values stay English (Sheet unchanged). ---- */
+/* shortcut: dictionary keyed by the exact English text; a missing entry shows English only. Assamese: first draft, needs native-speaker review. */
+const LG={as:{
+"Survey details":"সমীক্ষাৰ বিৱৰণ","Respondent ID (auto)":"উত্তৰদাতাৰ আইডি (স্বয়ংক্ৰিয়)","Date (auto)":"তাৰিখ (স্বয়ংক্ৰিয়)","Day":"দিন","Weekday":"কৰ্মদিৱস","Weekend":"সপ্তাহান্ত",
+"Interviewer (naam likhein, logout tak yaad rahega)":"সাক্ষাৎকাৰকাৰী (নাম লিখক, লগআউটলৈকে মনত থাকিব)","Supervisor (ek baar bharein, yaad rahega)":"তত্ত্বাৱধায়ক (এবাৰ লিখক, মনত থাকিব)",
+"Step 1: Trip 1 in detail":"পদক্ষেপ 1: প্ৰথম যাত্ৰাৰ বিৱৰণ","From (place + landmark)":"ক'ৰ পৰা (স্থান + চিনাকি)","To (place + landmark)":"ক'লৈ (স্থান + চিনাকি)",
+"Trip purpose":"যাত্ৰাৰ উদ্দেশ্য","Work":"কাম","Business / trade":"ব্যৱসায় / বাণিজ্য","Education":"শিক্ষা","Shopping":"কেনাকাটা","Religious":"ধৰ্মীয়","Leisure":"আমোদ-প্ৰমোদ","Health":"স্বাস্থ্য","Social visit":"সামাজিক সাক্ষাৎ","Return home":"ঘৰলৈ উভতি","Other":"অন্য",
+"How often do you make this trip?":"আপুনি এই যাত্ৰা কিমান সঘনাই কৰে?","Daily":"দৈনিক","2–3 times a week":"সপ্তাহে 2–3 বাৰ","Weekly":"সাপ্তাহিক","Monthly":"মাহেকীয়া","Rarely":"কদাচিৎ","First time":"প্ৰথমবাৰ",
+"How many people are travelling with you?":"আপোনাৰ লগত কিমান জন যাত্ৰী আছে?","What time do you start this journey?":"আপুনি কোন সময়ত যাত্ৰা আৰম্ভ কৰে?",
+"First and last mile: today":"প্ৰথম আৰু শেষ মাইল: আজি",
+"Why do you use this mode?":"আপুনি এই পৰিবহণ কিয় ব্যৱহাৰ কৰে?","Faster":"দ্ৰুত","Cheaper":"সস্তীয়া","Reliable":"নিৰ্ভৰযোগ্য","Comfortable":"আৰামদায়ক","Safe":"নিৰাপদ","Only option":"একমাত্ৰ বিকল্প",
+"Total door-to-door time (min)":"ঘৰৰ পৰা গন্তব্যলৈ মুঠ সময় (মিনিট)","Did this trip cross the river?":"এই যাত্ৰাত নদী পাৰ হৈছিল নেকি?","Yes, by ferry":"হয়, ফেৰীৰে","Yes, by bridge":"হয়, সেতুৰে","Which ferry route?":"কোন ফেৰী ৰুট?","Which bridge?":"কোন সেতু?",
+"Luggage or goods carried":"লৈ যোৱা সামগ্ৰী","None":"একো নাই","Small bag":"সৰু বেগ","Heavy load / goods":"ভাৰী সামগ্ৰী",
+"Main problem on this trip":"এই যাত্ৰাৰ প্ৰধান সমস্যা","Traffic jam":"যানজট","Crowded buses":"বাছত ভিৰ","Crowded auto":"অটোত ভিৰ","Crowded metro":"মেট্ৰোত ভিৰ","Crowded train":"ৰেলত ভিৰ","Crowded boats":"নাওত ভিৰ","Long wait":"দীঘল অপেক্ষা","Cost":"খৰচ","Safety":"নিৰাপত্তা","Heat":"গৰম","Getting to the ferry terminal":"ফেৰী টাৰ্মিনেললৈ যোৱা","Other problem, specify":"অন্য সমস্যা, উল্লেখ কৰক",
+"Have you used a ferry or boat in this city?":"এই চহৰত আপুনি কেতিয়াবা ফেৰী বা নাও ব্যৱহাৰ কৰিছে নেকি?","Often":"প্ৰায়ে","Sometimes":"কেতিয়াবা","Never":"কেতিয়াও নহয়",
+"Why are you not using the ferry for this trip?":"এই যাত্ৰাত আপুনি ফেৰী কিয় ব্যৱহাৰ নকৰে?","Ghat too far":"ঘাট বহু দূৰত","Slow":"লেহেমীয়া","Not frequent":"বাৰে বাৰে নাযায়","Did not know":"জনা নাছিল","Unsafe":"অনিৰাপদ","Timing does not suit":"সময় উপযুক্ত নহয়",
+"Why are you using the ferry for this trip?":"এই যাত্ৰাত আপুনি ফেৰী কিয় ব্যৱহাৰ কৰিছে?","No traffic":"যানজট নাই",
+"Nearest ferry terminal to origin":"আৰম্ভণিৰ ওচৰৰ ফেৰী টাৰ্মিনেল","Nearest ferry terminal to destination":"গন্তব্যৰ ওচৰৰ ফেৰী টাৰ্মিনেল",
+"With the ferry: origin to the nearest terminal (respondent’s estimate)":"ফেৰীৰে: আৰম্ভণিৰ পৰা ওচৰৰ টাৰ্মিনেললৈ (উত্তৰদাতাৰ অনুমান)","With the ferry: nearest terminal to the destination (respondent’s estimate)":"ফেৰীৰে: ওচৰৰ টাৰ্মিনেলৰ পৰা গন্তব্যলৈ (উত্তৰদাতাৰ অনুমান)",
+"Step 2: Shift to ferry":"পদক্ষেপ 2: ফেৰীলৈ সলনি হোৱা","Certainly not":"নিশ্চয় নহয়","Probably not":"সম্ভৱতঃ নহয়","Not sure":"নিশ্চিত নহয়","Probably":"সম্ভৱতঃ","Certainly":"নিশ্চয়",
+"What would attract you to shift to the ferry? (choose 1)":"কি কথাই আপোনাক ফেৰীলৈ সলনি হ'বলৈ আকৰ্ষণ কৰিব? (১টা বাছক)","Lower cost / fare":"কম খৰচ / ভাড়া","Reduction in total journey time":"মুঠ যাত্ৰা সময় হ্ৰাস","Less waiting time":"কম অপেক্ষা সময়","More comfort and safety":"অধিক আৰাম আৰু নিৰাপত্তা",
+"Other, specify":"অন্য, উল্লেখ কৰক","By how much?":"কিমান?",
+"Rate the present boat service":"বৰ্তমানৰ নাও সেৱাক মূল্যায়ন কৰক","Rate each item":"প্ৰতিটো বিষয় মূল্যায়ন কৰক","How often boats come":"নাও কিমান সঘনাই আহে","Running on time":"সময়মতে চলে","Seats and comfort":"আসন আৰু আৰাম","Ghat cleanliness and toilets":"ঘাটৰ পৰিচ্ছন্নতা আৰু শৌচাগাৰ","Getting to the ghat":"ঘাটলৈ যোৱা","Ticket price":"টিকটৰ মূল্য",
+"Very bad":"অতি বেয়া","Bad":"বেয়া","OK":"ঠিক আছে","Good":"ভাল","Very good":"অতি ভাল",
+"Are you willing to pay more for reduction in time / less waiting time / more comfort and safety?":"সময় হ্ৰাস / কম অপেক্ষা / অধিক আৰাম আৰু নিৰাপত্তাৰ বাবে অধিক টকা দিবলৈ আপুনি ইচ্ছুক নেকি?",
+"Vehicle taken on the boat":"নাওত লৈ যোৱা বাহন","Are you taking a vehicle on the boat for this trip?":"এই যাত্ৰাত আপুনি নাওত বাহন লৈ যাব নেকি?","Bicycle":"চাইকেল","Two-wheeler":"দুচকীয়া",
+"Charge paid for the vehicle, one way (Rs)":"বাহনৰ বাবে দিয়া মাচুল, এফালৰ (টকা)","How often do you carry it?":"আপুনি কিমান সঘনাই লৈ যায়?","Every trip":"প্ৰতিটো যাত্ৰাতে","Sometimes":"কেতিয়াবা",
+"The water metro will not carry bicycles or two-wheelers. What would you do?":"ৱাটাৰ মেট্ৰোত চাইকেল বা দুচকীয়া নিয়া নহয়। আপুনি কি কৰিব?","Park at the ghat and use the ferry":"ঘাটত ৰাখি ফেৰী ব্যৱহাৰ কৰিব","Not bring vehicle from home":"ঘৰৰ পৰা বাহন নানিব","Go by road / bridge":"ৰাস্তা / সেতুৰে যাব","Other":"অন্য",
+"Parking charge you would accept per day (Rs)":"প্ৰতিদিনে আপুনি গ্ৰহণ কৰিব পৰা পাৰ্কিং মাচুল (টকা)","If this boat service stopped, how would you travel?":"এই নাও সেৱা বন্ধ হ'লে আপুনি কেনেকৈ যাত্ৰা কৰিব?",
+"Step 3":"পদক্ষেপ 3","What mattered most when you chose? (up to two)":"আপুনি বাছোঁতে সবাতোকৈ কি গুৰুত্বপূৰ্ণ আছিল? (সৰ্বাধিক দুটা)","Travel time":"যাত্ৰাৰ সময়","Fare":"ভাড়া","Waiting":"অপেক্ষা","Getting to the terminal":"টাৰ্মিনেললৈ যোৱা","Comfort":"আৰাম","Safety on water":"পানীত নিৰাপত্তা","One ticket":"এখন টিকট",
+"How comfortable are you travelling by boat?":"নাওত যাত্ৰা কৰোঁতে আপুনি কিমান আৰাম পায়?","Not at all":"একেবাৰে নহয়","A little":"অলপ","Fairly":"যথেষ্ট","Very":"অতি",
+"If there is no bike transport facility in the ferry, how likely are you to use it for this trip?":"ফেৰীত বাইক পৰিবহণৰ সুবিধা নাথাকিলে, এই যাত্ৰাৰ বাবে আপুনি ইয়াক ব্যৱহাৰ কৰাৰ সম্ভাৱনা কিমান?",
+"Do you use the ferry in the monsoon months (June to September)?":"আপুনি বৰষুণৰ মাহত (জুন-ছেপ্টেম্বৰ) ফেৰী ব্যৱহাৰ কৰে নেকি?","Would you use the ferry in the monsoon months (June to September)?":"আপুনি বৰষুণৰ মাহত (জুন-ছেপ্টেম্বৰ) ফেৰী ব্যৱহাৰ কৰিব নেকি?","Yes, the same":"হয়, একেই","Less often":"কম বাৰ","Yes":"হয়","No":"নহয়",
+"About you":"আপোনাৰ বিষয়ে","Gender":"লিংগ","Male":"পুৰুষ","Female":"মহিলা","Age group":"বয়স গোট","18–30":"18–30","31–45":"31–45","46–60":"46–60","Above 60":"60 ৰ ওপৰত","Occupation":"পেশা","Service":"চাকৰি","Business":"ব্যৱসায়","Student":"ছাত্ৰ-ছাত্ৰী","Homemaker":"গৃহিণী","Labour":"শ্ৰমিক","Retired":"অৱসৰপ্ৰাপ্ত",
+"Monthly household income":"পৰিয়ালৰ মাহেকীয়া আয়","Below Rs 10,000":"10,000 টকাতকৈ কম","Rs 10,000–25,000":"10,000–25,000 টকা","Rs 25,001–50,000":"25,001–50,000 টকা","Rs 50,001–1,00,000":"50,001–1,00,000 টকা","Above Rs 1,00,000":"1,00,000 টকাতকৈ অধিক","Prefer not to say":"কপাৰ নিবিচাৰে",
+"Any difficulty walking or climbing steps?":"খোজকাঢ়ক বা সিৰি বগাওঁতে কোনো অসুবিধা আছে নেকি?",
+"Mode":"পৰিবহণ","Distance (km)":"দূৰত্ব (কিমি)","Time (min)":"সময় (মিনিট)","Wait (min)":"অপেক্ষা (মিনিট)","Cost (Rs)":"খৰচ (টকা)","In the vehicle (min)":"বাহনত (মিনিট)","Choose up to":"সৰ্বাধিক বাছক",
+"Bus":"বাছ","Metro":"মেট্ৰ'","Commuter rail":"যাত্ৰী ৰেল","IPT / Auto":"আইপিটি / অটো","Ferry":"ফেৰী",
+"1 Walk":"1 খোজকাঢ়ি","2 Bicycle":"2 চাইকেল","3 Cycle-rickshaw":"3 চাইকেল ৰিকশ্বা","4 E-rickshaw / toto":"4 ই-ৰিকশ্বা / টোটো","5 Auto":"5 অটো","6 Two-wheeler":"6 দুচকীয়া","7 Car":"7 গাড়ী","8 Taxi / app cab":"8 টেক্সি / এপ কেব","9 Bike taxi":"9 বাইক টেক্সি","10 Shared taxi / matador":"10 শ্বেয়াৰ টেক্সি / মেটাডৰ","11 Govt bus":"11 চৰকাৰী বাছ","12 Private / mini bus":"12 ব্যক্তিগত / মিনি বাছ","13 Metro":"13 মেট্ৰ'","14 Local train":"14 স্থানীয় ৰেল","15 Tram":"15 ট্ৰাম","16 Ferry / launch":"16 ফেৰী / লঞ্চ","17 Boat":"17 নাও","18 Other":"18 অন্য",
+"Right now, your daily cost of the trip is (Rs)":"এতিয়া আপোনাৰ যাত্ৰাৰ দৈনিক খৰচ (টকা)","If, with the ferry, the cost of the trip is":"যদি ফেৰীৰে যাত্ৰাৰ খৰচ হয়",
+"Right now, your daily travel time for the trip is (min)":"এতিয়া আপোনাৰ যাত্ৰাৰ দৈনিক সময় (মিনিট)","If, with the ferry, the time of the trip is":"যদি ফেৰীৰে যাত্ৰাৰ সময় হয়",
+"Right now, your ferry fare is (Rs)":"এতিয়া আপোনাৰ ফেৰী ভাড়া (টকা)","If the ferry fare is":"যদি ফেৰী ভাড়া হয়",
+"but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?":"কিন্তু আপুনি এচি, ভাল অপেক্ষাগাৰ আৰু নিশ্চিত আসন পাব। আপুনি ফেৰীলৈ সলনি হ'ব নেকি?",
+"but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?":"কিন্তু আপুনি এচি, ভাল অপেক্ষাগাৰ আৰু নিশ্চিত আসন পাব। আপুনি ফেৰী ব্যৱহাৰ কৰি থাকিব নেকি?",
+"Accepted at":"গ্ৰহণ কৰা হৈছে","Did not accept at any level":"কোনো স্তৰতে গ্ৰহণ কৰা হোৱা নাই",
+"Bus fare (Rs)":"বাছ ভাড়া (টকা)","Metro fare (Rs)":"মেট্ৰ' ভাড়া (টকা)","Rail fare (Rs)":"ৰেল ভাড়া (টকা)","IPT / Auto fare (Rs)":"আইপিটি / অটো ভাড়া (টকা)","Ferry fare (Rs)":"ফেৰী ভাড়া (টকা)",
+"Bus: waiting time and time in the vehicle":"বাছ: অপেক্ষা সময় আৰু বাহনৰ সময়","Metro: waiting time and time in the vehicle":"মেট্ৰ': অপেক্ষা সময় আৰু বাহনৰ সময়","Train: waiting time and time in the vehicle":"ৰেল: অপেক্ষা সময় আৰু বাহনৰ সময়","IPT / Auto: waiting time and time in the vehicle":"আইপিটি / অটো: অপেক্ষা সময় আৰু বাহনৰ সময়","Ferry: waiting time and time in the vehicle":"ফেৰী: অপেক্ষা সময় আৰু বাহনৰ সময়"
+}};
+/* Dynamic lines: mode-specific stop names and the terminal sentence */
+function trDyn(s,d){
+ const ST={'bus stand':'বাছ ষ্টেণ্ড','metro station':"মেট্ৰ' ষ্টেচন",'rail station':'ৰেল ষ্টেচন','IPT / auto stand':'আইপিটি / অটো ষ্টেণ্ড','ferry terminal':'ফেৰী টাৰ্মিনেল'};
+ let m=/^Today: from the origin to the (.+) \(first mile\)$/.exec(s);
+ if(m) return `আজি: আৰম্ভণিৰ পৰা ${ST[m[1]]||m[1]}লৈ (প্ৰথম মাইল)`;
+ m=/^Today: from the (.+) to the destination \(last mile\)$/.exec(s);
+ if(m) return `আজি: ${ST[m[1]]||m[1]}ৰ পৰা গন্তব্যলৈ (শেষ মাইল)`;
+ m=/^Are you willing to consider shifting if a ferry were available between (.+) and (.+)\?$/.exec(s);
+ if(m) return `যদি ${m[1]} আৰু ${m[2]}ৰ মাজত ফেৰী থাকে, আপুনি সলনি হোৱাৰ কথা ভাবিব নেকি?`;
+ return null}
+const LSTR=(s,d)=>d[s]||trDyn(s,d);
+let BI=(()=>{try{const v=JSON.parse(localStorage.getItem('gwm_lang'));return LG[v]?v:'en'}catch(e){return 'en'}})(); // 'en' = English only; 'as' = English + Assamese
+const TR=s=>{if(BI==='en')return esc(s);const b=LSTR(s,LG[BI]);return b?`${esc(s)}<span class="bn" dir="auto"> / ${esc(b)}</span>`:esc(s)};
+function setLang(v){BI=v;ls.set('gwm_lang',v);render()}
+function langBar(){const m=document.getElementById('modes');if(!m)return;
+ if(!document.getElementById('langbar')){const d=document.createElement('div');d.id='langbar';d.className='langbar';
+  d.innerHTML='<button type="button" data-lang="as">English + অসমীয়া</button><button type="button" data-lang="en">English only</button>';m.after(d)}
+ document.querySelectorAll('#langbar [data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===BI)))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#langbar [data-lang]');if(b)setLang(b.dataset.lang)});
 
 /* ---- question spec: k=column key, n=number, t=label (string or fn), ty=type ---- */
 function spec(A){const m=M(A);return [
@@ -261,22 +333,22 @@ function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
- return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`}
+ return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${TR(o)}</label>`).join('')}</div>`}
 function field(it){const k=it.k,v=A[k]??'';
  switch(it.ty){
  case 'text':case 'date':case 'time':return `<input type="${it.ty}" name="${k}" id="i_${k}" value="${esc(v)}"${it.ro?' readonly tabindex="-1" style="background:var(--sea)"':''}>`;
  case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
- case 'check':return `<div class="hint">Choose up to ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
+ case 'check':return `<div class="hint">${TR('Choose up to')} ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
  case 'select':return opts(it,k,'radio',it.o,v);
- case 'flm':return `<div class="h" style="margin-top:6px">Mode</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">Distance (km)</span><span class="h">Time (min)</span><span class="h">Wait (min)</span><span class="h">Cost (Rs)</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
- case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
- case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${esc(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}<div class="grid4"><span class="h">${TR('Distance (km)')}</span><span class="h">${TR('Time (min)')}</span><span class="h">${TR('Wait (min)')}</span><span class="h">${TR('Cost (Rs)')}</span></div><div class="grid4">${['dist','time','wait','cost'].map(s=>`<input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${{dist:'km',time:'min',wait:'wait min',cost:'Rs'}[s]}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}">`).join('')}</div>`;
+ case 'pair':return `<div class="two"><div><label>${TR('Wait (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>${TR('In the vehicle (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
+ case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${TR(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
  }}
-function render(){const S=spec(A);
- document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${m.name}</button>`).join('');
- F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${esc(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
+function render(){langBar();const S=spec(A);
+ document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${TR(m.name)}</button>`).join('');
+ F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${TR(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
  refresh()}
 
 /* ---- ladders ---- */
@@ -287,15 +359,15 @@ function ladderInfo(kind,A){
 const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
 function drawLadder(it){const k=it.k,L=ladderInfo(it.kind,A);
  if(!A[k+'_base_edited']){A[k+'_base']=L.auto||'';const inp=F.elements[k+'_base'];if(inp&&document.activeElement!==inp)inp.value=A[k+'_base']}
- document.getElementById('lb_'+k).textContent=L.lab+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
+ document.getElementById('lb_'+k).innerHTML=TR(L.lab)+(A[k+'_base_edited']?' (edited)':' (auto from answers above)');
  const base=num(A[k+'_base']);let h='',stop=false,acc=null;
  MULT.forEach((m,i)=>{if(stop)return;const key=`${k}_${i+1}`,v=A[key]||'';
   const amt=Math.round(base*m*100)/100;
-  h+=`<div class="row"><div>${L.ask} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${L.tail}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
+  h+=`<div class="row"><div>${TR(L.ask)} <span class="big">${base?fmtAmt(amt,L):'—'}</span> (${m}×) ${TR(L.tail)}</div>${opts(null,key,'radio',['Yes','No'],v)}</div>`;
   if(v==='Yes'){stop=true;acc={m,amt}}else if(v!=='No')stop=true});
  const done=acc||MULT.every((m,i)=>A[`${k}_${i+1}`]==='No');
  A[k+'_accept_mult']=acc?acc.m:(done?'None':'');A[k+'_accept_value']=acc?acc.amt:'';
- if(acc)h+=`<div class="res">Accepted at ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">Did not accept at any level</div>`;
+ if(acc)h+=`<div class="res">${TR('Accepted at')} ${acc.m}× = ${fmtAmt(acc.amt,L)}</div>`;else if(done)h+=`<div class="res">${TR('Did not accept at any level')}</div>`;
  const box=document.getElementById('lad_'+k);if(box.innerHTML!==h)box.innerHTML=h}
 /* clear later ladder steps when an earlier answer changes to Yes */
 function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}`;if(hit)delete A[key];if(A[key]==='Yes'||!A[key])hit=true})}
@@ -304,7 +376,7 @@ function tidyLadder(k){let hit=false;MULT.forEach((m,i)=>{const key=`${k}_${i+1}
 function refresh(){const S=spec(A);
  S.forEach((s,si)=>{const sv=!s.show||s.show(A);document.getElementById('sec'+si).hidden=!sv;
   s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
-   document.getElementById('t_'+it.k).textContent=val(it.t,A);
+   document.getElementById('t_'+it.k).innerHTML=TR(val(it.t,A));
    if(vis&&it.ty==='ladder')drawLadder(it)})});
  ls.set('gwm_draft',A)}
 
