@@ -144,7 +144,7 @@ const CONFIG={BATCH:20};
 const RK='kol_records';
 const CITY="kolkata", CITY_NAME="Kolkata", PREFIX="KOL";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
-const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Ghat", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam", "Parking", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}];
+const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Ghat", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam", "Parking", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Kolkata", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
 const MODE_CODES=["1 Walk", "2 Bicycle", "3 Cycle-rickshaw", "4 E-rickshaw / toto", "5 Auto", "6 Two-wheeler", "7 Car", "8 Taxi / app cab", "9 Bike taxi", "10 Shared taxi / van", "11 Govt bus", "12 Private / mini bus", "13 Metro", "14 Local train", "15 Tram", "16 Ferry / launch", "17 Boat", "18 Other"];
 const TERM=["Shalimar Ghat", "Golabari", "Princep Ghat", "Ahirtola", "Babughat Ferry", "Shovabazaar", "Ramkrishnapur Ferry Ghat", "Bag bazaar", "Shipping Ferry Ghat", "Kashipur", "Fairlie", "Belur Math", "Armenian", "Kutighat / Baranagar", "Howrah Station Jetty", "Dakhshineshwar"];
 const LIK=["No", "Probably not", "Not sure", "Probably", "Yes"];
@@ -335,7 +335,7 @@ function SPL(k,t,kind,show,tail,auto,lv,ask,lab){return {k,t,ty:'ladder',kind,sh
 const SCR_TOURIST=[{k:'scr_local',t:'Are you a local resident? (Yes = local form, No = this tourist form)',ty:'radio',o:['Yes','No'],req:1}];
 function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);const BA=['Avoid traffic jams','Avoid parking hassle / cost','Faster for this leg'],BB=['Scenic river experience','More comfort, convenience and safety','Other'];
  return [
- {sec:'Screening (stop if any answer is No)',items:[...SCR_TOURIST,
+ {sec:'Screening (stop if any answer is No)',items:[...(A.mode==='tourist'?[]:SCR_TOURIST),
   {k:'tr_s1',n:'S1',t:'Are you 18 years or older?',ty:'radio',o:['Yes','No'],req:1},
   {k:'tr_s2',n:'S2',t:'Are you visiting this place for leisure, sightseeing or worship (not for work)?',ty:'radio',o:['Yes','No'],req:1}]},
  DETAILS_SEC,
@@ -642,7 +642,7 @@ function field(it){const k=it.k,v=A[k]??'';
  case 'pair':return `<div class="two"><div><label>Wait (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'pairc':return `<div class="two"><div><label>Wait (categories)</label>${opts(null,k+'_wait','radio',it.o,A[k+'_wait'])}</div><div><label>In the vehicle (min)</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>${tr('Item')}</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${tr(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
- case 'plan':{const L=['From','To','Modes used (codes)','Time (min)'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>#</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;return `<tr><td>${i+1}</td><td><input type="text" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><input type="text" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div>`}
+ case 'plan':{const L=['From','To','Modes used (tap codes)','Time (min)'];return `<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());const chips=MODE_CODES.map(c=>{const n=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(n)}</span></label>`}).join('');return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div><p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
  }}
 function render(){const S=spec(A);langBar();
@@ -691,7 +691,10 @@ function autoNext(el){
  const next=all.slice(all.indexOf(q)+1).find(x=>!x.hidden&&x.offsetParent!==null);
  if(next){const r=next.getBoundingClientRect();if(r.bottom>innerHeight)setTimeout(()=>next.scrollIntoView({behavior:'smooth',block:'nearest'}),250)} // scroll only if the next question is cut off at the bottom
 }
-function onInput(e){const el=e.target;if(!el.name)return;
+function onInput(e){const el=e.target;
+ if(el.type==='checkbox'&&el.closest&&el.closest('.mchips')){const w=el.closest('.mchips');const h=w.parentElement.querySelector('input[type=hidden]');
+  h.value=[...w.querySelectorAll('input:checked')].map(x=>x.value).join(', ');el.parentElement.classList.toggle('on',el.checked);A[h.name]=h.value;refresh();return}
+ if(!el.name)return;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
@@ -838,6 +841,28 @@ section.sec>h2{color:var(--acc);font-size:clamp(18px,3.6vw,22px);padding-bottom:
 .grid4 input,.grid5 input,.rate input{text-align:center}
 ::selection{background:var(--glow)}.modes button[aria-pressed=true],.modes button[aria-pressed=true] *,.langbar button[aria-pressed=true],.langbar button[aria-pressed=true] *,.btn.pri,.btn.pri *,section.sec>h2,section.sec>h2 *,.opts label:has(input:checked),.opts label:has(input:checked) *,input[readonly]{color:#fff!important}section.sec>h2{background:var(--sel)!important;color:#fff!important;border-image:none;border-bottom:0;border-radius:10px;padding:8px 12px;margin-bottom:8px}section.sec>h2 .bn{color:#fff!important}input[readonly],textarea[readonly]{background:var(--sel)!important;color:#fff!important;border-color:transparent;font-weight:600}input[readonly]::placeholder{color:rgba(255,255,255,.8)}
 @media (prefers-reduced-motion:reduce){body::before{display:none}.btn,.modes button,.opts label{transition:none}}
-.opts label{position:relative}.opts label:has(input:checked){animation:pick .32s cubic-bezier(.2,.9,.3,1.4)}.opts label:has(input:checked)::before{content:"✓";font-weight:800;font-size:14px;line-height:1}.modes button[aria-pressed=true],.langbar button[aria-pressed=true]{animation:pick .3s cubic-bezier(.2,.9,.3,1.4)}@keyframes pick{0%{transform:scale(.9);box-shadow:0 0 0 0 var(--glow)}55%{transform:scale(1.07);box-shadow:0 0 0 8px transparent}100%{transform:scale(1);box-shadow:0 0 14px var(--glow)}}@media (prefers-reduced-motion:reduce){.opts label:has(input:checked),.modes button[aria-pressed=true],.langbar button[aria-pressed=true]{animation:none}}</style>
+.opts label{position:relative}.opts label:has(input:checked){animation:pick .32s cubic-bezier(.2,.9,.3,1.4)}.opts label:has(input:checked)::before{content:"✓";font-weight:800;font-size:14px;line-height:1}.modes button[aria-pressed=true],.langbar button[aria-pressed=true]{animation:pick .3s cubic-bezier(.2,.9,.3,1.4)}@keyframes pick{0%{transform:scale(.9);box-shadow:0 0 0 0 var(--glow)}55%{transform:scale(1.07);box-shadow:0 0 0 8px transparent}100%{transform:scale(1);box-shadow:0 0 14px var(--glow)}}@media (prefers-reduced-motion:reduce){.opts label:has(input:checked),.modes button[aria-pressed=true],.langbar button[aria-pressed=true]{animation:none}}
+/* ---- Modes used as tappable code bubbles + wider Today's plan table ---- */
+.plan-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:6px}
+.plan-wrap table.plan{min-width:760px;width:100%}
+.plan-wrap table.plan input[type=text],.plan-wrap table.plan input[type=number]{min-width:120px;font-size:16px}
+.mchips{display:flex;flex-wrap:wrap;gap:5px;min-width:200px}
+.mchip{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:6px 12px;line-height:1.2;text-align:center;border:1px solid var(--line);border-radius:999px;cursor:pointer;font-size:14px;font-weight:600;background:#fff;color:var(--ink);user-select:none}
+.mchip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mchip.on{background:var(--sel);color:#fff;border-color:var(--sel)}
+.mchip:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:2px}
+
+/* phone: each plan row becomes a card (no squeezing, no sideways scroll) */
+@media(max-width:600px){
+.plan-wrap table.plan{min-width:0}
+.plan-wrap table.plan thead{display:none}
+.plan-wrap table.plan tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+.plan-wrap table.plan td{border:0;padding:0}
+.plan-wrap table.plan td:first-child{grid-column:1/-1;font-weight:700;color:var(--acc)}
+.plan-wrap table.plan td:nth-child(4),.plan-wrap table.plan td:nth-child(5){grid-column:1/-1}
+.plan-wrap table.plan input[type=text],.plan-wrap table.plan input[type=number]{width:100%;min-width:0}
+.mchips{min-width:0}
+}
+</style>
 </body>
 </html>
