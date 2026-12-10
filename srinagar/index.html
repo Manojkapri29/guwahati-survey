@@ -401,8 +401,8 @@ function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_
   {k:'tr_question16_ad',n:5,t:'Group size: adults',ty:'number'},
   {k:'tr_question16_ch',t:'Group size: children',ty:'number'},
   {k:'tr_question17',n:6,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag / Bagpack','Heavy bag / trolley bag']},
-  {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order) (choose from the places listed under CODES)',ty:'text'},
-  {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3},
+  {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order) (choose from the places listed under CODES)',ty:'places',opts:PLACES_TOUR},
+  {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3,persons:true},
   {k:'tr_question23',n:9,t:'Mode to the next place (code)',ty:'text'},
   {k:'tr_question24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
   {k:'tr_question25',n:11,t:'Shikara / boat ride taken on this trip?',ty:'radio',o:['Yes','No']},
@@ -633,9 +633,22 @@ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${op
  case 'pair':return `<div class="two"><div><label>${TR('Wait (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>${TR('In the vehicle (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'pairc':return `<div class="two"><div><label>${TR('Wait (categories)')}</label>${opts(null,k+'_wait','radio',it.o,A[k+'_wait'])}</div><div><label>${TR('In the vehicle (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${TR(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
- case 'plan':{const L=['From','To','Modes used (tap codes)','Time (min)'];return `<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:it.rows},(_,i)=>{const p=`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());const chips=MODE_CODES.map(c=>{const n=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(n)}</span></label>`}).join('');return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('')}</tbody></table></div><p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p>`}
+ case 'plan':return planHTML(it,k);
+ case 'places':return placesHTML(it,k);
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
  }}
+
+/* ---- Places (bubbles, tap order kept) and Today's plan tables per group member ---- */
+const PLACES_TOUR=["Nehru Park", "Zabarwan Park", "Tulip Garden", "Char Chinar", "Nishat Garden", "Mirza Bagh", "Shalimar Bagh", "Naseem Bagh", "Dargah Hazratbal Shrine", "Other"];
+function personCount(){return Math.min(10,Math.max(0,(parseInt(A.tr_question16_ad)||0)+(parseInt(A.tr_question16_ch)||0)))}
+function placesHTML(it,k){const v=A[k]??'';const sel=v?String(v).split('; '):[];return `<div class="pl-wrap"><div class="mchips places">${it.opts.map(o=>{const i=sel.indexOf(o);return `<label class="mchip${i>=0?' on':''}" data-name="${esc(o)}"><input type="checkbox" value="${esc(o)}"${i>=0?' checked':''}><span>${i>=0?(i+1)+'. ':''}${esc(o)}</span></label>`}).join('')}</div><input type="hidden" name="${k}" value="${esc(v)}"><input type="text" name="${k}_other" placeholder="Other: jagah ka naam" value="${esc(A[k+'_other']??'')}" style="margin-top:8px"></div>`}
+function planHTML(it,k){const n=it.persons?Math.max(1,personCount()):1;const L=['From','To','Modes used (tap codes)','Time (min)'];
+ const tables=Array.from({length:n},(_,j)=>{const pj=it.persons?j+1:0;
+  const rows=Array.from({length:it.rows},(_,i)=>{const p=it.persons?`${k}_p${pj}_${i+1}_`:`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());
+   const chips=MODE_CODES.map(c=>{const nm=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(nm)}</span></label>`}).join('');
+   return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('');
+  return `${it.persons?`<h4 class="pt">Person ${pj}</h4>`:''}<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
+ return `<div id="pl_${k}">${it.persons&&!personCount()?'<p class="muted">Group size (adults + children) bharein; table usi hisaab se banegi.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
 function render(){langBar();const S=spec(A);
  document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${TR(m.name)}</button>`).join('');
  F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${TR(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
@@ -683,13 +696,18 @@ function autoNext(el){
  if(next){const r=next.getBoundingClientRect();if(r.bottom>innerHeight)setTimeout(()=>next.scrollIntoView({behavior:'smooth',block:'nearest'}),250)} // scroll only if the next question is cut off at the bottom
 }
 function onInput(e){const el=e.target;
+ if(el.type==='checkbox'&&el.closest&&el.closest('.pl-wrap')){const w=el.closest('.pl-wrap');const h=w.querySelector('input[type=hidden]');let arr=h.value?h.value.split('; ').filter(Boolean):[];const v=el.value;
+  if(el.checked){if(!arr.includes(v))arr.push(v)}else arr=arr.filter(x=>x!==v);h.value=arr.join('; ');A[h.name]=h.value;
+  w.querySelectorAll('.mchip').forEach(c=>{const x=c.querySelector('input');const i=arr.indexOf(x.value);c.classList.toggle('on',i>=0);x.checked=i>=0;c.querySelector('span').textContent=(i>=0?(i+1)+'. ':'')+c.dataset.name});refresh();return}
+
  if(el.type==='checkbox'&&el.closest&&el.closest('.mchips')){const w=el.closest('.mchips');const h=w.parentElement.querySelector('input[type=hidden]');
   h.value=[...w.querySelectorAll('input:checked')].map(x=>x.value).join(', ');el.parentElement.classList.toggle('on',el.checked);A[h.name]=h.value;refresh();return}
  if(!el.name)return;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
- if(el.name==='scr_local'||el.name==='s1_question18_term_o'){render();return} // local/tourist answer and origin terminal change which questions and options show
+ if(el.name==='scr_local'||el.name==='s1_question18_term_o'){render();return}
+ if(/^tr_question16_(ad|ch)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // local/tourist answer and origin terminal change which questions and options show
  if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
  if(el.name==='interviewer')ls.set('gwm_int',el.value.trim()); // remembered until logout
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
@@ -703,7 +721,7 @@ document.getElementById('modes').addEventListener('click',e=>{const b=e.target.c
 /* ---- validation + save ---- */
 function visibleItems(){const S=spec(A),out=[];S.forEach(s=>{if(s.show&&!s.show(A))return;s.items.forEach(it=>{if(!it.show||it.show(A))out.push(it)})});return out}
 function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait','cost'].map(s=>it.k+'_'+s);case 'pair':case 'pairc':return[it.k+'_wait',it.k+'_ivt'];
- case 'plan':return Array.from({length:it.rows},(_,i)=>['from','to','modes','min'].map(s=>`${it.k}_${i+1}_${s}`)).flat();case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
+ case 'plan':return (it.persons?Array.from({length:10},(_,j)=>j+1):[0]).flatMap(j=>Array.from({length:it.rows},(_,i)=>['from','to','modes','min'].map(s=>it.persons?`${it.k}_p${j}_${i+1}_${s}`:`${it.k}_${i+1}_${s}`))).flat();case 'places':return[it.k,it.k+'_other'];case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];[...MODES.map(m=>({mode:m.id})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
 F.addEventListener('submit',e=>{e.preventDefault();
  if(!ls.get(AUTH_KEY,null)){say('Pehle login karein: Records (📋) mein Surveyor ID aur PIN daalein.');return}
@@ -854,6 +872,8 @@ section.sec>h2{color:var(--acc);font-size:clamp(18px,3.6vw,22px);padding-bottom:
 .plan-wrap table.plan input[type=text],.plan-wrap table.plan input[type=number]{width:100%;min-width:0}
 .mchips{min-width:0}
 }
+
+.pt{margin:14px 0 4px;color:var(--acc);font-size:15px;font-weight:700}
 </style>
 </body>
 </html>
