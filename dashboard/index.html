@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Metro Survey · Dashboard</title>
+<style>
+:root{--bg:#f2f6ff;--card:#fff;--ink:#0b1630;--mut:#4a6080;--acc:#0a7fa8;--acc2:#1e5fbf;--line:rgba(10,127,168,.25);--sel:#0b5f7e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 20px;background:linear-gradient(120deg,rgba(0,200,255,.14),rgba(30,95,191,.12));border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:24px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+main{padding:14px 18px;max-width:1280px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;box-shadow:0 8px 24px rgba(40,20,90,.06)}
+.card h2{margin:0 0 10px;font-size:17px;color:var(--acc)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:24px;color:var(--acc)}
+.kpi span{font-size:12px;color:var(--mut)}
+.btn{display:inline-block;background:var(--sel);color:#fff;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600;min-height:44px}
+.bar{display:grid;grid-template-columns:minmax(120px,36%) 1fr 56px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+.bar .track{background:rgba(10,127,168,.10);border-radius:8px;height:14px;overflow:hidden}
+.bar .fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:8px}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--acc);font-weight:700;background:rgba(10,127,168,.05);position:sticky;top:0}
+tr.click{cursor:pointer}
+tr.click:hover{background:rgba(10,127,168,.07)}
+input,select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;min-height:44px;background:#fff;color:var(--ink)}
+.scroll{max-height:420px;overflow:auto;border-radius:10px}
+.muted{color:var(--mut);font-size:13px}
+.warn{color:#b45309}
+.detail{margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:rgba(10,127,168,.03)}
+.detail dl{display:grid;grid-template-columns:minmax(180px,35%) 1fr;gap:4px 12px;margin:0;font-size:13px}
+.detail dt{color:var(--mut);word-break:break-word}
+.detail dd{margin:0;word-break:break-word}
+.pill{display:inline-block;padding:2px 9px;border-radius:12px;background:rgba(10,127,168,.10);color:var(--acc);font-size:12px;margin:2px}
+.prog{display:grid;grid-template-columns:minmax(120px,30%) 1fr 90px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Water Metro Survey · Dashboard</h1>
+  <p>Google Sheet ki CSV files yahan upload karein (har tab ki alag CSV, ya kayi files ek saath). Data sirf is browser mein rehta hai, kahin upload nahi hota.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>Live: Google Sheet se (Apps Script read API)</h2>
+    <div class="grid2">
+      <label>Apps Script URL (/exec)<input id="ep" style="width:100%" placeholder="https://script.google.com/macros/s/.../exec"></label>
+      <label>Read token<input id="tk" type="password" style="width:100%"></label>
+    </div>
+    <p>
+      <label>City: <select id="lcity"><option value="all">Sab (teeno)</option><option value="guwahati">Guwahati</option><option value="kolkata">Kolkata</option><option value="srinagar">Srinagar</option></select></label>
+      <button class="btn" id="lload">Live load</button>
+      <label style="margin-left:10px"><input type="checkbox" id="lauto"> Har 5 minute mein refresh</label>
+    </p>
+    <p class="muted" id="lstat">Pehli baar URL aur token bharein. Dono sirf is browser ki localStorage mein save hote hain.</p>
+  </section>
+
+  <section class="card">
+    <label class="btn">CSV files chunein<input type="file" id="files" accept=".csv,text/csv" multiple hidden></label>
+    <span id="status" class="muted" style="margin-left:10px"></span>
+    <p class="muted">Sheet mein tab kholein → File → Download → Comma-separated values (.csv). Har tab ko ek file banakar upload karein.</p>
+  </section>
+
+  <section class="card"><div class="kpis" id="kpis"><span class="muted">Abhi koi file nahi.</span></div></section>
+
+  <section class="grid2">
+    <div class="card"><h2>Mode-wise forms</h2><div id="byMode" class="muted">—</div></div>
+    <div class="card"><h2>Surveyor-wise forms</h2><div id="bySurv" class="muted">—</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Surveyor progress</h2>
+    <label>Target per surveyor: <input type="number" id="target" value="1000" min="1" style="width:120px"></label>
+    <div id="progress" class="muted" style="margin-top:8px">—</div>
+  </section>
+
+  <section class="card"><h2>Date-wise forms</h2><div id="byDate" class="muted">—</div></section>
+
+  <section class="card">
+    <h2>Column explorer (koi bhi sawaal ka jawab)</h2>
+    <select id="col"></select>
+    <div id="colChart" class="muted" style="margin-top:8px">—</div>
+  </section>
+
+  <section class="card">
+    <h2>Records (surveyor / mode / resp id)</h2>
+    <input id="q" placeholder="Search: resp id, surveyor, mode, city" style="width:100%;max-width:460px">
+    <p class="muted" id="tblInfo"></p>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>City</th><th>Mode</th><th>Surveyor</th><th>Resp ID</th><th>Members</th></tr></thead><tbody id="tbl"></tbody></table></div>
+    <div id="detail"></div>
+  </section>
+</main>
+
+<script>
+// ---------- state ----------
+let ALL = [];            // every row, with _file
+const SEEN = new Set();  // _uid already loaded (duplicates across files are skipped)
+let HEADERS = [];        // union of headers across files
+let DUP = 0;
+
+// ---------- CSV parsing (handles quotes, commas and newlines inside quotes) ----------
+function parseCSV(text){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cur+='"';i++} else q=false }
+      else cur+=c;
+    } else {
+      if(c==='"') q=true;
+      else if(c===','){ row.push(cur); cur='' }
+      else if(c==='\r'){ }
+      else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur='' }
+      else cur+=c;
+    }
+  }
+  if(cur.length||row.length){ row.push(cur); rows.push(row) }
+  const head=(rows.shift()||[]).map(h=>h.trim());
+  return {head, rows: rows.filter(r=>r.some(v=>v!==''))};
+}
+
+// ---------- loading ----------
+function addFile(name, text){
+  const {head, rows}=parseCSV(text);
+  const added=addRows(name, head, rows);
+  showStatus(); fillColumns(); render();
+  return added;
+}
+function showStatus(){ document.getElementById('status').textContent=`${ALL.length} records loaded (${DUP} duplicates skipped)` }
+// Shared by CSV upload and the live Apps Script loader. Duplicates (same _uid) are skipped.
+function addRows(name, head, rows){
+  head.forEach(h=>{ if(h && !HEADERS.includes(h)) HEADERS.push(h) });
+  let added=0;
+  rows.forEach(vals=>{
+    const o={_file:name,_i:ALL.length};
+    head.forEach((h,i)=>{ if(h) o[h]=vals[i]??'' });
+    const uid=o._uid||'';
+    if(uid){ if(SEEN.has(uid)){ DUP++; return } SEEN.add(uid) }
+    ALL.push(o); added++;
+  });
+  return added;
+}
+document.getElementById('files').addEventListener('change', async e=>{
+  for(const f of e.target.files){ addFile(f.name, await f.text()) }
+  e.target.value='';
+});
+
+// ---------- helpers ----------
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function cityOf(r){ const m=/^(GWM|KOL|SRI)-/.exec(r.resp_id||''); return m?({GWM:'Guwahati',KOL:'Kolkata',SRI:'Srinagar'})[m[1]]:(r._file||'—') }
+function surveyorOf(r){ return (r.surveyor_id||'').trim() || ((r.resp_id||'').split('-')[1]||'—') }
+function modeOf(r){ return (r.mode||r.sheet||r._file||'—') }
+function dateOf(r){ return (r.date||(r.start_time||'').slice(0,10)||'—') }
+function countBy(rows, fn){ const m=new Map(); rows.forEach(r=>{const k=fn(r); m.set(k,(m.get(k)||0)+1)}); return [...m.entries()].sort((a,b)=>b[1]-a[1]) }
+function bars(entries, max){
+  if(!entries.length) return '<span class="muted">Koi data nahi.</span>';
+  const mx=max||Math.max(...entries.map(e=>e[1]),1);
+  return entries.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="track"><span class="fill" style="display:block;width:${(v/mx*100).toFixed(1)}%"></span></span><span class="n">${v}</span></div>`).join('');
+}
+
+// ---------- render ----------
+function render(){
+  if(!ALL.length) return;
+  const surv=new Set(ALL.map(surveyorOf)).size;
+  const today=new Date().toISOString().slice(0,10);
+  const todayN=ALL.filter(r=>dateOf(r)===today).length;
+  const noSurv=ALL.filter(r=>surveyorOf(r)==='—').length;
+  document.getElementById('kpis').innerHTML=[
+    [ALL.length,'Total forms'],[surv,'Surveyors'],[new Set(ALL.map(cityOf)).size,'Cities'],
+    [new Set(ALL.map(modeOf)).size,'Modes'],[todayN,'Aaj ke forms'],[DUP,'Duplicates (skip)'],[noSurv,'Bina surveyor']
+  ].map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+
+  document.getElementById('byMode').innerHTML=bars(countBy(ALL,r=>cityOf(r)+' · '+modeOf(r)));
+  document.getElementById('bySurv').innerHTML=bars(countBy(ALL,surveyorOf));
+
+  // progress vs target
+  const target=Math.max(1,parseInt(document.getElementById('target').value,10)||1000);
+  const per=countBy(ALL,surveyorOf);
+  document.getElementById('progress').innerHTML=per.map(([s,n])=>{
+    const p=Math.min(100,n/target*100);
+    return `<div class="prog"><span>${esc(s)}</span><span class="track" style="background:rgba(10,127,168,.10);border-radius:8px;height:14px;overflow:hidden;display:block"><span class="fill" style="display:block;height:100%;width:${p.toFixed(1)}%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:8px"></span></span><span class="n">${n} / ${target}</span></div>`;
+  }).join('') || '<span class="muted">—</span>';
+
+  document.getElementById('byDate').innerHTML=bars(countBy(ALL,dateOf).sort((a,b)=>a[0]<b[0]?-1:1));
+  renderTable();
+  renderColumn();
+}
+document.getElementById('target').addEventListener('input', render);
+
+// ---------- records table + detail ----------
+function renderTable(){
+  const q=(document.getElementById('q').value||'').trim().toLowerCase();
+  let rows=ALL;
+  if(q) rows=rows.filter(r=>[r.resp_id,surveyorOf(r),modeOf(r),cityOf(r)].join(' ').toLowerCase().includes(q));
+  const shown=rows.slice(0,300);
+  document.getElementById('tblInfo').textContent=`${rows.length} records${rows.length>shown.length?' (pehle 300 dikh rahe hain, search karke narrow karein)':''}`;
+  document.getElementById('tbl').innerHTML=shown.map((r,i)=>{
+    const mem=memberCount(r);
+    return `<tr class="click" data-i="${r._i}"><td>${esc(dateOf(r))}</td><td>${esc(cityOf(r))}</td><td>${esc(modeOf(r))}</td><td>${esc(surveyorOf(r))}</td><td>${esc(r.resp_id||'')}</td><td>${mem?mem+' members':'—'}</td></tr>`;
+  }).join('');
+}
+function memberCount(r){ let n=0; for(let i=1;i<=8;i++){ if(r['hh_p'+i+'_mode']||r['hh_p'+i+'_age']) n++ } return n }
+document.getElementById('q').addEventListener('input', renderTable);
+document.getElementById('tbl').addEventListener('click', e=>{
+  const tr=e.target.closest('tr[data-i]'); if(!tr) return;
+  showDetail(ALL[+tr.dataset.i]);
+});
+function showDetail(r){
+  const skip=new Set(['_file']);
+  const plain=Object.keys(r).filter(k=>!skip.has(k) && !k.startsWith('_') && !/^hh_p\d_/.test(k) && !/^hh_s\d_/.test(k) && r[k]!=='');
+  let html=`<div class="detail"><h2 style="font-size:15px;margin:0 0 6px">${esc(r.resp_id||'')} · ${esc(modeOf(r))} · ${esc(surveyorOf(r))}</h2>`;
+  html+='<dl>'+plain.map(k=>`<dt>${esc(k)}</dt><dd>${esc(r[k])}</dd>`).join('')+'</dl>';
+  const mems=[];
+  for(let i=1;i<=8;i++){ if(r['hh_p'+i+'_mode']||r['hh_p'+i+'_age']){ mems.push(i) } }
+  if(mems.length){
+    html+=`<h3 style="font-size:14px;margin:12px 0 4px">Household members (${mems.length})</h3><div class="scroll"><table><thead><tr><th>#</th><th>Gender</th><th>Age</th><th>Relation</th><th>Mode</th><th>Route</th><th>Cost</th><th>Time (min)</th></tr></thead><tbody>`;
+    html+=mems.map(i=>`<tr><td>${i}</td><td>${esc(r['hh_p'+i+'_g'])}</td><td>${esc(r['hh_p'+i+'_age'])}</td><td>${esc(r['hh_p'+i+'_rel'])}</td><td>${esc(r['hh_p'+i+'_mode'])}</td><td>${esc(r['hh_p'+i+'_route'])}</td><td>${esc(r['hh_p'+i+'_cost'])}</td><td>${esc(r['hh_p'+i+'_time'])}</td></tr>`).join('');
+    html+='</tbody></table></div>';
+  }
+  html+='</div>';
+  document.getElementById('detail').innerHTML=html;
+  document.getElementById('detail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ---------- column explorer ----------
+function fillColumns(){
+  const sel=document.getElementById('col'); const cur=sel.value;
+  sel.innerHTML=HEADERS.filter(h=>!['_file','_uid'].includes(h)).map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('');
+  if(cur && HEADERS.includes(cur)) sel.value=cur;
+}
+function renderColumn(){
+  const c=document.getElementById('col').value; if(!c) return;
+  const vals=countBy(ALL.filter(r=>r[c]!==undefined&&r[c]!==''), r=>String(r[c]).slice(0,80)).slice(0,20);
+  const filled=ALL.filter(r=>r[c]!==undefined&&r[c]!=='').length;
+  document.getElementById('colChart').innerHTML=`<p class="muted">${filled} / ${ALL.length} records mein jawab hai.</p>`+bars(vals);
+}
+document.getElementById('col').addEventListener('change', renderColumn);
+
+// ---------- live loader (Google Sheet via Apps Script read API) ----------
+const CFG_KEY='wm_dash_cfg';
+const ep=document.getElementById('ep'), tk=document.getElementById('tk'), lcity=document.getElementById('lcity'), lstat=document.getElementById('lstat'), lauto=document.getElementById('lauto');
+try{ const c=JSON.parse(localStorage.getItem(CFG_KEY)||'{}'); if(c.ep) ep.value=c.ep; if(c.tk) tk.value=c.tk }catch(e){}
+function saveCfg(){ localStorage.setItem(CFG_KEY, JSON.stringify({ep:ep.value.trim(), tk:tk.value})) }
+async function apiGet(params){
+  const u=new URL(ep.value.trim());
+  Object.entries(Object.assign({}, params, {token:tk.value})).forEach(([k,v])=>u.searchParams.set(k,v));
+  const r=await fetch(u.toString());
+  const j=await r.json();
+  if(!j.ok) throw new Error(j.error||'error');
+  return j;
+}
+let TIMER=null;
+async function liveLoad(){
+  if(!ep.value.trim()||!tk.value){ lstat.textContent='URL aur token dono bharein.'; return }
+  saveCfg();
+  lstat.textContent='Load ho raha hai…';
+  ALL=[]; SEEN.clear(); HEADERS=[]; DUP=0;
+  const cities=lcity.value==='all'?['guwahati','kolkata','srinagar']:[lcity.value];
+  try{
+    for(const city of cities){
+      const {tabs}=await apiGet({action:'tabs',city});
+      for(const t of tabs){
+        let off=0, total=Infinity;
+        while(off<total){
+          const j=await apiGet({action:'rows',city,tab:t.name,offset:String(off),limit:'1000'});
+          total=j.total;
+          if(!j.rows.length) break;
+          addRows(t.name, j.headers, j.rows);
+          off+=j.rows.length;
+          lstat.textContent=`Load ho raha hai… ${ALL.length} records`;
+        }
+      }
+    }
+    showStatus();
+    lstat.textContent=`Live: ${ALL.length} records · ${new Date().toLocaleTimeString()}`;
+    fillColumns(); render();
+  }catch(err){
+    lstat.textContent='Error: '+err.message+' — URL, token ya deployment check karein.';
+  }
+}
+document.getElementById('lload').addEventListener('click', liveLoad);
+lauto.addEventListener('change', ()=>{
+  clearInterval(TIMER); TIMER=null;
+  if(lauto.checked) TIMER=setInterval(liveLoad, 5*60*1000);
+});
+</script>
+</body>
+</html>

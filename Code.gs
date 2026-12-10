@@ -25,8 +25,49 @@ function targetSS(survey) {
 }
 
 // Health check: open the /exec URL in a browser -> {"ok":true,...}
-function doGet() {
-  return json({ ok: true, service: 'gwm-survey', time: new Date().toISOString() });
+// Read API for the dashboard (needs READ_TOKEN from Script Properties):
+//   ?action=tabs&city=kolkata&token=...            -> list of response tabs
+//   ?action=rows&city=kolkata&tab=OD%20SP%20Bus%20Commuter&offset=0&limit=1000&token=...  -> one page of rows
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (!p.action) return json({ ok: true, service: 'gwm-survey', time: new Date().toISOString() });
+  try {
+    if (!checkReadToken(p.token)) return json({ ok: false, error: 'bad token' });
+    if (p.action === 'tabs') return json({ ok: true, tabs: listTabs(p.city) });
+    if (p.action === 'rows') return json(readRows(p.city, p.tab, Number(p.offset) || 0, Math.min(Number(p.limit) || 1000, 2000)));
+    return json({ ok: false, error: 'unknown action' });
+  } catch (err) {
+    return json({ ok: false, error: String(err) });
+  }
+}
+
+// The token lives in Script Properties (Project Settings > Script properties > READ_TOKEN), never in the code.
+function checkReadToken(t) {
+  const want = PropertiesService.getScriptProperties().getProperty('READ_TOKEN');
+  return !!want && String(t || '') === want;
+}
+
+// Response tabs only (the Surveyors tab with PINs is never exposed).
+function listTabs(city) {
+  const ss = targetSS(city);
+  return ss.getSheets()
+    .map(s => ({ name: s.getName(), rows: Math.max(0, s.getLastRow() - 1) }))
+    .filter(t => t.name !== SURV_TAB && t.name !== 'Sheet1');
+}
+
+// One page of rows. Row 1 = headers; returns total so the dashboard knows when to stop.
+function readRows(city, tab, offset, limit) {
+  const sh = targetSS(city).getSheetByName(String(tab || ''));
+  if (!sh) return { ok: false, error: 'no such tab' };
+  if (tab === SURV_TAB) return { ok: false, error: 'not allowed' };
+  const lastRow = sh.getLastRow();
+  const lastCol = sh.getLastColumn();
+  if (lastRow < 2 || lastCol < 1) return { ok: true, headers: [], rows: [], total: 0 };
+  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+  const total = lastRow - 1;
+  const n = Math.max(0, Math.min(limit, total - offset));
+  const rows = n > 0 ? sh.getRange(2 + offset, 1, n, lastCol).getValues().map(r => r.map(v => (v instanceof Date ? v.toISOString() : String(v)))) : [];
+  return { ok: true, headers: headers, rows: rows, total: total };
 }
 
 // Phone sends {action:'login', id, pin}  -> {ok, name} or {ok:false, error}
