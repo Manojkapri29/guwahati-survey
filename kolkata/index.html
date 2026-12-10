@@ -301,7 +301,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const autoCost=A=>num(A.s1_q7_cost)+num(A.s1_q9_fare)+num(A.s1_q8_cost);
+const autoCost=A=>num(A.s1_question7_cost)+num(A.s1_question9_fare)+num(A.s1_question8_cost);
 const SCREEN_ID='ghat';
 const SCREEN_MODES=['bus','metro','rail','ipt','ghat']; // commuter modes that start with the local-resident screening
 const TOURIST={id:'tourist',name:'Tourist',sheet:'Tourist OD Kolkata',tourist:true,screen:true};
@@ -340,29 +340,29 @@ function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);con
   {k:'tr_s2',n:'S2',t:'Are you visiting this place for leisure, sightseeing or worship (not for work)?',ty:'radio',o:['Yes','No'],req:1}]},
  DETAILS_SEC,
  {sec:'Section A: Your visit',items:[
-  {k:'tr_q12',n:1,t:'Where do you live?',ty:'radio',o:['This state','Other state','Other country'],req:1},
-  {k:'tr_q12_txt',t:'Name of the other state / country',ty:'text',show:A=>A.tr_q12==='Other state'||A.tr_q12==='Other country'},
-  {k:'tr_q13',n:2,t:'Purpose of the visit',ty:'radio',o:['Worship','Sightseeing','Photography','Shopping','Visiting family','Other'],req:1},
-  {k:'tr_q13_o',t:'Purpose: Other, specify',ty:'text',show:A=>A.tr_q13==='Other'},
-  {k:'tr_q14',n:3,t:'Length of stay',ty:'radio',o:['Day trip','2–3 days','4–7 days','More than 7 days']},
-  {k:'tr_q15',n:4,t:'Where are you staying? (area / hotel)',ty:'text'},
-  {k:'tr_q16_ad',n:5,t:'Group size: adults',ty:'number'},
-  {k:'tr_q16_ch',t:'Group size: children',ty:'number'},
-  {k:'tr_q17',n:6,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag / Bagpack','Heavy bag / trolley bag']},
-  {k:'tr_q18',n:7,t:'Places visited or planned in this trip (in order)',ty:'text'},
-  {k:'tr_q19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3},
-  {k:'tr_q23',n:9,t:'Where are you going next (area / attraction) and mode to the next place (code)',ty:'text'},
-  {k:'tr_q24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
-  {k:'tr_q25',n:11,t:'Boat or Ferry ride taken on this trip?',ty:'radio',o:['Yes','No']},
-  {k:'tr_q25_w',t:'Where?',ty:'text',show:A=>A.tr_q25==='Yes'},
-  {k:'tr_q25_p',t:'Price per person (Rs)',ty:'number',show:A=>A.tr_q25==='Yes'},
-  {k:'tr_q26',n:12,t:'If no, why not?',ty:'radio',o:['Did not know','Too costly','Unsafe','No time','Not available','Too crowded','Not clean / dirty','Other'],show:A=>A.tr_q25==='No'},
-  {k:'tr_q26_o',t:'Why not: Other, specify',ty:'text',show:A=>A.tr_q25==='No'&&A.tr_q26==='Other'},
-  {k:'tr_q27',n:13,t:'Main problem as a visitor here',ty:'radio',o:['Traffic','Parking','Crowd','Toilets','Signs / information','Touts','No Problem','Other'],req:1},
-  {k:'tr_q27_o',t:'Problem: Other, specify',ty:'text',show:A=>A.tr_q27==='Other'},
-  {k:'tr_q28',n:14,t:'What matters most to you when you choose mode of travel? (up to two)',ty:'check',max:2,o:['Travel time','Fare','Waiting time','Getting to the terminal','Comfort','Safety on water','Integrated ticketing','Other']},
-  {k:'tr_q28_o',t:'Mode choice: Other, specify',ty:'text',show:A=>(A.tr_q28||'').split('; ').includes('Other')},
-  {k:'tr_q29',n:15,t:'How comfortable are you travelling by boat?',ty:'radio',o:['Not at all','A little','Fairly','Very']}]},
+  {k:'tr_question12',n:1,t:'Where do you live?',ty:'radio',o:['This state','Other state','Other country'],req:1},
+  {k:'tr_question12_txt',t:'Name of the other state / country',ty:'text',show:A=>A.tr_question12==='Other state'||A.tr_question12==='Other country'},
+  {k:'tr_question13',n:2,t:'Purpose of the visit',ty:'radio',o:['Worship','Sightseeing','Photography','Shopping','Visiting family','Other'],req:1},
+  {k:'tr_question13_o',t:'Purpose: Other, specify',ty:'text',show:A=>A.tr_question13==='Other'},
+  {k:'tr_question14',n:3,t:'Length of stay',ty:'radio',o:['Day trip','2–3 days','4–7 days','More than 7 days']},
+  {k:'tr_question15',n:4,t:'Where are you staying? (area / hotel)',ty:'text'},
+  {k:'tr_question16_ad',n:5,t:'Group size: adults',ty:'number'},
+  {k:'tr_question16_ch',t:'Group size: children',ty:'number'},
+  {k:'tr_question17',n:6,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag / Bagpack','Heavy bag / trolley bag']},
+  {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order)',ty:'text'},
+  {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3},
+  {k:'tr_question23',n:9,t:'Where are you going next (area / attraction) and mode to the next place (code)',ty:'text'},
+  {k:'tr_question24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
+  {k:'tr_question25',n:11,t:'Boat or Ferry ride taken on this trip?',ty:'radio',o:['Yes','No']},
+  {k:'tr_question25_w',t:'Where?',ty:'text',show:A=>A.tr_question25==='Yes'},
+  {k:'tr_question25_p',t:'Price per person (Rs)',ty:'number',show:A=>A.tr_question25==='Yes'},
+  {k:'tr_question26',n:12,t:'If no, why not?',ty:'radio',o:['Did not know','Too costly','Unsafe','No time','Not available','Too crowded','Not clean / dirty','Other'],show:A=>A.tr_question25==='No'},
+  {k:'tr_question26_o',t:'Why not: Other, specify',ty:'text',show:A=>A.tr_question25==='No'&&A.tr_question26==='Other'},
+  {k:'tr_question27',n:13,t:'Main problem as a visitor here',ty:'radio',o:['Traffic','Parking','Crowd','Toilets','Signs / information','Touts','No Problem','Other'],req:1},
+  {k:'tr_question27_o',t:'Problem: Other, specify',ty:'text',show:A=>A.tr_question27==='Other'},
+  {k:'tr_question28',n:14,t:'What matters most to you when you choose mode of travel? (up to two)',ty:'check',max:2,o:['Travel time','Fare','Waiting time','Getting to the terminal','Comfort','Safety on water','Integrated ticketing','Other']},
+  {k:'tr_question28_o',t:'Mode choice: Other, specify',ty:'text',show:A=>(A.tr_question28||'').split('; ').includes('Other')},
+  {k:'tr_question29',n:15,t:'How comfortable are you travelling by boat?',ty:'radio',o:['Not at all','A little','Fairly','Very']}]},
  {sec:'Section B: Water metro for major tourist attractions',items:[
   {k:'tr_wm_likely',n:16,t:'If there is a water metro service covering major tourist attractions such as Dakshineshwar Temple, Belur Math and Prinsep Ghat, will you use it for this trip?',ty:'radio',o:LIK3,req:1},
   {k:'tr_wm_why',n:17,t:'If No / Not sure/ Maybe: why?',ty:'radio',o:["Not comfortable","Slow","Not frequent / long waiting time","Does not cover the places we want to see","Unsafe","Timing does not suit","Too crowded","Not clean","Cannot climb","Multiple Interchanges","Other"],show:A=>['No','Not sure/ Maybe'].includes(A.tr_wm_likely)},
@@ -465,20 +465,20 @@ function householdSpec(A){const S=[DETAILS_SEC,
 function ferrySpec(A){return [
  DETAILS_SEC,
  {sec:'Section A: Trip details (ferry)',items:[
-  {k:'fer_q1',n:1,t:'From (place + landmark)',ty:'text',req:1},
-  {k:'fer_q2',n:2,t:'To (place + landmark)',ty:'text',req:1},
-  {k:'fer_q3',n:3,t:'Trip purpose',ty:'radio',o:['Work','Business / trade','Education','Shopping','Religious','Leisure','Health','Social visit','Return home','Other'],req:1},
-  {k:'fer_q3_o',t:'Trip purpose: Other, specify',ty:'text',show:A=>A.fer_q3==='Other'},
-  {k:'fer_q4',n:4,t:'How often do you make this trip?',ty:'radio',o:['Daily','2–3 times a week','Weekly','Monthly','Rarely','First time'],req:1},
-  {k:'fer_q5',n:5,t:'How many people are travelling with you?',ty:'number'},
-  {k:'fer_q6',n:6,t:'What time do you start this journey?',ty:'radio',o:TIME_CAT,req:1}]},
+  {k:'fer_question1',n:1,t:'From (place + landmark)',ty:'text',req:1},
+  {k:'fer_question2',n:2,t:'To (place + landmark)',ty:'text',req:1},
+  {k:'fer_question3',n:3,t:'Trip purpose',ty:'radio',o:['Work','Business / trade','Education','Shopping','Religious','Leisure','Health','Social visit','Return home','Other'],req:1},
+  {k:'fer_question3_o',t:'Trip purpose: Other, specify',ty:'text',show:A=>A.fer_question3==='Other'},
+  {k:'fer_question4',n:4,t:'How often do you make this trip?',ty:'radio',o:['Daily','2–3 times a week','Weekly','Monthly','Rarely','First time'],req:1},
+  {k:'fer_question5',n:5,t:'How many people are travelling with you?',ty:'number'},
+  {k:'fer_question6',n:6,t:'What time do you start this journey?',ty:'radio',o:TIME_CAT,req:1}]},
  {sec:'Today (by ferry)',items:[
-  {k:'fer_q7',n:7,t:'From the origin to the ferry terminal (first mile)',ty:'flm'},
-  {k:'fer_q8',n:8,t:'From the ferry terminal to the destination (last mile)',ty:'flm'},
+  {k:'fer_question7',n:7,t:'From the origin to the ferry terminal (first mile)',ty:'flm'},
+  {k:'fer_question8',n:8,t:'From the ferry terminal to the destination (last mile)',ty:'flm'},
   {k:'fer_fare',n:9,t:'Ferry fare, one way (Rs)',ty:'number',req:1},
-  {k:'fer_q10',n:'8A/8B',t:'Ferry: waiting time (categories) and time spent traveling in the ferry (min)',ty:'pairc',o:WAIT_CAT},
-  {k:'fer_q11',n:11,t:'Why do you use the ferry? (can choose upto 2)',ty:'check',max:2,o:['Faster','Cheaper','Reliable','Comfortable','Safe','No traffic','Only option','Free','Other']},
-  {k:'fer_q11_o',t:'Why: Other, specify',ty:'text',show:A=>(A.fer_q11||'').split('; ').includes('Other')},
+  {k:'fer_question10',n:'8A/8B',t:'Ferry: waiting time (categories) and time spent traveling in the ferry (min)',ty:'pairc',o:WAIT_CAT},
+  {k:'fer_question11',n:11,t:'Why do you use the ferry? (can choose upto 2)',ty:'check',max:2,o:['Faster','Cheaper','Reliable','Comfortable','Safe','No traffic','Only option','Free','Other']},
+  {k:'fer_question11_o',t:'Why: Other, specify',ty:'text',show:A=>(A.fer_question11||'').split('; ').includes('Other')},
   {k:'fer_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
   {k:'fer_lug',n:13,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag','Heavy load / goods']},
   {k:'fer_veh',n:14,t:'Are you taking a vehicle on the boat for this trip?',ty:'radio',o:['None','Bicycle','Two-wheeler']},
@@ -513,12 +513,12 @@ function ferrySpec(A){return [
   {k:'fer_bike',n:29,t:'If there is no bicycle / bike transport facility in the AC ferry, will you use it for this trip?',ty:'radio',o:LIK3},
   {k:'fer_monsoon',n:30,t:'Would you use the ferry in the monsoon months (June to September)?',ty:'radio',o:['Yes, the same','Less often','No']}]},
  {sec:'About you',items:[
-  {k:'ab_q1_gender',n:1,t:'Gender',ty:'radio',o:['Male','Female','Other'],req:1},
-  {k:'ab_q2_age',n:2,t:'Age group',ty:'radio',o:['18–30','31–45','46–60','Above 60'],req:1},
-  {k:'ab_q3_occ',n:3,t:'Occupation',ty:'radio',o:['Service','Business','Student','Homemaker','Labour','Retired','Other']},
-  {k:'ab_q3_other',t:'Occupation: Other, specify',ty:'text',show:A=>A.ab_q3_occ==='Other'},
-  {k:'ab_q4_income',n:4,t:'Monthly household income',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
-  {k:'ab_q5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}
+  {k:'ab_question1_gender',n:1,t:'Gender',ty:'radio',o:['Male','Female','Other'],req:1},
+  {k:'ab_question2_age',n:2,t:'Age group',ty:'radio',o:['18–30','31–45','46–60','Above 60'],req:1},
+  {k:'ab_question3_occ',n:3,t:'Occupation',ty:'radio',o:['Service','Business','Student','Homemaker','Labour','Retired','Other']},
+  {k:'ab_question3_other',t:'Occupation: Other, specify',ty:'text',show:A=>A.ab_question3_occ==='Other'},
+  {k:'ab_question4_income',n:4,t:'Monthly household income',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
+  {k:'ab_question5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}
 ]}
 function spec(A){const m=M(A);if(m.tourist)return touristSpec(A);if(m.household)return householdSpec(A);if(m.ferry)return ferrySpec(A);return localSpec(A)}
 function localSpec(A){const m=M(A);return [
@@ -531,64 +531,64 @@ function localSpec(A){const m=M(A);return [
  {k:'interviewer',t:'Interviewer (naam likhein, logout tak yaad rahega)',ty:'text',req:1},
  {k:'supervisor',t:'Supervisor (ek baar bharein, yaad rahega)',ty:'text'}]},
 {sec:'Section A: Trip details',items:[
- {k:'s1_q1_from',n:1,t:'From (place + landmark)',ty:'text',req:1},
- {k:'s1_q2_to',n:2,t:'To (place + landmark)',ty:'text',req:1},
- {k:'s1_q3_purpose',n:3,t:'Trip purpose',ty:'radio',o:["Work", "Business / trade", "Education", "Shopping", "Religious", "Leisure", "Health", "Social visit", "Return home", "Other"],req:1},
- {k:'s1_q3_other',t:'Trip purpose: Other, specify',ty:'text',show:A=>A.s1_q3_purpose==='Other'},
- {k:'s1_q4_freq',n:4,t:'How often do you make this trip?',ty:'radio',o:["Daily", "2–3 times a week", "Weekly", "Monthly", "Rarely", "First time"],req:1},
- {k:'s1_q5_pax',n:5,t:'How many people are travelling with you?',ty:'number'},
- {k:'s1_q6_start',n:6,t:A=>M(A).screen?'At what time do you usually come here? (and by which mode)':'What time do you start this journey?',ty:'radio',o:['Before 6 am','6 am- 8 am','8 am- 10 am','10 am- 12 pm','12 pm- 4 pm','4 pm- 6 pm','6 pm- 8 pm','8 pm- 10 pm','After 10 pm'],req:1}]},
+ {k:'s1_question1_from',n:1,t:'From (place + landmark)',ty:'text',req:1},
+ {k:'s1_question2_to',n:2,t:'To (place + landmark)',ty:'text',req:1},
+ {k:'s1_question3_purpose',n:3,t:'Trip purpose',ty:'radio',o:["Work", "Business / trade", "Education", "Shopping", "Religious", "Leisure", "Health", "Social visit", "Return home", "Other"],req:1},
+ {k:'s1_question3_other',t:'Trip purpose: Other, specify',ty:'text',show:A=>A.s1_question3_purpose==='Other'},
+ {k:'s1_question4_freq',n:4,t:'How often do you make this trip?',ty:'radio',o:["Daily", "2–3 times a week", "Weekly", "Monthly", "Rarely", "First time"],req:1},
+ {k:'s1_question5_pax',n:5,t:'How many people are travelling with you?',ty:'number'},
+ {k:'s1_question6_start',n:6,t:A=>M(A).screen?'At what time do you usually come here? (and by which mode)':'What time do you start this journey?',ty:'radio',o:['Before 6 am','6 am- 8 am','8 am- 10 am','10 am- 12 pm','12 pm- 4 pm','4 pm- 6 pm','6 pm- 8 pm','8 pm- 10 pm','After 10 pm'],req:1}]},
 {sec:'First and last mile: today',items:[
- {k:'s1_q7',n:7,t:A=>`From the origin to the ${M(A).stop} (first mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
- {k:'s1_q8',n:8,t:A=>`From the ${M(A).stop} to the destination (last mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
- {k:'s1_q9_fare',n:9,t:A=>M(A).fare+' (Rs)',ty:'number',req:1},
- {k:'s1_q10',n:10,t:A=>M(A).veh+': waiting time and time in the vehicle',ty:'pair'},
- {k:'s1_q11_why',n:11,t:'Why do you use this mode? (can choose up to 2)',ty:'check',max:2,o:["Faster", "Cheaper", "Reliable", "Comfortable", "Safe", "Only option", "Free", "Other"]},
- {k:'s1_q11_other',t:'Why do you use this mode: Other, specify',ty:'text',show:A=>(A.s1_q11_why||'').split('; ').includes('Other')},
- {k:'s1_q12_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
- {k:'s1_q13_river',n:13,t:A=>M(A).screen?'Did you cross the river to reach here?':'Did this trip cross the river?',ty:'radio',o:['Yes, by bridge','No']},
- {k:'s1_q13_via',t:'Which bridge?',ty:'text',show:A=>/^Yes/.test(A.s1_q13_river||'')},
- {k:'s1_q14_luggage',n:14,t:'Luggage or goods carried',ty:'radio',o:["None", "Small bag", "Heavy load / goods"]},
- {k:'s1_q15_problem',n:15,t:'Main problem on this trip',ty:'radio',o:A=>M(A).prob,req:1},
- {k:'s1_q15_other',t:'Other problem, specify',ty:'text',show:A=>A.s1_q15_problem==='Other'}]},
+ {k:'s1_question7',n:7,t:A=>`From the origin to the ${M(A).stop} (first mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
+ {k:'s1_question8',n:8,t:A=>`From the ${M(A).stop} to the destination (last mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
+ {k:'s1_question9_fare',n:9,t:A=>M(A).fare+' (Rs)',ty:'number',req:1},
+ {k:'s1_question10',n:10,t:A=>M(A).veh+': waiting time and time in the vehicle',ty:'pair'},
+ {k:'s1_question11_why',n:11,t:'Why do you use this mode? (can choose up to 2)',ty:'check',max:2,o:["Faster", "Cheaper", "Reliable", "Comfortable", "Safe", "Only option", "Free", "Other"]},
+ {k:'s1_question11_other',t:'Why do you use this mode: Other, specify',ty:'text',show:A=>(A.s1_question11_why||'').split('; ').includes('Other')},
+ {k:'s1_question12_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
+ {k:'s1_question13_river',n:13,t:A=>M(A).screen?'Did you cross the river to reach here?':'Did this trip cross the river?',ty:'radio',o:['Yes, by bridge','No']},
+ {k:'s1_question13_via',t:'Which bridge?',ty:'text',show:A=>/^Yes/.test(A.s1_question13_river||'')},
+ {k:'s1_question14_luggage',n:14,t:'Luggage or goods carried',ty:'radio',o:["None", "Small bag", "Heavy load / goods"]},
+ {k:'s1_question15_problem',n:15,t:'Main problem on this trip',ty:'radio',o:A=>M(A).prob,req:1},
+ {k:'s1_question15_other',t:'Other problem, specify',ty:'text',show:A=>A.s1_question15_problem==='Other'}]},
 {sec:'Ferry use in this city',items:[
- {k:'s1_q16_ferry_used',n:16,t:'Have you used a ferry or boat in this city?',ty:'radio',o:["Often", "Sometimes", "Never"]},
- {k:'s1_q17_why_not',n:17,t:'Why are you not using the ferry for this trip? (can choose multiple)',ty:'check',max:10,o:["Terminal / ghat too far", "Slow Service", "Not frequent / long waiting time", "Did not know", "Unsafe", "Timing does not suit", "Too Crowded", "Not clean", "Cannot climb", "Other"]},
- {k:'s1_q17_other',t:'Why not using the ferry: Other, specify',ty:'text',show:A=>(A.s1_q17_why_not||'').split('; ').includes('Other')}]},
+ {k:'s1_question16_ferry_used',n:16,t:'Have you used a ferry or boat in this city?',ty:'radio',o:["Often", "Sometimes", "Never"]},
+ {k:'s1_question17_why_not',n:17,t:'Why are you not using the ferry for this trip? (can choose multiple)',ty:'check',max:10,o:["Terminal / ghat too far", "Slow Service", "Not frequent / long waiting time", "Did not know", "Unsafe", "Timing does not suit", "Too Crowded", "Not clean", "Cannot climb", "Other"]},
+ {k:'s1_question17_other',t:'Why not using the ferry: Other, specify',ty:'text',show:A=>(A.s1_question17_why_not||'').split('; ').includes('Other')}]},
 {sec:'Ferry terminals (show and explain the pamphlet)',items:[
- {k:'s1_q18_term_o',n:18,t:'Nearest ferry terminal to origin',ty:'select',o:TERM,req:1},
- {k:'s1_q19_term_d',n:19,t:'Nearest ferry terminal to destination',ty:'select',o:TERM,req:1}]},
+ {k:'s1_question18_term_o',n:18,t:'Nearest ferry terminal to origin',ty:'select',o:TERM,req:1},
+ {k:'s1_question19_term_d',n:19,t:'Nearest ferry terminal to destination',ty:'select',o:TERM,req:1}]},
 {sec:'With the ferry',items:[
- {k:'s1_q20',n:20,t:'With the ferry: origin to the nearest terminal (respondent’s estimate)',ty:'flm'},
- {k:'s1_q21',n:21,t:'With the ferry: nearest terminal to the destination (respondent’s estimate)',ty:'flm'}]},
+ {k:'s1_question20',n:20,t:'With the ferry: origin to the nearest terminal (respondent’s estimate)',ty:'flm'},
+ {k:'s1_question21',n:21,t:'With the ferry: nearest terminal to the destination (respondent’s estimate)',ty:'flm'}]},
 {sec:'Section B: Willingness to shift',items:[
- {k:'s2_q22_willing',n:22,t:A=>`Are you willing to consider shifting if a ferry were available between ${A.s1_q18_term_o||'________'} and ${A.s1_q19_term_d||'________'}?`,ty:'radio',o:LIK3,req:1},
- {k:'s2_q22_why',t:'If No / Not sure/ Maybe: why?',ty:'radio',o:["Terminal / ghat too far", "Slow Service", "Not frequent / long waiting time", "Too Crowded", "Unsafe", "Timing does not suit", "Not clean", "Cannot climb", "Multiple interchanges", "Other"],show:A=>['No','Not sure/ Maybe'].includes(A.s2_q22_willing)},
- {k:'s2_q22_other',t:'If No / Probably not / Not sure: Other, specify',ty:'text',show:A=>A.s2_q22_why==='Other'}]},
+ {k:'s2_question22_willing',n:22,t:A=>`Are you willing to consider shifting if a ferry were available between ${A.s1_question18_term_o||'________'} and ${A.s1_question19_term_d||'________'}?`,ty:'radio',o:LIK3,req:1},
+ {k:'s2_question22_why',t:'If No / Not sure/ Maybe: why?',ty:'radio',o:["Terminal / ghat too far", "Slow Service", "Not frequent / long waiting time", "Too Crowded", "Unsafe", "Timing does not suit", "Not clean", "Cannot climb", "Multiple interchanges", "Other"],show:A=>['No','Not sure/ Maybe'].includes(A.s2_question22_willing)},
+ {k:'s2_question22_other',t:'If No / Probably not / Not sure: Other, specify',ty:'text',show:A=>A.s2_question22_why==='Other'}]},
 {sec:'Section C: What would make you shift?',items:[
- {k:'s2_q23_attract',n:23,t:'What would attract you to shift to the ferry? (choose 1 major factor)',ty:'radio',o:['Lower cost / fare','Reduction in total journey time','Less waiting time','More comfort, convenience and safety','Other','Nothing'],req:1},
- {k:'s2_q23_other',t:'Other, specify',ty:'text',show:A=>A.s2_q23_attract==='Other'},
- {k:'s2_q23_red',t:'By how much should the journey time reduce?',ty:'radio',o:['Up to 10 min','11–20 min','21–40 min','41–60 min','More than 60 min'],show:A=>A.s2_q23_attract==='Reduction in total journey time'},
- {k:'s2_q23_wait',t:'How much waiting time would be acceptable to you?',ty:'radio',o:['Up to 10 min','11–20 min','21–30 min','31–45 min','46–60 min','More than 60 min'],show:A=>A.s2_q23_attract==='Less waiting time'},
- {k:'s2_q23_fare',t:'How much fare are you willing to pay for the ferry?',ty:'radio',o:['Less than Rs 10','Rs 10','Rs 11–15','Rs 16–25','Rs 26–40','Rs 41–60','More than Rs 60'],show:A=>A.s2_q23_attract==='Lower cost / fare'},
- {k:'s2_q23_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:["AC", "Well-lit waiting lounges", "Toilets at terminals", "Online ticketing / travel card", "Smooth and stable ride", "Universal accessibility", "Designated ladies seating", "Onboard charging ports", "Onboard Wi-Fi", "Other"],show:A=>A.s2_q23_attract==='More comfort, convenience and safety'},
- {k:'s2_q23_fac_other',t:'Facilities: Other, specify',ty:'text',show:A=>A.s2_q23_attract==='More comfort, convenience and safety'&&(A.s2_q23_fac||'').split('; ').includes('Other')},
- {k:'sp_red',t:'SP cost game: reduced journey time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_q23_attract==='Reduction in total journey time'},
- {k:'sp_wait',t:'SP cost game: waiting time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired waiting time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_q23_attract==='Less waiting time'},
- {k:'sp_fare',t:'SP time game: fare (continue until the respondent says YES)',ty:'ladder',kind:'time',tail:'but you will get your desired fare, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_q23_attract==='Lower cost / fare'},
- {k:'sp_fac',t:'SP cost game: facilities (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired facilities. Will you shift to the ferry?',show:A=>A.s2_q23_attract==='More comfort, convenience and safety'},
- {k:'sp_oth',t:'SP cost game: other improvement (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired improvement (as specified in Q23), along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_q23_attract==='Other'}]},
+ {k:'s2_question23_attract',n:23,t:'What would attract you to shift to the ferry? (choose 1 major factor)',ty:'radio',o:['Lower cost / fare','Reduction in total journey time','Less waiting time','More comfort, convenience and safety','Other','Nothing'],req:1},
+ {k:'s2_question23_other',t:'Other, specify',ty:'text',show:A=>A.s2_question23_attract==='Other'},
+ {k:'s2_question23_red',t:'By how much should the journey time reduce?',ty:'radio',o:['Up to 10 min','11–20 min','21–40 min','41–60 min','More than 60 min'],show:A=>A.s2_question23_attract==='Reduction in total journey time'},
+ {k:'s2_question23_wait',t:'How much waiting time would be acceptable to you?',ty:'radio',o:['Up to 10 min','11–20 min','21–30 min','31–45 min','46–60 min','More than 60 min'],show:A=>A.s2_question23_attract==='Less waiting time'},
+ {k:'s2_question23_fare',t:'How much fare are you willing to pay for the ferry?',ty:'radio',o:['Less than Rs 10','Rs 10','Rs 11–15','Rs 16–25','Rs 26–40','Rs 41–60','More than Rs 60'],show:A=>A.s2_question23_attract==='Lower cost / fare'},
+ {k:'s2_question23_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:["AC", "Well-lit waiting lounges", "Toilets at terminals", "Online ticketing / travel card", "Smooth and stable ride", "Universal accessibility", "Designated ladies seating", "Onboard charging ports", "Onboard Wi-Fi", "Other"],show:A=>A.s2_question23_attract==='More comfort, convenience and safety'},
+ {k:'s2_question23_fac_other',t:'Facilities: Other, specify',ty:'text',show:A=>A.s2_question23_attract==='More comfort, convenience and safety'&&(A.s2_question23_fac||'').split('; ').includes('Other')},
+ {k:'sp_red',t:'SP cost game: reduced journey time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Reduction in total journey time'},
+ {k:'sp_wait',t:'SP cost game: waiting time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired waiting time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Less waiting time'},
+ {k:'sp_fare',t:'SP time game: fare (continue until the respondent says YES)',ty:'ladder',kind:'time',tail:'but you will get your desired fare, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Lower cost / fare'},
+ {k:'sp_fac',t:'SP cost game: facilities (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='More comfort, convenience and safety'},
+ {k:'sp_oth',t:'SP cost game: other improvement (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired improvement (as specified in Q23), along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Other'}]},
 {sec:'Ferry use',items:[
- {k:'s3_q24_comfort',n:24,t:'How comfortable are you travelling by boat?',ty:'radio',o:["Not at all", "A little", "Fairly", "Very"]},
- {k:'s3_q25_bike',n:25,t:"If there is no bike transport facility in the ferry, how likely are you to use it for this trip?",ty:'radio',o:LIK3},
- {k:'s3_q26_season',n:26,t:"Would you use the ferry in the monsoon months (June to September)?",ty:'radio',o:["Yes, the same", "Less often", "No"]}]},
+ {k:'s3_question24_comfort',n:24,t:'How comfortable are you travelling by boat?',ty:'radio',o:["Not at all", "A little", "Fairly", "Very"]},
+ {k:'s3_question25_bike',n:25,t:"If there is no bike transport facility in the ferry, how likely are you to use it for this trip?",ty:'radio',o:LIK3},
+ {k:'s3_question26_season',n:26,t:"Would you use the ferry in the monsoon months (June to September)?",ty:'radio',o:["Yes, the same", "Less often", "No"]}]},
 {sec:'About you',items:[
- {k:'ab_q1_gender',n:1,t:'Gender',ty:'radio',o:["Male", "Female", "Other"],req:1},
- {k:'ab_q2_age',n:2,t:'Age group',ty:'radio',o:["18–30", "31–45", "46–60", "Above 60"],req:1},
- {k:'ab_q3_occ',n:3,t:'Occupation',ty:'radio',o:["Service", "Business", "Student", "Homemaker", "Labour", "Retired", "Other"]},
- {k:'ab_q3_other',t:'Occupation: Other, specify',ty:'text',show:A=>A.ab_q3_occ==='Other'},
- {k:'ab_q4_income',n:4,t:'Monthly household income',ty:'radio',o:["Below Rs 10,000", "Rs 10,000–25,000", "Rs 25,001–50,000", "Rs 50,001–1,00,000", "Above Rs 1,00,000", "Prefer not to say"]},
- {k:'ab_q5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:["Yes", "No"]}]}
+ {k:'ab_question1_gender',n:1,t:'Gender',ty:'radio',o:["Male", "Female", "Other"],req:1},
+ {k:'ab_question2_age',n:2,t:'Age group',ty:'radio',o:["18–30", "31–45", "46–60", "Above 60"],req:1},
+ {k:'ab_question3_occ',n:3,t:'Occupation',ty:'radio',o:["Service", "Business", "Student", "Homemaker", "Labour", "Retired", "Other"]},
+ {k:'ab_question3_other',t:'Occupation: Other, specify',ty:'text',show:A=>A.ab_question3_occ==='Other'},
+ {k:'ab_question4_income',n:4,t:'Monthly household income',ty:'radio',o:["Below Rs 10,000", "Rs 10,000–25,000", "Rs 25,001–50,000", "Rs 50,001–1,00,000", "Above Rs 1,00,000", "Prefer not to say"]},
+ {k:'ab_question5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:["Yes", "No"]}]}
 ];}
 const val=(f,A)=>typeof f==='function'?f(A):f;
 
@@ -652,9 +652,9 @@ function render(){const S=spec(A);langBar();
 
 /* ---- ladders ---- */
 function ladderInfo(kind,A){
- if(kind==='cost')return{auto:M(A).ferry?num(A.fer_q7_cost)+num(A.fer_fare)+num(A.fer_q8_cost):autoCost(A),money:1,lab:'Right now, your daily cost of the trip (door-to-door) is (Rs)',ask:'If, with the ferry, the cost of the trip is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
- if(kind==='time')return{auto:num(M(A).ferry?A.fer_d2d:A.s1_q12_d2d),money:0,lab:'Right now, your daily travel time for the trip (door-to-door) is (min)',ask:'If, with the ferry, the time of the trip is',unit:'min',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
- return{auto:num(M(A).ferry?A.fer_fare:A.s1_q9_fare),money:1,lab:'Right now, your ferry fare is (Rs)',ask:'If the ferry fare is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?'}}
+ if(kind==='cost')return{auto:M(A).ferry?num(A.fer_question7_cost)+num(A.fer_fare)+num(A.fer_question8_cost):autoCost(A),money:1,lab:'Right now, your daily cost of the trip (door-to-door) is (Rs)',ask:'If, with the ferry, the cost of the trip is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ if(kind==='time')return{auto:num(M(A).ferry?A.fer_d2d:A.s1_question12_d2d),money:0,lab:'Right now, your daily travel time for the trip (door-to-door) is (min)',ask:'If, with the ferry, the time of the trip is',unit:'min',tail:'but you will get AC, good waiting facilities and assured seating. Will you shift to the ferry?'};
+ return{auto:num(M(A).ferry?A.fer_fare:A.s1_question9_fare),money:1,lab:'Right now, your ferry fare is (Rs)',ask:'If the ferry fare is',unit:'Rs',tail:'but you will get AC, good waiting facilities and assured seating. Will you keep using the ferry?'}}
 const fmtAmt=(v,L)=>L.money?`Rs ${v}`:`${v} ${L.unit}`;
 function drawLadder(it){const k=it.k,L=it.info?it.info(A):ladderInfo(it.kind,A),LV=it.levels;
  if(!A[k+'_base_edited']){A[k+'_base']=L.auto||'';const inp=F.elements[k+'_base'];if(inp&&document.activeElement!==inp)inp.value=A[k+'_base']}
@@ -734,7 +734,7 @@ const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWk
 urlI.value=ls.get('gwm_url',DEFAULT_URL);urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
 function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('stat').textContent=R.length+' saved';const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
- document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_q1_from)} → ${esc(r.rec.s1_q2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
+ document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_question1_from)} → ${esc(r.rec.s1_question2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
 async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.getElementById('sm'),au=authHere();
