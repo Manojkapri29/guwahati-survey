@@ -657,7 +657,7 @@ function planHTML(it,k){const n=it.persons?Math.max(1,personCount()):1;const L=[
    const chips=MODE_CODES.map(c=>{const nm=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(nm)}</span></label>`}).join('');
    return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('');
   return `${it.persons?`<h4 class="pt">Person ${pj}</h4>`:''}<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
- return `<div id="pl_${k}">${it.persons&&!personCount()?'<p class="muted">Group size (adults + children) bharein; table usi hisaab se banegi.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
+ return `<div id="pl_${k}"><p class="muted" style="font-size:13px;margin:4px 0 6px">Group: adults ${A.tr_question16_ad||0} + children ${A.tr_question16_ch||0} = ${personCount()} persons</p>${it.persons&&!personCount()?'<p class="muted">Group size (adults + children) bharein; table usi hisaab se banegi.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
 function render(){const S=spec(A);langBar();
  document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${tr(m.name)}</button>`).join('');
  F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${tr(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
@@ -724,6 +724,7 @@ function onInput(e){const el=e.target;
  el.closest('.q')?.classList.remove('bad');
  refresh(); if(e.type==='change')autoNext(el)}
 F.addEventListener('input',onInput);F.addEventListener('change',onInput);
+F.addEventListener('focusin',e=>{if(e.target.type==='number'&&e.target.select)e.target.select()}); // typing replaces an old value instead of appending to it
 document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===A.mode)return;
  A.mode=b.dataset.m;render();window.scrollTo({top:0})});
 
@@ -874,7 +875,9 @@ section.sec>h2{color:var(--acc);font-size:clamp(18px,3.6vw,22px);padding-bottom:
 @media(max-width:600px){
 .plan-wrap table.plan{min-width:0}
 .plan-wrap table.plan thead{display:none}
-.plan-wrap table.plan tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:#fff}
+.plan-wrap{border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff}
+.plan-wrap table.plan tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.plan-wrap table.plan tbody tr:last-child{border-bottom:0}
 .plan-wrap table.plan td{border:0;padding:0}
 .plan-wrap table.plan td:first-child{grid-column:1/-1;font-weight:700;color:var(--acc)}
 .plan-wrap table.plan td:nth-child(4),.plan-wrap table.plan td:nth-child(5){grid-column:1/-1}
