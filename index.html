@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Water Metro OD-SP Survey</title>
-<meta name="theme-color" content="#bfe3ee">
+<meta name="theme-color" content="#f3f8ff">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,7 +88,7 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 .grid5{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:6px}
 .grid5 span{font-size:12px;color:var(--mut)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.two label{font-size:13px;color:var(--mut)}
+.two label{font-size:13px;color:var(--mut)}.fl2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fl2 label{font-size:13px;color:var(--mut)}
 .bad{outline:3px solid var(--acc);outline-offset:-3px;border-radius:6px}
 .rate{width:100%;border-collapse:collapse;font-size:14px}
 .rate th,.rate td{padding:6px 4px;text-align:center;border-bottom:1px solid var(--line)}
@@ -341,7 +341,7 @@ function field(it){const k=it.k,v=A[k]??'';
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
  case 'check':return `<div class="hint">${TR('Choose up to')} ${it.max}</div>`+opts(it,k,'checkbox',it.o,v);
  case 'select':return opts(it,k,'radio',it.o,v);
- case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}`+[['dist','Distance (km)','km'],['time','Time (min)','min'],['wait','Wait (min)','wait min'],['cost','Cost (Rs)','Rs']].reduce((h,[s,l,p],j)=>h+(j%2===0?'<div class="two">':'')+`<div><label>${TR(l)}</label><input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${p}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}"></div>`+(j%2===1?'</div>':''),'');
+ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${opts(null,k+'_mode','radio',MODE_CODES,A[k+'_mode'])}`+[['dist','Distance (km)','km'],['time','Time (min)','min'],['wait','Wait (min)','wait min'],['cost','Cost (Rs)','Rs']].reduce((h,[s,l,p],j)=>h+(j%2===0?'<div class="fl2">':'')+`<div><label>${TR(l)}</label><input type="number" inputmode="decimal" min="0" name="${k}_${s}" placeholder="${p}" aria-label="${s}" value="${esc(A[k+'_'+s]??'')}"></div>`+(j%2===1?'</div>':''),'');
  case 'pair':return `<div class="two"><div><label>${TR('Wait (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_wait" value="${esc(A[k+'_wait']??'')}"></div><div><label>${TR('In the vehicle (min)')}</label><input type="number" inputmode="decimal" min="0" name="${k}_ivt" value="${esc(A[k+'_ivt']??'')}"></div></div>`;
  case 'rate':{const L=['Very bad','Bad','OK','Good','Very good'];return `<div style="overflow-x:auto"><table class="rate"><thead><tr><th>Item</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${it.rows.map((r,i)=>`<tr><td>${TR(r)}</td>${L.map(l=>`<td><input type="radio" name="${k}_${i+1}" value="${l}" aria-label="${esc(r)}: ${l}"${A[k+'_'+(i+1)]===l?' checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
  case 'ladder':return `<div class="two"><div><label id="lb_${k}"></label><input type="number" inputmode="decimal" min="0" name="${k}_base" value="${esc(A[k+'_base']??'')}"></div></div><div class="lad" id="lad_${k}"></div>`;
@@ -493,5 +493,50 @@ render();counts();showAuth();startGeo();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 }
 </script>
+<style id="futuristic-theme">
+/* FUTURISTIC THEME (CSS only). Default = WHITE with neon-teal accents; dark stays via data-theme=dark.
+   Only visuals change. Ids, names, keys and JS are untouched. Remove this block to revert. */
+:root,:root[data-theme=light]{color-scheme:light;--bg:#f3f8ff;--card:rgba(255,255,255,.88);--ink:#0b1630;--mut:#4a6080;--sea:#e2f1ff;--acc:#0a7fa8;--acc2:#6a4cf0;--line:rgba(10,127,168,.26);--ok:#00a05a;--nav:rgba(255,255,255,.92);--chip:rgba(10,127,168,.07);--glow:rgba(0,200,255,.28);--field:#ffffff;--onacc:#ffffff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#060a18;--card:rgba(14,22,46,.72);--ink:#e8f4ff;--mut:#93abcf;--sea:#0e1b3c;--acc:#00e5ff;--acc2:#7a5cff;--line:rgba(0,229,255,.22);--ok:#39ff88;--nav:rgba(6,10,24,.85);--chip:rgba(0,229,255,.06);--glow:rgba(0,229,255,.35);--field:rgba(6,12,30,.7);--onacc:#041018}
+body{min-height:100vh;background:radial-gradient(1100px 620px at 8% -12%,rgba(0,200,255,.14),transparent 62%),radial-gradient(900px 560px at 108% 8%,rgba(122,92,255,.12),transparent 60%),var(--bg);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(var(--chip) 1px,transparent 1px),linear-gradient(90deg,var(--chip) 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000,transparent 70%)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;box-shadow:0 0 0 6px var(--glow)}
+.top{background:linear-gradient(120deg,rgba(0,200,255,.14),rgba(122,92,255,.14));border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.top h1{background:linear-gradient(90deg,#0a7fa8,#6a4cf0);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.2px}
+.top p{color:var(--mut)}
+.modes{background:var(--nav);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);box-shadow:0 8px 24px rgba(10,30,70,.10)}
+.modes button{color:var(--ink);border:1px solid var(--line);background:var(--chip);transition:box-shadow .2s,transform .15s,background .2s}
+.modes button:hover{background:var(--glow);transform:translateY(-1px)}
+.modes button[aria-pressed=true]{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--onacc);border-color:transparent;box-shadow:0 0 16px var(--glow)}
+.bar{border-bottom:1px solid var(--line);background:var(--chip)}
+.pill{background:var(--chip);color:var(--acc);border:1px solid var(--line)}
+.pill.warn{background:linear-gradient(90deg,#ff3d9a,#ff7a45);color:#fff;border:0}
+.btn{border:1px solid var(--acc);color:var(--acc);background:var(--chip);border-radius:10px;transition:box-shadow .2s,transform .15s}
+.btn:hover{box-shadow:0 0 14px var(--glow);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent;color:var(--onacc);font-weight:700;box-shadow:0 0 16px var(--glow)}
+input,select,textarea{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow);outline:none}
+input[type=radio],input[type=checkbox]{min-height:auto;accent-color:var(--acc)}
+#gate .card,dialog{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px rgba(10,30,70,.14);backdrop-filter:blur(14px)}
+section.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:14px 0;box-shadow:0 10px 28px rgba(10,30,70,.07);backdrop-filter:blur(10px)}
+section.sec>h2{color:var(--acc);text-shadow:none;font-size:clamp(18px,3.6vw,22px);padding-bottom:6px;border-bottom:1px solid var(--line)}
+.q{border-top:1px dashed var(--line);padding-top:12px;margin-top:12px}
+.ql{color:var(--ink)}
+.ql b{color:var(--acc)}
+.hint{color:var(--mut)}
+.opts label{border:1px solid var(--line);border-radius:12px;background:var(--chip);min-height:44px;display:flex;align-items:center;gap:8px;padding:8px 10px;transition:background .15s,box-shadow .15s,border-color .15s}
+.opts label:hover{background:var(--glow);border-color:var(--acc)}
+.opts label:has(input:checked){background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 0 14px var(--glow);color:var(--onacc)}
+.rate th,.rate td{border-color:var(--line)}
+.lad .row{border-color:var(--line)}
+.lad .big,.res{color:var(--acc);font-weight:700}
+.res{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--chip)}
+.note{color:var(--mut)}
+.langbar button{border:1px solid var(--line);border-radius:999px;min-height:40px;background:var(--chip);color:var(--ink)}
+.langbar button[aria-pressed="true"]{background:linear-gradient(90deg,var(--acc),var(--acc2));color:var(--onacc);border-color:transparent}
+.grid4 input,.grid5 input,.rate input{text-align:center}
+::selection{background:var(--glow)}
+@media (prefers-reduced-motion:reduce){body::before{display:none}.btn,.modes button,.opts label{transition:none}}
+</style>
 </body>
 </html>
