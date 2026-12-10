@@ -402,6 +402,7 @@ function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_
   {k:'tr_question16_ch',t:'Group size: children',ty:'number'},
   {k:'tr_question17',n:6,t:'Any luggage or goods carried with you today?',ty:'radio',o:['None','Small bag / Bagpack','Heavy bag / trolley bag']},
   {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order) (choose from the places listed under CODES)',ty:'places',opts:PLACES_TOUR},
+  {k:'tr_legs',t:"How many legs in today's plan? (1–3)",ty:'radio',o:['1','2','3']},
   {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3,persons:true},
   {k:'tr_question23',n:9,t:'Mode to the next place (code)',ty:'text'},
   {k:'tr_question24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
@@ -640,11 +641,12 @@ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${op
 
 /* ---- Places (bubbles, tap order kept) and Today's plan tables per group member ---- */
 const PLACES_TOUR=["Nehru Park", "Zabarwan Park", "Tulip Garden", "Char Chinar", "Nishat Garden", "Mirza Bagh", "Shalimar Bagh", "Naseem Bagh", "Dargah Hazratbal Shrine", "Other"];
+function legCount(){const v=parseInt(A.tr_legs);return v>=1&&v<=3?v:1}
 function personCount(){return Math.min(10,Math.max(0,(parseInt(A.tr_question16_ad)||0)+(parseInt(A.tr_question16_ch)||0)))}
 function placesHTML(it,k){const v=A[k]??'';const sel=v?String(v).split('; '):[];return `<div class="pl-wrap"><div class="mchips places">${it.opts.map(o=>{const i=sel.indexOf(o);return `<label class="mchip${i>=0?' on':''}" data-name="${esc(o)}"><input type="checkbox" value="${esc(o)}"${i>=0?' checked':''}><span>${i>=0?(i+1)+'. ':''}${esc(o)}</span></label>`}).join('')}</div><input type="hidden" name="${k}" value="${esc(v)}"><input type="text" name="${k}_other" placeholder="Other: jagah ka naam" value="${esc(A[k+'_other']??'')}" style="margin-top:8px"></div>`}
 function planHTML(it,k){const n=it.persons?Math.max(1,personCount()):1;const L=['From','To','Modes used (tap codes)','Time (min)'];
  const tables=Array.from({length:n},(_,j)=>{const pj=it.persons?j+1:0;
-  const rows=Array.from({length:it.rows},(_,i)=>{const p=it.persons?`${k}_p${pj}_${i+1}_`:`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());
+  const rows=Array.from({length:it.persons?legCount():it.rows},(_,i)=>{const p=it.persons?`${k}_p${pj}_${i+1}_`:`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());
    const chips=MODE_CODES.map(c=>{const nm=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(nm)}</span></label>`}).join('');
    return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('');
   return `${it.persons?`<h4 class="pt">Person ${pj}</h4>`:''}<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
@@ -707,7 +709,8 @@ function onInput(e){const el=e.target;
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
  if(el.name==='scr_local'||el.name==='s1_question18_term_o'){render();return}
- if(/^tr_question16_(ad|ch)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // local/tourist answer and origin terminal change which questions and options show
+ if(el.name==='tr_legs'){for(const k of Object.keys(A)){const m=k.match(/^tr_question19_p\d+_(\d+)_/);if(m&&+m[1]>legCount())delete A[k]}}
+ if(/^(tr_question16_(ad|ch)|tr_legs)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // local/tourist answer and origin terminal change which questions and options show
  if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
  if(el.name==='interviewer')ls.set('gwm_int',el.value.trim()); // remembered until logout
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
