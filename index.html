@@ -23,6 +23,9 @@ h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.geo-banner{background:#fff4e5;border:2px solid #f59e0b;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.geo-banner[hidden]{display:none}
+.geo-banner button{background:#f59e0b;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -106,6 +109,7 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 @media(max-width:600px){.grid5{grid-template-columns:1fr 1fr}.grid5 .m{grid-column:1/-1}.grid5 span.h{display:none}.two{grid-template-columns:1fr}.rate{font-size:12px}}
 </style>
 <main>
+<div id="geoBanner" class="geo-banner" hidden><b>Location on karein</b> <span id="geoMsg"></span> <button type="button" id="geoBtn">Location allow karein</button></div>
   <form id="f" novalidate></form>
   <p id="msg" role="status" class="note" hidden></p>
   <button class="btn pri" id="bSave" form="f" type="submit" style="width:100%;margin-top:4px;min-height:52px">Save response</button>
@@ -323,13 +327,15 @@ const F=document.getElementById('f');
 let GEO={lat:'',lng:'',acc:'',t:'',status:'off'};
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
  g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (phone/browser mein location allow karein)':GEO.status==='unavailable'?'GPS signal nahi mila':'GPS off';
- g.classList.toggle('warn',GEO.status!=='ok')}
+ g.classList.toggle('warn',GEO.status!=='ok');geoBanner()}
+function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Phone/browser settings mein is site ki location allow karein, phir page reload karein.':GEO.status==='unavailable'?'GPS signal nahi mila. Khule mein jaayein aur GPS on rakhein.':'Phone ka GPS on karke Allow dabayein.'}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
  GEO.status='wait';geoPill();
  navigator.geolocation.watchPosition(
   p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},
   e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()},
-  {enableHighAccuracy:true,maximumAge:15000,timeout:20000})}
+  {enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+ document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();navigator.geolocation.getCurrentPosition(p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()},{enableHighAccuracy:true,timeout:20000})})}
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
