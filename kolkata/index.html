@@ -749,6 +749,7 @@ function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait',
  case 'plan':return (it.persons?Array.from({length:10},(_,j)=>j+1):[0]).flatMap(j=>Array.from({length:it.rows},(_,i)=>['from','to','modes','min'].map(s=>it.persons?`${it.k}_p${j}_${i+1}_${s}`:`${it.k}_${i+1}_${s}`))).flat();case 'places':return[it.k,it.k+'_other'];case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];[...MODES.map(m=>({mode:m.id})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
 F.addEventListener('submit',e=>{e.preventDefault();
+ if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
