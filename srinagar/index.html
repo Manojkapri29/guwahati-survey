@@ -476,6 +476,8 @@ function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_
   {k:'tr_ab_inc',n:4,t:'Monthly household income (show card)',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
   {k:'tr_ab_walk',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}
  ]}
+let hhN=0;
+function hhMembers(A){return Math.min(8,Math.max(1,parseInt(A.hh_people)||1))}
 function householdSpec(A){const S=[DETAILS_SEC,
  {sec:'Part 1: About the household',items:[
   {k:'hh_addr',n:1,t:'Address and nearest landmark',ty:'text'},
@@ -488,7 +490,7 @@ function householdSpec(A){const S=[DETAILS_SEC,
   {k:'hh_inc',n:5,t:'Monthly household income (show card A–F)',ty:'radio',o:['A Below Rs 10,000','B Rs 10,000–25,000','C Rs 25,001–50,000','D Rs 50,001–1,00,000','E Above Rs 1,00,000','F Prefer not to say']},
   {k:'hh_wauto',n:6,t:'Walking time to nearest Auto / Tavera stand (min)',ty:'number'},
   {k:'hh_wb',t:'Walking time to nearest bus stop (min)',ty:'number'}]}];
- for(let i=1;i<=8;i++){const p='hh_p'+i+'_';S.push({sec:'Part 2: Member '+i,items:[
+ for(let i=1;i<=hhMembers(A);i++){const p='hh_p'+i+'_';S.push({sec:'Part 2: Member '+i,items:[
   {k:p+'g',t:'Gender (M/F/O)',ty:'radio',o:['M','F','O']},
   {k:p+'rel',t:'Relation to head',ty:'text'},
   {k:p+'age',t:'Age',ty:'number'},
@@ -714,6 +716,7 @@ function onInput(e){const el=e.target;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
+ if(el.name==='hh_people'){const n=hhMembers(A);if(n!==hhN){hhN=n;render();return}}
  if(el.name==='scr_local'||el.name==='s1_question18_term_o'){render();return}
  if(el.name==='tr_legs'){for(const k of Object.keys(A)){const m=k.match(/^tr_question19_p\d+_(\d+)_/);if(m&&+m[1]>legCount())delete A[k]}}
  if(/^(tr_question16_(ad|ch)|tr_legs)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // local/tourist answer and origin terminal change which questions and options show
