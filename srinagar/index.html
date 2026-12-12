@@ -747,7 +747,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
- const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);
+ const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('sri_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
 document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('sri_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
@@ -808,6 +808,8 @@ function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_ti
 document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
 document.getElementById('bClose').addEventListener('click',()=>dlg.close());
 document.getElementById('bSync').addEventListener('click',sync);
+const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
+function autoBackup(){const b=new Blob(['\uFEFF'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
 document.getElementById('bCsv').addEventListener('click',()=>{const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
  const t=document.getElementById('csvbox');t.value=csv();t.hidden=false});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
