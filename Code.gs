@@ -143,6 +143,9 @@ function writeRecords(recs, surveyorId, target) {
   recs.forEach(r => {
     if (!r || !UID_RE.test(String(r._uid || ''))) return; // no valid id: not saved, not acknowledged
     r.surveyor_id = surveyorId;
+    // Readable India-time columns next to the UTC start_time/end_time the app sends.
+    if (r.start_time) r.start_ist = Utilities.formatDate(new Date(r.start_time), 'Asia/Kolkata', 'dd-MM-yyyy HH:mm');
+    if (r.end_time) r.end_ist = Utilities.formatDate(new Date(r.end_time), 'Asia/Kolkata', 'dd-MM-yyyy HH:mm');
     const name = String(r.sheet || 'Responses').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
     (groups[name] = groups[name] || []).push(r);
   });
