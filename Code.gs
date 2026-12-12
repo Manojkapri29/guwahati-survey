@@ -164,11 +164,16 @@ function writeRecords(recs, surveyorId, target) {
     list.forEach(r => {
       if (!seen.has(String(r._uid))) {
         seen.add(String(r._uid));
-        rows.push(headers.map(h => clean(r[h])));
+        // *_map fields hold a Google Maps URL: store as a clickable HYPERLINK (written with setFormulas below).
+        rows.push(headers.map(h => {
+          const v = r[h];
+          if (/_map$/.test(h) && /^https:\/\/www\.google\.com\/maps/.test(String(v))) return '=HYPERLINK("' + v + '","Open map")';
+          return clean(v);
+        }));
       }
       accepted.push(String(r._uid));
     });
-    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setFormulas(rows);
   });
   return accepted;
 }
