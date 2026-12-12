@@ -51,7 +51,7 @@ main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
 <div id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
   <div class="card">
     <h2 id="gTitle">Surveyor login</h2>
-    <p class="hint" style="margin:0">Surveyor ID aur PIN daalein. Login ke baad hi form khulega.</p>
+    <p class="hint" style="margin:0">Enter Surveyor ID and PIN. The form opens only after login.</p>
     <label for="gid">Surveyor ID</label>
     <input type="text" id="gid" autocomplete="username" autocapitalize="characters">
     <label for="gpin">PIN</label>
@@ -179,7 +179,7 @@ const authHere=()=>{const a=ls.get(AUTH_KEY,null);return a&&(!a.survey||a.survey
 const LG={
 ur:{
 "Survey details":"سروے کی تفصیلات","Respondent ID (auto)":"جواب دہندہ کی شناخت (خودکار)","Date (auto)":"تاریخ (خودکار)","Day":"دن","Weekday":"ہفتے کا دن","Weekend":"ہفتے کا آخری دن",
-"Interviewer (naam likhein, logout tak yaad rahega)":"انٹرویو کرنے والا (نام لکھیں، لاگ آؤٹ تک یاد رہے گا)","Supervisor (ek baar bharein, yaad rahega)":"سپروائزر (ایک بار لکھیں، یاد رہے گا)",
+"Interviewer (write name; remembered until logout)":"انٹرویو کرنے والا (نام لکھیں، لاگ آؤٹ تک یاد رہے گا)","Supervisor (fill once; remembered)":"سپروائزر (ایک بار لکھیں، یاد رہے گا)",
 "Screening":"اسکریننگ","Screening (stop if any answer is No)":"اسکریننگ (کسی جواب میں نہیں ہو تو رکیں)",
 "Are you a local resident? (Continue only if Yes. If No, stop this interview.)":"کیا آپ مقامی رہائشی ہیں؟ (ہاں ہو تو جاری رکھیں۔ نہیں ہو تو انٹرویو بند کریں۔)",
 "Are you a local resident? (Yes = local form, No = this tourist form)":"کیا آپ مقامی رہائشی ہیں؟ (ہاں = مقامی فارم، نہیں = یہ سیاح فارم)",
@@ -258,7 +258,7 @@ ur:{
 },
 ks:{
 "Survey details":"سروے تفصیل","Respondent ID (auto)":"جواب دیہندٕ شناخت (آٹو)","Date (auto)":"تاریخ (آٹو)","Day":"دۄہ","Weekday":"ہفتہٕ کۄن دۄہ","Weekend":"ہفتہٕ اخیرٕ دۄہ",
-"Interviewer (naam likhein, logout tak yaad rahega)":"انٹرویو کرنہٕ آلہٕ (ناو لیکھِو، لاگ آؤٹ تایِ یاد رہٕو)","Supervisor (ek baar bharein, yaad rahega)":"سپروائزر (اکہٕ وار لیکھِو، یاد رہٕو)",
+"Interviewer (write name; remembered until logout)":"انٹرویو کرنہٕ آلہٕ (ناو لیکھِو، لاگ آؤٹ تایِ یاد رہٕو)","Supervisor (fill once; remembered)":"سپروائزر (اکہٕ وار لیکھِو، یاد رہٕو)",
 "Screening":"سکریننگ","Screening (stop if any answer is No)":"سکریننگ (کنہِ جوابس میہِ نٕہ ہِو تۄ روکِو)",
 "Are you a local resident? (Continue only if Yes. If No, stop this interview.)":"کیا آپ مقامی باشندٕ چھِو؟ (ہا ہِو تۄ جاری رکھِو۔ نٕہ ہِو تۄ انٹرویو بند کرِو۔)",
 "Are you a local resident? (Yes = local form, No = this tourist form)":"کیا آپ مقامی باشندٕ چھِو؟ (ہا = مقامی فارم، نٕہ = یۄ سیاح فارم)",
@@ -386,8 +386,8 @@ const DETAILS_SEC={sec:'Survey details',items:[
  {k:'resp_id',t:'Respondent ID (auto)',ty:'text',req:1,ro:1},
  {k:'date',t:'Date (auto)',ty:'date',req:1,ro:1},
  {k:'day_type',t:'Day',ty:'radio',o:['Weekday','Weekend'],req:1},
- {k:'interviewer',t:'Interviewer (naam likhein, logout tak yaad rahega)',ty:'text',req:1},
- {k:'supervisor',t:'Supervisor (ek baar bharein, yaad rahega)',ty:'text'}]};
+ {k:'interviewer',t:'Interviewer (write name; remembered until logout)',ty:'text',req:1},
+ {k:'supervisor',t:'Supervisor (fill once; remembered)',ty:'text'}]};
 function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_question19b_leg);const BA=['Avoid traffic jams','Avoid parking hassle / cost','Faster for this leg'],BB=['Scenic river experience','More comfort, convenience and safety','Other'];
  return [
  {sec:'Screening (stop if any answer is No)',items:[
@@ -528,8 +528,8 @@ function localSpec(A){const m=M(A);return [
  {k:'resp_id',t:'Respondent ID (auto)',ty:'text',req:1,ro:1},
  {k:'date',t:'Date (auto)',ty:'date',req:1,ro:1},
  {k:'day_type',t:'Day',ty:'radio',o:['Weekday','Weekend'],req:1},
- {k:'interviewer',t:'Interviewer (naam likhein, logout tak yaad rahega)',ty:'text',req:1},
- {k:'supervisor',t:'Supervisor (ek baar bharein, yaad rahega)',ty:'text'}]},
+ {k:'interviewer',t:'Interviewer (write name; remembered until logout)',ty:'text',req:1},
+ {k:'supervisor',t:'Supervisor (fill once; remembered)',ty:'text'}]},
 {sec:'Section A: Trip details',items:[
  {k:'s1_question1_from',n:1,t:'Coming From (place + landmark)',ty:'text',req:1},
  {k:'s1_question2_to',n:2,t:'Going To (place + landmark)',ty:'text',req:1},
@@ -615,7 +615,7 @@ const F=document.getElementById('f');
 /* ---- location (GPS) ---- */
 let GEO={lat:'',lng:'',acc:'',t:'',status:'off'};
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
- g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (phone/browser mein location allow karein)':GEO.status==='unavailable'?'GPS signal nahi mila':'GPS off';
+ g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (allow location in phone/browser)':GEO.status==='unavailable'?'GPS signal not found':'GPS off';
  g.classList.toggle('warn',GEO.status!=='ok');geoBanner()}
 function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Allow location for this site in your phone or browser settings, then reload the page.':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
@@ -649,14 +649,14 @@ case 'flm':return `<div class="h" style="margin-top:6px">${TR('Mode')}</div>${op
 const PLACES_TOUR=["Nehru Park", "Zabarwan Park", "Tulip Garden", "Char Chinar", "Nishat Garden", "Mirza Bagh", "Shalimar Bagh", "Naseem Bagh", "Dargah Hazratbal Shrine", "Other"];
 function legCount(){const v=parseInt(A.tr_legs);return v>=1&&v<=6?v:1}
 function personCount(){return Math.min(10,Math.max(0,(parseInt(A.tr_question16_ad)||0)+(parseInt(A.tr_question16_ch)||0)))}
-function placesHTML(it,k){const v=A[k]??'';const sel=v?String(v).split('; '):[];return `<div class="pl-wrap"><div class="mchips places">${it.opts.map(o=>{const i=sel.indexOf(o);return `<label class="mchip${i>=0?' on':''}" data-name="${esc(o)}"><input type="checkbox" value="${esc(o)}"${i>=0?' checked':''}><span>${i>=0?(i+1)+'. ':''}${esc(o)}</span></label>`}).join('')}</div><input type="hidden" name="${k}" value="${esc(v)}"><input type="text" name="${k}_other" placeholder="Other: jagah ka naam" value="${esc(A[k+'_other']??'')}" style="margin-top:8px"></div>`}
+function placesHTML(it,k){const v=A[k]??'';const sel=v?String(v).split('; '):[];return `<div class="pl-wrap"><div class="mchips places">${it.opts.map(o=>{const i=sel.indexOf(o);return `<label class="mchip${i>=0?' on':''}" data-name="${esc(o)}"><input type="checkbox" value="${esc(o)}"${i>=0?' checked':''}><span>${i>=0?(i+1)+'. ':''}${esc(o)}</span></label>`}).join('')}</div><input type="hidden" name="${k}" value="${esc(v)}"><input type="text" name="${k}_other" placeholder="Other: place name" value="${esc(A[k+'_other']??'')}" style="margin-top:8px"></div>`}
 function planHTML(it,k){const n=it.persons?Math.max(1,personCount()):1;const L=['From','To','Modes used (tap codes)','Time (min)'];
  const tables=Array.from({length:n},(_,j)=>{const pj=it.persons?j+1:0;
   const rows=Array.from({length:it.persons?legCount():it.rows},(_,i)=>{const p=it.persons?`${k}_p${pj}_${i+1}_`:`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());
    const chips=MODE_CODES.map(c=>{const nm=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(nm)}</span></label>`}).join('');
    return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('');
   return `${it.persons?`<h4 class="pt">Person ${pj}</h4>`:''}<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${TR(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
- return `<div id="pl_${k}"><p class="muted" style="font-size:13px;margin:4px 0 6px">Group: adults ${A.tr_question16_ad||0} + children ${A.tr_question16_ch||0} = ${personCount()} persons</p>${it.persons&&!personCount()?'<p class="muted">Group size (adults + children) bharein; table usi hisaab se banegi.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
+ return `<div id="pl_${k}"><p class="muted" style="font-size:13px;margin:4px 0 6px">Group: adults ${A.tr_question16_ad||0} + children ${A.tr_question16_ch||0} = ${personCount()} persons</p>${it.persons&&!personCount()?'<p class="muted">Enter group size (adults + children); the table will follow it.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
 function render(){langBar();const S=spec(A);
  document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${TR(m.name)}</button>`).join('');
  F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${TR(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
@@ -734,7 +734,7 @@ function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait',
  case 'plan':return (it.persons?Array.from({length:10},(_,j)=>j+1):[0]).flatMap(j=>Array.from({length:it.rows},(_,i)=>['from','to','modes','min'].map(s=>it.persons?`${it.k}_p${j}_${i+1}_${s}`:`${it.k}_${i+1}_${s}`))).flat();case 'places':return[it.k,it.k+'_other'];case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];[...MODES.map(m=>({mode:m.id})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
 F.addEventListener('submit',e=>{e.preventDefault();
- if(!ls.get(AUTH_KEY,null)){say('Pehle login karein: Records (📋) mein Surveyor ID aur PIN daalein.');return}
+ if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
@@ -761,7 +761,7 @@ let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
 async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.getElementById('sm'),au=authHere();
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
- if(!au){sm.hidden=false;sm.textContent='Pehle login karein (Records mein ID aur PIN).';return}
+ if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy){again=true;return}busy=true;clearTimeout(retryT);
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
@@ -772,7 +772,7 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
   }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
  ls.set(RK,R);busy=false;counts();
- if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync ruka: ${authErr}. Supervisor se baat karein.`;return}
+ if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
  if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
  sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
@@ -787,14 +787,14 @@ async function login(){clearTimeout(loginT);const onGate=!document.getElementByI
  const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
  const id=(onGate?document.getElementById('gid'):document.getElementById('sid')).value.trim();
  const pinEl=onGate?document.getElementById('gpin'):document.getElementById('spin');const pin=pinEl.value.trim();
- if(!url){sm.hidden=false;sm.textContent='Pehle Apps Script URL paste karein.';return}
- if(!id||!pin){sm.hidden=false;sm.textContent='ID aur PIN dono daalein.';return}
+ if(!url){sm.hidden=false;sm.textContent='Paste the Apps Script URL first.';return}
+ if(!id||!pin){sm.hidden=false;sm.textContent='Enter both ID and PIN.';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=JSON.parse(txt);if(!j.ok)throw new Error(j.error||'login failed');
   if(j.survey&&j.survey!==CITY){ls.set('gwm_auth_'+j.survey,{id,pin,name:j.name,survey:j.survey});location.href={guwahati:'../',kolkata:'../kolkata/',srinagar:'../srinagar/'}[j.survey]||'../';return}
   ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   loginWait=0;pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
- }catch(e){if(e.busy&&loginWait<4){loginWait++;sm.hidden=false;sm.textContent=`Server busy, auto retry ${loginWait}/4...`;loginT=setTimeout(login,4000*loginWait);return}loginWait=0;sm.hidden=false;sm.textContent='Login nahi hua: '+e.message}}
+ }catch(e){if(e.busy&&loginWait<4){loginWait++;sm.hidden=false;sm.textContent=`Server busy, auto retry ${loginWait}/4...`;loginT=setTimeout(login,4000*loginWait);return}loginWait=0;sm.hidden=false;sm.textContent='Login failed: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
