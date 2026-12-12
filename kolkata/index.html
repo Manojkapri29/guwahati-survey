@@ -450,7 +450,7 @@ function householdSpec(A){const S=[DETAILS_SEC,
   {k:p+'ar',t:'Travelling along the river? (Y/N)',ty:'radio',o:['Y','N']},
   {k:p+'cost',t:'Cost: fare / fuel + parking (Rs/day)',ty:'number'},
   {k:p+'time',t:'Time taken from home to destination (min)',ty:'number'}]})}
- for(let i=1;i<=7;i++){const p='hh_s'+i+'_',c='hh_p'+i+'_';S.push({sec:'Part 3: Willingness to shift, member '+i,items:[
+ for(let i=1;i<=hhMembers(A);i++){const p='hh_s'+i+'_',c='hh_p'+i+'_';S.push({sec:'Part 3: Willingness to shift, member '+i,items:[
   {k:p+'th',t:'Nearest ferry terminal to home',ty:'select',o:TERM},
   {k:p+'td',t:'Nearest ferry terminal to destination (office / school etc.)',ty:'select',o:TERM},
   {k:p+'lk',t:'Would they be willing to consider shifting if an AC ferry were available between these points?',ty:'radio',o:LIK},
