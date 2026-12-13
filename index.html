@@ -147,7 +147,7 @@ dialog::backdrop{background:#0008}
 const AUTH_KEY='gwm_auth_guwahati'; // login is stored per city, so one city's login never changes another city's sync
 {
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
-const CONFIG={BATCH:20};
+const CONFIG={BATCH:5};
 const RK='gwm2_records'; // new key: old records are migrated as unsynced (server skips duplicates by _uid)
 const MODES=[
  {id:'bus',name:'Bus',sheet:'OD SP Bus Commuter',stop:'bus stand',veh:'Bus',fare:'Bus fare',prob:['Traffic jam','Parking','Crowded buses','Long wait','Cost','Safety','Other']},
