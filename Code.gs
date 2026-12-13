@@ -111,12 +111,8 @@ function checkLogin(id, pin) {
   // Old rows have no survey value: they belong to Guwahati.
   const survey = String(rows[idx][5] || 'guwahati').trim().toLowerCase();
   if (!TARGET_SHEETS[survey]) return { ok: false, error: 'unknown survey for this ID, ask supervisor' };
-  if (Number(rows[idx][4]) >= MAX_FAILS) return { ok: false, error: 'ID locked after wrong PINs, ask supervisor' };
-  if (String(rows[idx][1]).trim() !== String(pin || '').trim()) {
-    sh.getRange(row, 5).setValue(Number(rows[idx][4] || 0) + 1);
-    return { ok: false, error: 'wrong PIN' };
-  }
-  if (Number(rows[idx][4])) sh.getRange(row, 5).setValue(0);
+  // No lock and no wrong-PIN counter: one ID is shared by a whole team, so one mistyped PIN must never block everyone.
+  if (String(rows[idx][1]).trim() !== String(pin || '').trim()) return { ok: false, error: 'wrong PIN' };
   return { ok: true, id: String(rows[idx][0]).trim(), name: name, survey: survey };
 }
 
