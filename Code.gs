@@ -88,7 +88,8 @@ function doPost(e) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(90000)) return json({ ok: false, error: 'busy, retry' });
     try {
-      return json({ ok: true, accepted: writeRecords(recs, who.id, who.survey) });
+      const out = writeRecords(recs, who.id, who.survey, body.labels || {});
+      return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
     } finally {
       lock.releaseLock();
     }
@@ -132,12 +133,15 @@ function surveyorsSheet() {
 
 // Writes each record to the sheet named by rec.sheet (e.g. "OD SP Bus Commuter").
 // surveyorId comes from the verified login, never from the phone's record.
-// Skips a record already in the sheet (same _uid in column A) but still acknowledges it.
-function writeRecords(recs, surveyorId, target) {
+// labels: { column_key: "question text" } sent by the app. Row 1 shows the question for every column.
+// Returns { accepted: [_uid...], rejected: [{_uid, reason}] }. A rejected record is not saved and the app keeps it to retry.
+// Skips a record already in the sheet (same _uid in column A) and still acknowledges it.
+function writeRecords(recs, surveyorId, target, labels) {
   const ss = targetSS(target);
+  const rejected = [];
   const groups = {};
   recs.forEach(r => {
-    if (!r || !UID_RE.test(String(r._uid || ''))) return; // no valid id: not saved, not acknowledged
+    if (!r || !UID_RE.test(String(r._uid || ''))) { if (r && r._uid) rejected.push({ _uid: String(r._uid), reason: 'invalid id' }); return; }
     r.surveyor_id = surveyorId;
     // Readable India-time columns next to the UTC start_time/end_time the app sends.
     if (r.start_time) r.start_ist = Utilities.formatDate(new Date(r.start_time), 'Asia/Kolkata', 'dd-MM-yyyy HH:mm');
@@ -146,18 +150,21 @@ function writeRecords(recs, surveyorId, target) {
     (groups[name] = groups[name] || []).push(r);
   });
   const accepted = [];
+  const lbl = labels || {};
   Object.keys(groups).forEach(name => {
     const list = groups[name];
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
-    // Header row: column A is always _uid. New form questions are added as new columns.
-    // Layout: row 1 = question text (formulas from the Legend tab), row 2 = column codes, row 3 onward = responses.
+    // Layout: row 1 = question text for every column, row 2 = column codes (keys), row 3 onward = responses.
+    // Column A is always _uid. A key the sheet does not have yet is added as a new column at the end.
     const headers = sh.getLastRow() >= 2 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
     if (!headers.length) headers.push('_uid');
     list.forEach(r => Object.keys(r).forEach(k => { if (headers.indexOf(k) < 0) headers.push(k) }));
+    // Sheet grid must have room for every column and row, or the write fails. Grow it first.
+    if (sh.getMaxColumns() < headers.length) sh.insertColumnsAfter(sh.getMaxColumns(), headers.length - sh.getMaxColumns());
     sh.getRange(2, 1, 1, headers.length).setValues([headers]);
-    // Row 1 must show a label for every column: a new key uses its own name until a question text is set.
+    // Row 1: keep an existing question text; otherwise use the app's question text; last resort the key name.
     const labels1 = sh.getRange(1, 1, 1, headers.length).getValues()[0];
-    sh.getRange(1, 1, 1, headers.length).setValues([headers.map((h, i) => labels1[i] || h)]); // row 1 is one ARRAYFORMULA that already covers new columns
+    sh.getRange(1, 1, 1, headers.length).setValues([headers.map((h, i) => labels1[i] || lbl[h] || h)]);
     // Existing ids in column A, for de-duplication.
     const seen = new Set();
     if (sh.getLastRow() > 2) {
@@ -167,9 +174,10 @@ function writeRecords(recs, surveyorId, target) {
     const links = []; // HYPERLINK cells, set as formulas after the values are written
     list.forEach(r => {
       if (!seen.has(String(r._uid))) {
-        // Household photo: save it to Drive and keep only the link. On failure the row is not accepted, so the app retries.
+        // Household photo: save it to Drive and keep only the link. On failure the record is rejected with a reason, so the app retries.
         if (/^data:image/.test(String(r.hh_photo || ''))) {
-          try { r.hh_photo = photoUrl_(r.hh_photo, r._uid); } catch (err) { return; }
+          try { r.hh_photo = photoUrl_(r.hh_photo, r._uid); }
+          catch (err) { rejected.push({ _uid: String(r._uid), reason: 'photo upload failed: ' + String(err).slice(0, 120) }); return; }
         }
         seen.add(String(r._uid));
         // *_map / *_photo fields hold a Google Maps or Drive URL: stored as a clickable HYPERLINK.
@@ -187,11 +195,12 @@ function writeRecords(recs, surveyorId, target) {
     if (rows.length) {
       // setValues stores every answer as literal text, so no answer can turn into a formula and show #ERROR!
       const first = sh.getLastRow() + 1;
+      if (sh.getMaxRows() < first + rows.length - 1) sh.insertRowsAfter(sh.getMaxRows(), first + rows.length - 1 - sh.getMaxRows());
       sh.getRange(first, 1, rows.length, headers.length).setValues(rows);
       links.forEach(l => sh.getRange(first + l.row, l.col).setFormula('=HYPERLINK("' + l.url + '","Open")'));
     }
   });
-  return accepted;
+  return { accepted: accepted, rejected: rejected };
 }
 
 // Empty values become blank cells. Values are written with setValues, so text is never read as a formula.

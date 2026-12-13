@@ -419,6 +419,15 @@ function visibleItems(){const S=spec(A),out=[];S.forEach(s=>{if(s.show&&!s.show(
 function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait','cost'].map(s=>it.k+'_'+s);case 'pair':return[it.k+'_wait',it.k+'_ivt'];
  case 'rate':return it.rows.map((r,i)=>it.k+'_'+(i+1));case 'ladder':return[it.k+'_base',...MULT.map((m,i)=>`${it.k}_${i+1}`),it.k+'_accept_mult',it.k+'_accept_value'];default:return[it.k]}}
 const ALLKEYS=(()=>{const seen=new Set(),o=[];MODES.forEach(m=>spec({mode:m.id}).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
+/* Question text for every column key (sent to the sheet so row 1 shows the question above each answer). */
+const LABELS=(()=>{const L={},tx=(it,a)=>{try{return typeof it.t==='function'?it.t(a):it.t}catch(e){return it.k}};
+ MODES.forEach(m=>{const a={mode:m.id};spec(a).forEach(s=>s.items.forEach(it=>{
+  const base=(it.n?`Q${it.n} | `:'')+tx(it,a);
+  if(it.ty==='flm')[['mode','Mode'],['dist','Distance (km)'],['time','Time (min)'],['wait','Wait (min)'],['cost','Cost (Rs)']].forEach(([x,y])=>{L[it.k+'_'+x]=base+' - '+y});
+  else if(it.ty==='pair'||it.ty==='pairc'){L[it.k+'_wait']=base+' - Wait (min)';L[it.k+'_ivt']=base+' - Time in vehicle (min)'}
+  else if(it.ty==='ladder'){L[it.k+'_base']=base+' - starting value (base)';MULT.forEach((_,i)=>{L[it.k+'_'+(i+1)]=base+' - step '+(i+1)+' answer'});L[it.k+'_accept_mult']=base+' - accepted multiplier';L[it.k+'_accept_value']=base+' - accepted value'}
+  keysOf(it).forEach(k=>{if(!(k in L))L[k]=base});
+ }))});Object.keys(L).forEach(k=>{let m=k.match(/^hh_p(\d)_/),t=k.match(/^tr_question19_p(\d+)_(\d+)_/);if(m)L[k]="Member "+m[1]+" - "+L[k];else if(t)L[k]="Person "+t[1]+", leg "+t[2]+" - "+L[k]}); return L})();
 F.addEventListener('submit',e=>{e.preventDefault();
  if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
@@ -429,7 +438,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
  if(first){first.scrollIntoView({behavior:'smooth',block:'center'});say('Please answer the highlighted questions.');return}
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
- const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
+ const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{if(keep.has(k))rec[k]=A[k]??''});
  rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
@@ -448,23 +457,25 @@ function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_q1_from)} → ${esc(r.rec.s1_q2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
-async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.getElementById('sm'),au=ls.get(AUTH_KEY,null);
+async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm'),au=ls.get(AUTH_KEY,null);
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy){again=true;return}busy=true;clearTimeout(retryT);
- const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='';
+ const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
-  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,records:part.map(r=>r.rec)})});
+  const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,labels:lb,records:part.map(r=>r.rec)})});
    const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=JSON.parse(txt); // Google's per-account limit page is retried like "busy"
    if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
    const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
+   (j.rejected||[]).forEach(x=>{why=why||x.reason}); // server says why a record was not saved; it stays queued and retries
   }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
  ls.set(RK,R);busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
  if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
- sm.hidden=false;sm.textContent=fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`}
+ sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
 function showAuth(){const a=ls.get(AUTH_KEY,null);document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in';
@@ -473,7 +484,7 @@ function showAuth(){const a=ls.get(AUTH_KEY,null);document.getElementById('who')
 let loginT=0,loginWait=0;
 async function login(){clearTimeout(loginT);const onGate=!document.getElementById('gate').hidden;
  const sm=onGate?document.getElementById('gm'):document.getElementById('sm');
- const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
+ const url=DEFAULT_URL; // always the live Apps Script URL; a saved old URL on the phone caused "Failed to fetch"
  const id=(onGate?document.getElementById('gid'):document.getElementById('sid')).value.trim();
  const pinEl=onGate?document.getElementById('gpin'):document.getElementById('spin');const pin=pinEl.value.trim();
  if(!url){sm.hidden=false;sm.textContent='Paste the Apps Script URL first.';return}
