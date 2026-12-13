@@ -166,11 +166,15 @@ function writeRecords(recs, surveyorId, target) {
     const rows = [];
     list.forEach(r => {
       if (!seen.has(String(r._uid))) {
+        // Household photo: save it to Drive and keep only the link. On failure the row is not accepted, so the app retries.
+        if (/^data:image/.test(String(r.hh_photo || ''))) {
+          try { r.hh_photo = photoUrl_(r.hh_photo, r._uid); } catch (err) { return; }
+        }
         seen.add(String(r._uid));
         // *_map fields hold a Google Maps URL: store as a clickable HYPERLINK (written with setFormulas below).
         rows.push(headers.map(h => {
           const v = r[h];
-          if (/_map$/.test(h) && /^https:\/\/www\.google\.com\/maps/.test(String(v))) return '=HYPERLINK("' + v + '","Open map")';
+          if (/_map$|_photo$/.test(h) && /^https:\/\/(www\.google\.com\/maps|drive\.google\.com)/.test(String(v))) return '=HYPERLINK("' + v + '","Open")';
           return clean(v);
         }));
       }
@@ -186,6 +190,16 @@ function clean(v) {
   if (v === null || v === undefined) return '';
   if (typeof v === 'string' && /^[=+\-@]/.test(v)) return "'" + v;
   return v;
+}
+
+// Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
+const PHOTO_FOLDER = 'Household photos (OD-SP)';
+function photoUrl_(dataUrl, name) {
+  const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(String(dataUrl));
+  if (!m) throw new Error('bad image');
+  const it = DriveApp.getFoldersByName(PHOTO_FOLDER);
+  const folder = it.hasNext() ? it.next() : DriveApp.createFolder(PHOTO_FOLDER); // created private to the script owner
+  return folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name + '.jpg')).getUrl();
 }
 
 function json(o) {

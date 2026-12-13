@@ -480,6 +480,7 @@ function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_
 let hhN=0;
 function hhMembers(A){return Math.min(8,Math.max(1,parseInt(A.hh_people)||1))}
 function householdSpec(A){const S=[DETAILS_SEC,
+ {sec:'Household photo',items:[{k:'hh_photo',t:'Photo of the household (required)',ty:'photo',req:1}]},
  {sec:'Part 1: About the household',items:[
   {k:'hh_addr',n:1,t:'Address and nearest landmark',ty:'text'},
   {k:'hh_dwell',n:2,t:'Dwelling type',ty:'radio',o:['1 Own house','2 Rented','3 Govt / company quarters','4 Other']},
@@ -639,6 +640,7 @@ function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'')
  return `<div class="opts">${list.map(o=>`<label><input type="${type}" name="${name}" value="${esc(o)}"${sel.includes(o)?' checked':''}>${TR(o)}</label>`).join('')}</div>`}
 function field(it){const k=it.k,v=A[k]??'';
  switch(it.ty){
+ case 'photo':return `<input type="file" accept="image/*" capture="environment" name="${k}" id="i_${k}">${v?`<img src="${v}" alt="Household photo" style="max-width:100%;border-radius:8px;margin-top:8px">`:''}`;
  case 'text':case 'date':case 'time':return `<input type="${it.ty}" name="${k}" id="i_${k}" value="${esc(v)}"${it.ro?' readonly tabindex="-1" style="background:var(--sea)"':''}>`;
  case 'number':return `<input type="number" inputmode="decimal" min="0" name="${k}" id="i_${k}" value="${esc(v)}">`;
  case 'radio':return opts(it,k,'radio',val(it.o,A),v);
@@ -719,6 +721,7 @@ function onInput(e){const el=e.target;
  if(el.type==='checkbox'&&el.closest&&el.closest('.mchips')){const w=el.closest('.mchips');const h=w.parentElement.querySelector('input[type=hidden]');
   h.value=[...w.querySelectorAll('input:checked')].map(x=>x.value).join(', ');el.parentElement.classList.toggle('on',el.checked);A[h.name]=h.value;refresh();return}
  if(!el.name)return;
+ if(el.type==='file'){if(el.files[0])shrinkPhoto(el.files[0],el.name);return}
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
@@ -732,6 +735,10 @@ function onInput(e){const el=e.target;
  const lk=el.name.match(/^(sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
  el.closest('.q')?.classList.remove('bad');
  refresh(); if(e.type==='change')autoNext(el)}
+/* Shrinks a household photo to about 1000 px JPEG so the record stays small; the result is kept in the form and sent with the record. */
+function shrinkPhoto(file,k){const img=new Image(),url=URL.createObjectURL(file);
+ img.onload=()=>{const s=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);A[k]=c.toDataURL('image/jpeg',0.7);URL.revokeObjectURL(url);render();say('Photo saved.')};
+ img.onerror=()=>{URL.revokeObjectURL(url);say('Photo could not be read. Please take it again.')};img.src=url}
 F.addEventListener('input',onInput);F.addEventListener('change',onInput);
 F.addEventListener('focusin',e=>{if(e.target.type==='number'&&e.target.select)e.target.select()}); // typing replaces an old value instead of appending to it
 document.getElementById('modes').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(!b||b.dataset.m===A.mode)return;
@@ -779,7 +786,7 @@ async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,records:part.map(r=>r.rec)})});
    const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=JSON.parse(txt); // Google's per-account limit page is retried like "busy"
    if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
-   const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
+   const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;delete r.rec.hh_photo;ok++}});
   }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
  ls.set(RK,R);busy=false;counts();
@@ -810,7 +817,7 @@ document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
-function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS];
+function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
