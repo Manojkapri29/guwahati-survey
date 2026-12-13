@@ -253,6 +253,46 @@ function photoUrl_(dataUrl, name) {
   return folder.createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], name + '.jpg')).getUrl();
 }
 
+// Read-only check of all three sheets. Changes nothing. Run it from the editor (Run > auditSheets) and read the Execution log.
+// Flags: a column with an answer key but no question text, duplicate keys, duplicate response ids,
+// and a row saved under a different tab than the one it sits in (a cross-survey overlap).
+function auditSheets() {
+  const report = [];
+  Object.keys(TARGET_SHEETS).forEach(city => {
+    targetSS(city).getSheets().forEach(sh => {
+      const name = sh.getName();
+      if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return;
+      const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+      const item = { city: city, tab: name, rows: Math.max(0, lastRow - 2), problems: [] };
+      if (lastRow < 2 || lastCol < 1) { item.problems.push('empty tab (rows 1-2 missing)'); report.push(item); return; }
+      const labels = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
+      const keys = sh.getRange(2, 1, 1, lastCol).getValues()[0].map(String);
+      if (keys[0] !== '_uid') item.problems.push('column A is not _uid');
+      const seenKey = {};
+      keys.forEach((k, c) => {
+        if (!k) return;
+        if (seenKey[k]) item.problems.push('duplicate key ' + k + ' (cols ' + seenKey[k] + ' and ' + (c + 1) + ')');
+        seenKey[k] = c + 1;
+        if (!labels[c].trim()) item.problems.push('no question text above key ' + k + ' (col ' + (c + 1) + ')');
+      });
+      if (lastRow > 2) {
+        const data = sh.getRange(3, 1, lastRow - 2, lastCol).getValues();
+        const uids = {}, iSheet = keys.indexOf('sheet');
+        data.forEach((row, i) => {
+          const u = String(row[0]);
+          if (u) { if (uids[u]) item.problems.push('duplicate _uid at row ' + (i + 3)); uids[u] = 1; }
+          if (iSheet >= 0 && String(row[iSheet]).trim() && String(row[iSheet]) !== name) item.problems.push('row ' + (i + 3) + ' is saved under tab "' + row[iSheet] + '"');
+        });
+      }
+      item.problemCount = item.problems.length;
+      item.problems = item.problems.slice(0, 10); // first 10 only, the count shows the total
+      report.push(item);
+    });
+  });
+  Logger.log(JSON.stringify(report, null, 1));
+  return report;
+}
+
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
