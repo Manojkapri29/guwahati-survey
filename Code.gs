@@ -165,6 +165,7 @@ function writeRecords(recs, surveyorId, target) {
       sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues().forEach(v => seen.add(String(v[0])));
     }
     const rows = [];
+    const links = []; // HYPERLINK cells, set as formulas after the values are written
     list.forEach(r => {
       if (!seen.has(String(r._uid))) {
         // Household photo: save it to Drive and keep only the link. On failure the row is not accepted, so the app retries.
@@ -172,24 +173,31 @@ function writeRecords(recs, surveyorId, target) {
           try { r.hh_photo = photoUrl_(r.hh_photo, r._uid); } catch (err) { return; }
         }
         seen.add(String(r._uid));
-        // *_map fields hold a Google Maps URL: store as a clickable HYPERLINK (written with setFormulas below).
-        rows.push(headers.map(h => {
+        // *_map / *_photo fields hold a Google Maps or Drive URL: stored as a clickable HYPERLINK.
+        rows.push(headers.map((h, ci) => {
           const v = r[h];
-          if (/_map$|_photo$/.test(h) && /^https:\/\/(www\.google\.com\/maps|drive\.google\.com)/.test(String(v))) return '=HYPERLINK("' + v + '","Open")';
+          if (/_map$|_photo$/.test(h) && /^https:\/\/(www\.google\.com\/maps|drive\.google\.com)/.test(String(v))) {
+            links.push({ row: rows.length, col: ci + 1, url: String(v) });
+            return '';
+          }
           return clean(v);
         }));
       }
       accepted.push(String(r._uid));
     });
-    if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, headers.length).setFormulas(rows);
+    if (rows.length) {
+      // setValues stores every answer as literal text, so no answer can turn into a formula and show #ERROR!
+      const first = sh.getLastRow() + 1;
+      sh.getRange(first, 1, rows.length, headers.length).setValues(rows);
+      links.forEach(l => sh.getRange(first + l.row, l.col).setFormula('=HYPERLINK("' + l.url + '","Open")'));
+    }
   });
   return accepted;
 }
 
-// Stops formula injection: text starting with = + - @ is stored as plain text.
+// Empty values become blank cells. Values are written with setValues, so text is never read as a formula.
 function clean(v) {
   if (v === null || v === undefined) return '';
-  if (typeof v === 'string' && /^[=+\-@]/.test(v)) return "'" + v;
   return v;
 }
 
