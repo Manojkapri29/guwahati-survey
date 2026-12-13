@@ -307,7 +307,7 @@ function langBar(){const m=document.getElementById('modes');if(!m)return;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#langbar [data-lang]');if(b)setLang(b.dataset.lang)});
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const autoCost=A=>num(A.s1_question7_cost)+num(A.s1_question9_fare)+num(A.s1_question8_cost);
 const SCREEN_ID='ghat';
 const SCREEN_MODES=['bus','metro','rail','ipt','ghat']; // commuter modes that start with the local-resident screening
@@ -785,7 +785,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{if(keep.has(k))rec[k]=A[k]??''});
  rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
- const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
+ const R=ls.get(RK,[]);R.push({rec,synced:false});if(!ls.set(RK,R)){R.pop();say('Phone storage is full, so this response was NOT saved. Tap Records and sync the pending ones, then save again.');return}if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('kol_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
 document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('kol_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
