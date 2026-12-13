@@ -669,13 +669,13 @@ const PLACES_TOUR=["Victoria Memorial", "Howrah Bridge", "Indian Museum", "Daksh
 function legCount(){const v=parseInt(A.tr_legs);return v>=1&&v<=6?v:1}
 function personCount(){return Math.min(10,Math.max(0,(parseInt(A.tr_question16_ad)||0)+(parseInt(A.tr_question16_ch)||0)))}
 function placesHTML(it,k){const v=A[k]??'';const sel=v?String(v).split('; '):[];return `<div class="pl-wrap"><div class="mchips places">${it.opts.map(o=>{const i=sel.indexOf(o);return `<label class="mchip${i>=0?' on':''}" data-name="${esc(o)}"><input type="checkbox" value="${esc(o)}"${i>=0?' checked':''}><span>${i>=0?(i+1)+'. ':''}${esc(o)}</span></label>`}).join('')}</div><input type="hidden" name="${k}" value="${esc(v)}"><input type="text" name="${k}_other" placeholder="Other: place name" value="${esc(A[k+'_other']??'')}" style="margin-top:8px"></div>`}
-function planHTML(it,k){const n=it.persons?Math.max(1,personCount()):1;const L=['From','To','Modes used (tap codes)','Time (min)'];
+function planHTML(it,k){const multi=it.persons&&personCount()>1;const n=!it.persons?1:(multi&&A.tr_same_plan!=='Different for each'?1:Math.max(1,personCount()));const L=['From','To','Modes used (tap codes)','Time (min)'];
  const tables=Array.from({length:n},(_,j)=>{const pj=it.persons?j+1:0;
   const rows=Array.from({length:it.persons?legCount():it.rows},(_,i)=>{const p=it.persons?`${k}_p${pj}_${i+1}_`:`${k}_${i+1}_`;const sel=(A[p+'modes']||'').split(/[,;]\s*/).map(s=>s.trim());
    const chips=MODE_CODES.map(c=>{const nm=c.replace(/^\d+\s*/,'');const on=sel.includes(c)||sel.includes(c.split(' ')[0]);return `<label class="mchip${on?' on':''}" title="${esc(c)}"><input type="checkbox" value="${esc(c)}"${on?' checked':''}><span>${esc(nm)}</span></label>`}).join('');
    return `<tr><td>${i+1}</td><td><input type="text" placeholder="From" name="${p}from" value="${esc(A[p+'from']??'')}"></td><td><input type="text" placeholder="To" name="${p}to" value="${esc(A[p+'to']??'')}"></td><td><div class="mchips">${chips}</div><input type="hidden" name="${p}modes" value="${esc(A[p+'modes']??'')}"></td><td><input type="number" inputmode="decimal" min="0" placeholder="Minutes" name="${p}min" value="${esc(A[p+'min']??'')}"></td></tr>`}).join('');
   return `${it.persons?`<h4 class="pt">Person ${pj}</h4>`:''}<div class="plan-wrap"><table class="rate plan"><thead><tr><th>#</th>${L.map(l=>`<th>${tr(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`}).join('');
- return `<div id="pl_${k}"><p class="muted" style="font-size:13px;margin:4px 0 6px">Group: adults ${A.tr_question16_ad||0} + children ${A.tr_question16_ch||0} = ${personCount()} persons</p>${it.persons&&!personCount()?'<p class="muted">Enter group size (adults + children); the table will follow it.</p>':''}${tables}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
+ return `<div id="pl_${k}"><p class="muted" style="font-size:13px;margin:4px 0 6px">Group: adults ${A.tr_question16_ad||0} + children ${A.tr_question16_ch||0} = ${personCount()} persons</p>${it.persons&&!personCount()?'<p class="muted">Enter group size (adults + children); the table will follow it.</p>':''}${tables}${multi?`<div class="same-plan"><p><b>Today's plan for everyone in the group?</b></p><label><input type="radio" name="tr_same_plan" value="Same for all"${A.tr_same_plan==='Same for all'?' checked':''}> Same for all (copy Person 1)</label> <label><input type="radio" name="tr_same_plan" value="Different for each"${A.tr_same_plan==='Different for each'?' checked':''}> Different for each</label></div>`:''}<p class="muted" style="font-size:12px;margin:6px 0 0">Codes: ${MODE_CODES.map(esc).join(' · ')}</p></div>`}
 function render(){const S=spec(A);langBar();
  document.getElementById('modes').innerHTML=MODES.map(m=>`<button type="button" data-m="${m.id}" aria-pressed="${A.mode===m.id}">${tr(m.name)}</button>`).join('');
  F.innerHTML=S.map((s,si)=>`<section class="sec" id="sec${si}"><h2>${tr(s.sec)}</h2>${s.items.map(it=>`<div class="q" id="w_${it.k}"><div class="ql">${it.n?`<b>${it.n}.</b>`:''}<span class="${it.req?'req':''}" id="t_${it.k}"></span></div>${field(it)}</div>`).join('')}</section>`).join('');
@@ -737,7 +737,7 @@ function onInput(e){const el=e.target;
  if(el.name==='hh_people'){const n=hhMembers(A);if(n!==hhN){hhN=n;render();return}}
  if(el.name==='scr_local'){render();return}
  if(el.name==='tr_legs'){for(const k of Object.keys(A)){const m=k.match(/^tr_question19_p\d+_(\d+)_/);if(m&&+m[1]>legCount())delete A[k]}}
- if(/^(tr_question16_(ad|ch)|tr_legs)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // the local/tourist answer changes which questions show
+ if(/^(tr_question16_(ad|ch)|tr_legs|tr_same_plan)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // the local/tourist answer changes which questions show
  if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
  if(el.name==='interviewer')ls.set('gwm_int',el.value.trim()); // remembered until logout
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
@@ -766,10 +766,13 @@ F.addEventListener('submit',e=>{e.preventDefault();
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
   if(it.ty==='ladder'&&!A[it.k+'_accept_mult']){w.classList.add('bad');first=first||w}});
  if(first){first.scrollIntoView({behavior:'smooth',block:'center'});say('Please answer the highlighted questions.');return}
+ const tp=items.find(i=>i.k==='tr_question19');
+ if(tp&&personCount()>1&&!A.tr_same_plan){say("Choose: same plan for everyone, or different for each (below Person 1's plan).");document.querySelector('.same-plan')?.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(A.tr_same_plan==='Same for all')for(let j=2;j<=personCount();j++)for(let i=1;i<=legCount();i++)['from','to','modes','min'].forEach(s=>{A[`tr_question19_p${j}_${i}_${s}`]=A[`tr_question19_p1_${i}_${s}`]??''});
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
- rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
+ rec.tr_same_plan=A.tr_same_plan||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('kol_keep',kp);
