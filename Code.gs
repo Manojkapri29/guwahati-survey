@@ -154,7 +154,10 @@ function writeRecords(recs, surveyorId, target) {
     const headers = sh.getLastRow() >= 2 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
     if (!headers.length) headers.push('_uid');
     list.forEach(r => Object.keys(r).forEach(k => { if (headers.indexOf(k) < 0) headers.push(k) }));
-    sh.getRange(2, 1, 1, headers.length).setValues([headers]); // row 1 is one ARRAYFORMULA that already covers new columns
+    sh.getRange(2, 1, 1, headers.length).setValues([headers]);
+    // Row 1 must show a label for every column: a new key uses its own name until a question text is set.
+    const labels1 = sh.getRange(1, 1, 1, headers.length).getValues()[0];
+    sh.getRange(1, 1, 1, headers.length).setValues([headers.map((h, i) => labels1[i] || h)]); // row 1 is one ARRAYFORMULA that already covers new columns
     // Existing ids in column A, for de-duplication.
     const seen = new Set();
     if (sh.getLastRow() > 2) {
@@ -195,6 +198,40 @@ function writeRecords(recs, surveyorId, target) {
 function clean(v) {
   if (v === null || v === undefined) return '';
   return v;
+}
+
+// Meta columns that always stay visible.
+const KEEP_VISIBLE = ['_uid', 'sheet', 'mode', 'start_time', 'end_time', 'resp_id', 'date'];
+
+// Shows a column only if it has a question (row 1) AND at least one answer (rows 3+). Hidden, never deleted.
+// Runs every 10 minutes from the trigger below, so new answers appear on their own.
+function hideUnusedColumns() {
+  Object.keys(TARGET_SHEETS).forEach(city => {
+    targetSS(city).getSheets().forEach(sh => {
+      const name = sh.getName();
+      if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return;
+      const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+      if (lastRow < 2 || lastCol < 1) return;
+      const labels = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+      const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
+      const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
+      for (let c = 0; c < lastCol; c++) {
+        const keep = KEEP_VISIBLE.indexOf(String(codes[c])) >= 0;
+        const asked = String(labels[c]).trim() !== '';
+        const answered = data.some(r => String(r[c]).trim() !== '');
+        const show = keep || (asked && answered);
+        const hidden = sh.isColumnHiddenByUser(c + 1);
+        if (show && hidden) sh.showColumns(c + 1);
+        if (!show && !hidden) sh.hideColumn(sh.getRange(1, c + 1));
+      }
+    });
+  });
+}
+
+// Run this once from the editor (Run > installHideTrigger). It replaces any old copy of the trigger.
+function installHideTrigger() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'hideUnusedColumns') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('hideUnusedColumns').timeBased().everyMinutes(10).create();
 }
 
 // Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
