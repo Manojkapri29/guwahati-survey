@@ -215,26 +215,38 @@ function clean(v) {
 const KEEP_VISIBLE = ['_uid', 'sheet', 'mode', 'start_time', 'end_time', 'resp_id', 'date'];
 
 // Shows a column only if it has a question (row 1) AND at least one answer (rows 3+). Hidden, never deleted.
-// Runs every 10 minutes from the trigger below, so new answers appear on their own.
+// Runs hourly from the trigger below. A sheet is skipped when its size has not changed since the last pass,
+// because every new response adds a row. Visibility is set in runs of equal state, so a 900-column sheet takes a few calls, not 900.
 function hideUnusedColumns() {
+  const props = PropertiesService.getScriptProperties();
   Object.keys(TARGET_SHEETS).forEach(city => {
     targetSS(city).getSheets().forEach(sh => {
       const name = sh.getName();
       if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return;
       const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
       if (lastRow < 2 || lastCol < 1) return;
+      const key = 'fp_' + city + '_' + name, fp = lastRow + 'x' + lastCol;
+      if (props.getProperty(key) === fp) return; // nothing new since last pass
       const labels = sh.getRange(1, 1, 1, lastCol).getValues()[0];
       const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
       const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
+      const show = [];
       for (let c = 0; c < lastCol; c++) {
         const keep = KEEP_VISIBLE.indexOf(String(codes[c])) >= 0;
         const asked = String(labels[c]).trim() !== '';
         const answered = data.some(r => String(r[c]).trim() !== '');
-        const show = keep || (asked && answered);
-        const hidden = sh.isColumnHiddenByUser(c + 1);
-        if (show && hidden) sh.showColumns(c + 1);
-        if (!show && !hidden) sh.hideColumn(sh.getRange(1, c + 1));
+        show.push(keep || (asked && answered));
       }
+      // One API call per run of equal state (not per column). Re-hiding a hidden column is harmless.
+      let start = 0;
+      while (start < lastCol) {
+        let end = start;
+        while (end + 1 < lastCol && show[end + 1] === show[start]) end++;
+        if (show[start]) sh.showColumns(start + 1, end - start + 1);
+        else sh.hideColumns(start + 1, end - start + 1);
+        start = end + 1;
+      }
+      props.setProperty(key, fp);
     });
   });
 }
@@ -242,7 +254,7 @@ function hideUnusedColumns() {
 // Run this once from the editor (Run > installHideTrigger). It replaces any old copy of the trigger.
 function installHideTrigger() {
   ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'hideUnusedColumns') ScriptApp.deleteTrigger(t); });
-  ScriptApp.newTrigger('hideUnusedColumns').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('hideUnusedColumns').timeBased().everyHours(1).create();
 }
 
 // Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
