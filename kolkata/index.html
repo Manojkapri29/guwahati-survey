@@ -794,7 +794,7 @@ function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=
 /* ---- records, sync, csv ---- */
 const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
 const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
-urlI.value=ls.get('gwm_url',DEFAULT_URL);urlI.addEventListener('change',()=>ls.set('gwm_url',urlI.value.trim()));
+urlI.value=DEFAULT_URL;urlI.readOnly=true; // fixed live Apps Script URL; a typed one is never used
 function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('stat').textContent=R.length+' saved';const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_question1_from)} → ${esc(r.rec.s1_question2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
@@ -808,7 +808,7 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:lb,records:part.map(r=>r.rec)})});
-   const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=JSON.parse(txt); // Google's per-account limit page is retried like "busy"
+   const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})(); // Google's per-account limit page is retried like "busy"
    if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
    const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;delete r.rec.hh_photo;ok++}});
    (j.rejected||[]).forEach(x=>{why=why||x.reason}); // server says why a record was not saved; it stays queued and retries
@@ -835,7 +835,7 @@ async function login(){clearTimeout(loginT);const onGate=!document.getElementByI
  const pname=onGate?document.getElementById('gname').value.trim():ls.get('gwm_person','');
  if(!pname){sm.hidden=false;sm.textContent='Enter your name first (it is saved with each survey).';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
-  const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=JSON.parse(txt);if(!j.ok)throw new Error(j.error||'login failed');
+  const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})();if(!j.ok)throw new Error(j.error||'login failed');
   if(j.survey&&j.survey!==CITY){ls.set('gwm_auth_'+j.survey,{id,pin,name:j.name,survey:j.survey});location.href={guwahati:'../',kolkata:'../kolkata/',srinagar:'../srinagar/'}[j.survey]||'../';return}
   ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});ls.set('gwm_person',pname);if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   loginWait=0;pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
