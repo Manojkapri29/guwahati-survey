@@ -82,6 +82,7 @@ function doPost(e) {
     if (body.action === 'login') return json({ ok: true, name: who.name, survey: who.survey });
     // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
     if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
+    if (body.action === 'photo') return json(attachPhoto(body, who));
     const recs = (body.records || []).slice(0, MAX_BATCH);
     // Only the sheet write is serialized. Wait up to 90 s for the lock (6 min is the script run limit)
     // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
@@ -203,6 +204,40 @@ function writeRecords(recs, surveyorId, target, labels) {
     }
   });
   return { accepted: accepted, rejected: rejected };
+}
+
+// Attaches ONE household photo to a record that is already in the sheet, matched by _uid.
+// The app sends records first, then each photo in its own request, so a big photo never blocks the record.
+// If the record is not in the sheet yet, the app keeps the photo on the phone and tries again later.
+function attachPhoto(body, who) {
+  const uid = String(body._uid || '');
+  if (!UID_RE.test(uid)) return { ok: false, error: 'invalid id' };
+  if (!/^data:image/.test(String(body.photo || ''))) return { ok: false, error: 'bad photo' };
+  const name = String(body.sheet || '').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(90000)) return { ok: false, error: 'busy, retry' };
+  try {
+    const sh = targetSS(who.survey).getSheetByName(name);
+    if (!sh || sh.getLastRow() < 3) return { ok: false, error: 'record not synced yet' };
+    const headers = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    let iPhoto = headers.indexOf('hh_photo');
+    if (iPhoto < 0) { // the sheet has no photo column yet: add it at the end, with its question text
+      iPhoto = headers.length;
+      if (sh.getMaxColumns() < iPhoto + 1) sh.insertColumnsAfter(sh.getMaxColumns(), iPhoto + 1 - sh.getMaxColumns());
+      sh.getRange(2, iPhoto + 1).setValue('hh_photo');
+      sh.getRange(1, iPhoto + 1).setValue('Photo of the household');
+    }
+    const ids = sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues();
+    const idx = ids.findIndex(r => String(r[0]) === uid);
+    if (idx < 0) return { ok: false, error: 'record not synced yet' };
+    const url = photoUrl_(body.photo, uid);
+    sh.getRange(idx + 3, iPhoto + 1).setFormula('=HYPERLINK("' + url + '","Open")');
+    return { ok: true, accepted: [uid] };
+  } catch (err) {
+    return { ok: false, error: 'photo upload failed: ' + String(err).slice(0, 120) };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Empty values become blank cells. Values are written with setValues, so text is never read as a formula.

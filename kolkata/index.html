@@ -807,18 +807,26 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
-  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:lb,records:part.map(r=>r.rec)})});
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:lb,records:part.map(r=>{const c=Object.assign({},r.rec);if('hh_photo' in c)c.hh_photo='';return c})})});
    const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})(); // Google's per-account limit page is retried like "busy"
    if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
-   const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;delete r.rec.hh_photo;ok++}});
+   const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
    (j.rejected||[]).forEach(x=>{why=why||x.reason}); // server says why a record was not saved; it stays queued and retries
   }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
  }
+ // Household photos: one per request, only after their record is in the sheet. A photo stays on the phone until the server confirms it.
+ for(const r of R){if(!r.synced||!r.rec.hh_photo)continue;
+  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photo',id:au.id,pin:au.pin,target:CITY,sheet:r.rec.sheet,_uid:r.rec._uid,photo:r.rec.hh_photo})});
+   const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})();
+   if(j.ok){delete r.rec.hh_photo}else{if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});why=why||j.error}
+  }catch(e){if(e.auth){authErr=e.message;break}why=why||e.message;break}
+ }
+ const pl=R.filter(r=>r.synced&&r.rec.hh_photo).length;
  ls.set(RK,R);busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
- if(fail)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
- sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(why?` Reason: ${why}`:'')}
+ if(fail||pl)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
+ sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(pl?` ${pl} photo(s) waiting.`:'')+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
 function showAuth(){const a=authHere();document.getElementById('who').textContent=a?'Logged in: '+a.name:'Not logged in';
