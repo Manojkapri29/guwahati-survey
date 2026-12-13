@@ -57,6 +57,8 @@ main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
     <input type="text" id="gid" autocomplete="username" autocapitalize="characters">
     <label for="gpin">PIN</label>
     <input type="password" inputmode="numeric" id="gpin" autocomplete="current-password">
+    <label for="gname">Your name (saved with every survey you fill)</label>
+    <input type="text" id="gname" autocomplete="name" placeholder="e.g. Ramesh Kumar">
     <button class="btn pri" type="button" id="gLogin" style="min-height:52px">Log in</button>
     <p id="gm" class="note" hidden></p>
   </div>
@@ -772,7 +774,7 @@ F.addEventListener('submit',e=>{e.preventDefault();
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{rec[k]=keep.has(k)?(A[k]??''):''});
- rec.tr_same_plan=A.tr_same_plan||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
+ rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});ls.set(RK,R);if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('kol_keep',kp);
@@ -789,7 +791,7 @@ function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_question1_from)} → ${esc(r.rec.s1_question2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
-async function sync(){const url=ls.get('gwm_url',DEFAULT_URL);const sm=document.getElementById('sm'),au=authHere();
+async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm'),au=authHere();
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy){again=true;return}busy=true;clearTimeout(retryT);
@@ -814,15 +816,17 @@ function showAuth(){const a=authHere();document.getElementById('who').textConten
 let loginT=0,loginWait=0;
 async function login(){clearTimeout(loginT);const onGate=!document.getElementById('gate').hidden;
  const sm=onGate?document.getElementById('gm'):document.getElementById('sm');
- const url=ls.get('gwm_url',DEFAULT_URL)||urlI.value.trim();
+ const url=DEFAULT_URL; // always the live Apps Script URL; a saved old URL on the phone caused "Failed to fetch"
  const id=(onGate?document.getElementById('gid'):document.getElementById('sid')).value.trim();
  const pinEl=onGate?document.getElementById('gpin'):document.getElementById('spin');const pin=pinEl.value.trim();
  if(!url){sm.hidden=false;sm.textContent='Paste the Apps Script URL first.';return}
  if(!id||!pin){sm.hidden=false;sm.textContent='Enter both ID and PIN.';return}
+ const pname=onGate?document.getElementById('gname').value.trim():ls.get('gwm_person','');
+ if(!pname){sm.hidden=false;sm.textContent='Enter your name first (it is saved with each survey).';return}
  try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',id,pin})});
   const txt=await res.text();if(/too many scripts/i.test(txt))throw Object.assign(new Error('Google busy'),{busy:1});const j=JSON.parse(txt);if(!j.ok)throw new Error(j.error||'login failed');
   if(j.survey&&j.survey!==CITY){ls.set('gwm_auth_'+j.survey,{id,pin,name:j.name,survey:j.survey});location.href={guwahati:'../',kolkata:'../kolkata/',srinagar:'../srinagar/'}[j.survey]||'../';return}
-  ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
+  ls.set(AUTH_KEY,{id,pin,name:j.name,survey:j.survey||''});ls.set('gwm_person',pname);if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[A-Za-z0-9]*-/,'$1-'+id.replace(/[^A-Za-z0-9]/g,'')+'-');
   loginWait=0;pinEl.value='';showAuth();Object.assign(A,authFields());render();sm.hidden=false;sm.textContent=`Logged in as ${j.name}. Ab sync hoga.`;sync()
  }catch(e){if(e.busy&&loginWait<4){loginWait++;sm.hidden=false;sm.textContent=`Server busy, auto retry ${loginWait}/4...`;loginT=setTimeout(login,4000*loginWait);return}loginWait=0;sm.hidden=false;sm.textContent='Login failed: '+e.message}}
 document.getElementById('bLogin').addEventListener('click',login);
