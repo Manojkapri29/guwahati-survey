@@ -154,14 +154,15 @@ function writeRecords(recs, surveyorId, target) {
     const list = groups[name];
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
     // Header row: column A is always _uid. New form questions are added as new columns.
-    const headers = sh.getLastRow() ? sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
+    // Layout: row 1 = question text (formulas from the Legend tab), row 2 = column codes, row 3 onward = responses.
+    const headers = sh.getLastRow() >= 2 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
     if (!headers.length) headers.push('_uid');
     list.forEach(r => Object.keys(r).forEach(k => { if (headers.indexOf(k) < 0) headers.push(k) }));
-    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sh.getRange(2, 1, 1, headers.length).setValues([headers]); // row 1 is one ARRAYFORMULA that already covers new columns
     // Existing ids in column A, for de-duplication.
     const seen = new Set();
-    if (sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(v => seen.add(String(v[0])));
+    if (sh.getLastRow() > 2) {
+      sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues().forEach(v => seen.add(String(v[0])));
     }
     const rows = [];
     list.forEach(r => {
