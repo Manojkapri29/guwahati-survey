@@ -753,7 +753,7 @@ function keysOf(it){switch(it.ty){case 'flm':return['mode','dist','time','wait',
 const ALLKEYS=(()=>{const seen=new Set(),o=[];[...MODES.map(m=>({mode:m.id,hh_people:'8'})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>keysOf(it).forEach(k=>{if(!seen.has(k)){seen.add(k);o.push(k)}}))));return o})();
 /* Question text for every column key (sent to the sheet so row 1 shows the question above each answer). */
 const LABELS=(()=>{const L={},tx=(it,a)=>{try{return typeof it.t==='function'?it.t(a):it.t}catch(e){return it.k}};
- [...MODES.map(m=>({mode:m.id})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>{
+ [...MODES.map(m=>({mode:m.id,hh_people:'8'})),{mode:SCREEN_ID,scr_local:'No'}].forEach(a=>spec(a).forEach(s=>s.items.forEach(it=>{
   const base=(it.n?`Q${it.n} | `:'')+tx(it,a);
   if(it.ty==='flm')[['mode','Mode'],['dist','Distance (km)'],['time','Time (min)'],['wait','Wait (min)'],['cost','Cost (Rs)']].forEach(([x,y])=>{L[it.k+'_'+x]=base+' - '+y});
   else if(it.ty==='pair'||it.ty==='pairc'){L[it.k+'_wait']=base+' - Wait (min)';L[it.k+'_ivt']=base+' - Time in vehicle (min)'}
