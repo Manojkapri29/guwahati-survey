@@ -250,18 +250,16 @@ function clean(v) {
 const KEEP_VISIBLE = ['_uid', 'sheet', 'mode', 'start_time', 'end_time', 'resp_id', 'date'];
 
 // Shows a column only if it has a question (row 1) AND at least one answer (rows 3+). Hidden, never deleted.
-// Runs hourly from the trigger below. A sheet is skipped when its size has not changed since the last pass,
-// because every new response adds a row. Visibility is set in runs of equal state, so a 900-column sheet takes a few calls, not 900.
+// Runs hourly from the trigger below. Every sheet is checked on every run: a size-based skip missed content
+// that changed without changing the size (e.g. a restore), which left household answers hidden.
+// Visibility is set in runs of equal state, so a 900-column sheet takes a few calls, not 900.
 function hideUnusedColumns() {
-  const props = PropertiesService.getScriptProperties();
   Object.keys(TARGET_SHEETS).forEach(city => {
     targetSS(city).getSheets().forEach(sh => {
       const name = sh.getName();
       if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return;
       const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
       if (lastRow < 2 || lastCol < 1) return;
-      const key = 'fp_' + city + '_' + name, fp = lastRow + 'x' + lastCol;
-      if (props.getProperty(key) === fp) return; // nothing new since last pass
       const labels = sh.getRange(1, 1, 1, lastCol).getValues()[0];
       const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
       const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
@@ -281,7 +279,6 @@ function hideUnusedColumns() {
         else sh.hideColumns(start + 1, end - start + 1);
         start = end + 1;
       }
-      props.setProperty(key, fp);
     });
   });
 }
