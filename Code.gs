@@ -249,7 +249,7 @@ function clean(v) {
 // Meta columns that always stay visible.
 const KEEP_VISIBLE = ['_uid', 'sheet', 'mode', 'start_time', 'end_time', 'resp_id', 'date'];
 
-// Shows a column only if it has a question (row 1) AND at least one answer (rows 3+). Hidden, never deleted.
+// Shows a column if it has at least one answer (rows 3+), or is a meta column. Empty columns are hidden, never deleted.
 // Runs hourly from the trigger below. Every sheet is checked on every run: a size-based skip missed content
 // that changed without changing the size (e.g. a restore), which left household answers hidden.
 // Visibility is set in runs of equal state, so a 900-column sheet takes a few calls, not 900.
@@ -260,15 +260,13 @@ function hideUnusedColumns() {
       if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return;
       const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
       if (lastRow < 2 || lastCol < 1) return;
-      const labels = sh.getRange(1, 1, 1, lastCol).getValues()[0];
       const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
       const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
       const show = [];
       for (let c = 0; c < lastCol; c++) {
         const keep = KEEP_VISIBLE.indexOf(String(codes[c])) >= 0;
-        const asked = String(labels[c]).trim() !== '';
         const answered = data.some(r => String(r[c]).trim() !== '');
-        show.push(keep || (asked && answered));
+        show.push(keep || answered);
       }
       // One API call per run of equal state (not per column). Re-hiding a hidden column is harmless.
       let start = 0;
