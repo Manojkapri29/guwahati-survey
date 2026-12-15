@@ -739,7 +739,7 @@ function onInput(e){const el=e.target;
  refresh(); if(e.type==='change')autoNext(el)}
 /* Shrinks a household photo to about 1000 px JPEG so the record stays small; the result is kept in the form and sent with the record. */
 function shrinkPhoto(file,k){const img=new Image(),url=URL.createObjectURL(file);
- img.onload=()=>{const s=Math.min(1,1000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);A[k]=c.toDataURL('image/jpeg',0.7);URL.revokeObjectURL(url);render();say('Photo saved.')};
+ img.onload=()=>{const s=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);A[k]=c.toDataURL('image/jpeg',0.6);URL.revokeObjectURL(url);render();say('Photo saved.')};
  img.onerror=()=>{URL.revokeObjectURL(url);say('Photo could not be read. Please take it again.')};img.src=url}
 F.addEventListener('input',onInput);F.addEventListener('change',onInput);
 F.addEventListener('focusin',e=>{if(e.target.type==='number'&&e.target.select)e.target.select()}); // typing replaces an old value instead of appending to it
@@ -814,7 +814,7 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
   }catch(e){if(e.auth){authErr=e.message;break}why=why||e.message;break}
  }
  const pl=R.filter(r=>r.synced&&r.rec.hh_photo).length;
- ls.set(RK,R);busy=false;counts();
+ await archiveOld(R);ls.set(RK,R);busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
  if(fail||pl)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
@@ -844,17 +844,22 @@ document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
-function csv(){const R=ls.get(RK,[]);const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time',...ALLKEYS.filter(k=>k!=='hh_photo')];
+const ARCH={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('rows',{keyPath:'_uid'});q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
+async put(recs){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('rows','readwrite');recs.forEach(r=>tx.objectStore('rows').put(r));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
+async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}};
+// Synced records older than the newest 100 move to IndexedDB (much bigger limit than localStorage). Only after the sheet accepted them.
+async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);const extra=done.length-100;if(extra<=0)return;const move=done.slice(0,extra);try{await ARCH.put(move.map(r=>r.rec))}catch(e){return}const ids=new Set(move.map(r=>r.rec._uid));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].rec._uid))R.splice(i,1)}
+async function csv(){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])];const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
 document.getElementById('bClose').addEventListener('click',()=>dlg.close());
 document.getElementById('bSync').addEventListener('click',sync);
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
-function autoBackup(){const b=new Blob(['\uFEFF'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
-document.getElementById('bCsv').addEventListener('click',()=>{const b=new Blob(['﻿'+csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
- const t=document.getElementById('csvbox');t.value=csv();t.hidden=false});
-document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
+async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
+document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
+ const t=document.getElementById('csvbox');t.value=await csv();t.hidden=false});
+document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
