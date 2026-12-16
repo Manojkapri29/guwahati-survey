@@ -83,6 +83,7 @@ function doPost(e) {
     // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
     if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
     if (body.action === 'photo') return json(attachPhoto(body, who));
+    if (body.action === 'verify') return json(verifyUids_(body, who));
     const recs = (body.records || []).slice(0, MAX_BATCH);
     // Only the sheet write is serialized. Wait up to 90 s for the lock (6 min is the script run limit)
     // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
@@ -288,6 +289,16 @@ function installHideTrigger() {
 }
 
 // Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
+// Read-only: which of the given record ids are NOT in this sheet yet. Used by the app to re-send anything the sheet lacks.
+function verifyUids_(body, who) {
+  const name = String(body.sheet || '').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
+  if (!name || name === SURV_TAB) return { ok: false, error: 'not allowed' };
+  const want = (body.uids || []).map(String).filter(u => UID_RE.test(u)).slice(0, 300);
+  const sh = targetSS(who.survey).getSheetByName(name);
+  if (!sh || sh.getLastRow() < 3) return { ok: true, missing: want };
+  const have = new Set(sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues().map(r => String(r[0])));
+  return { ok: true, missing: want.filter(u => !have.has(u)) };
+}
 const PHOTO_FOLDER = 'Household photos (OD-SP)';
 function photoUrl_(dataUrl, name) {
   const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(String(dataUrl));

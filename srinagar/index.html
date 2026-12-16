@@ -816,10 +816,10 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
   }catch(e){if(e.auth){authErr=e.message;break}why=why||e.message;break}
  }
  const pl=R.filter(r=>r.synced&&r.rec.hh_photo).length;
- await archiveOld(R);ls.set(RK,R);busy=false;counts();
+ const rq=await verifySynced(R,url,au);await archiveOld(R);ls.set(RK,R);busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
- if(fail||pl)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
+ if(fail||pl||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
  sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(pl?` ${pl} photo(s) waiting.`:'')+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
@@ -852,8 +852,27 @@ async get(k){try{const db=await this.open();return await new Promise((res)=>{con
 async del(k){try{const db=await this.open();db.transaction('p','readwrite').objectStore('p').delete(k)}catch(e){}}};
 const ARCH={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('rows',{keyPath:'_uid'});q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
 async put(recs){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('rows','readwrite');recs.forEach(r=>tx.objectStore('rows').put(r));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
-async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}};
+async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+async del(k){try{const db=await this.open();return new Promise((res)=>{const tx=db.transaction('rows','readwrite');tx.objectStore('rows').delete(k);tx.oncomplete=()=>res();tx.onerror=()=>res()})}catch(e){}}};
 // Synced records older than the newest 100 move to IndexedDB (much bigger limit than localStorage). Only after the sheet accepted them.
+// Asks the server which synced records are NOT in the sheet. Only re-queues on an explicit ok reply; errors change nothing.
+async function verifySynced(R,url,au){try{
+ const by={};R.forEach(r=>{if(r.synced&&r.rec.sheet)(by[r.rec.sheet]=by[r.rec.sheet]||[]).push(r.rec._uid)});
+ let arch=[];try{arch=await ARCH.all()}catch(e){}
+ arch.forEach(a=>{if(a.sheet)(by[a.sheet]=by[a.sheet]||[]).push(a._uid)});
+ const miss=new Set();
+ for(const sheet of Object.keys(by)){const all=by[sheet];
+  for(let i=0;i<all.length;i+=300){const part=all.slice(i,i+300);
+   try{const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'verify',id:au.id,pin:au.pin,target:CITY,sheet,uids:part})});
+    const j=JSON.parse(await res.text());
+    if(j.ok&&Array.isArray(j.missing))j.missing.forEach(u=>miss.add(u));else return;
+   }catch(e){return}
+  }}
+ if(!miss.size)return 0;
+ R.forEach(r=>{if(miss.has(r.rec._uid))r.synced=false});
+ for(const a of arch){if(miss.has(a._uid)){R.push({rec:a,synced:false});await ARCH.del(a._uid)}}
+ return miss.size;
+}catch(e){return 0}}
 async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);const extra=done.length-100;if(extra<=0)return;const move=done.slice(0,extra);try{await ARCH.put(move.map(r=>r.rec))}catch(e){return}const ids=new Set(move.map(r=>r.rec._uid));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].rec._uid))R.splice(i,1)}
 async function csv(){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])];const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
