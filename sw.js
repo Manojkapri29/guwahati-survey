@@ -1,12 +1,17 @@
 // Offline shell for the survey. Bump VERSION whenever index.html changes.
-const VERSION = 'gwm-v92';
+const VERSION = 'gwm-v93';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   // Only touch this app's own caches (gwm-v*); other surveys in this repo use their own prefixes.
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('gwm-v') && k !== VERSION).map(k => caches.delete(k)))));
-  self.clients.claim();
+  e.waitUntil((async () => {
+    await Promise.all((await caches.keys()).filter(k => k.startsWith('gwm-v') && k !== VERSION).map(k => caches.delete(k)));
+    await self.clients.claim();
+    // Reload open survey pages once so phones show this version now. The unsaved form is kept in sri_draft / gwm_draft.
+    const wins = await self.clients.matchAll({ type: 'window' });
+    wins.forEach(c => c.navigate(c.url).catch(() => {}));
+  })());
 });
 // Network first for our own GETs (fresh form when online), cache when offline. POST (sync) is never cached.
 self.addEventListener('fetch', e => {
