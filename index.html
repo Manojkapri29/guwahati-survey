@@ -460,7 +460,7 @@ let busy=false,again=false,retryT=0,backoff=5000;
 async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm'),au=ls.get(AUTH_KEY,null);
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
- if(busy){again=true;return}busy=true;clearTimeout(retryT);
+ if(busy){again=true;const s=document.getElementById('sm');s.hidden=false;s.textContent='Already syncing, please wait...';return}busy=true;clearTimeout(retryT);
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
@@ -531,7 +531,7 @@ async function csv(){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
 document.getElementById('bClose').addEventListener('click',()=>dlg.close());
-document.getElementById('bSync').addEventListener('click',sync);
+document.getElementById('bSync').addEventListener('click',()=>{const s=document.getElementById('sm');s.hidden=false;s.textContent='Syncing... please wait.';sync().catch(e=>{busy=false;s.textContent='Sync error: '+(e&&e.message||e)+'. Tap Sync now again.'})});
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gwm_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
 document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gwm_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
