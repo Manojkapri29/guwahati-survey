@@ -482,7 +482,7 @@ function touristSpec(A){const leg=A=>!!A.tr_question19b_leg&&!/^None/.test(A.tr_
 let hhN=0;
 function hhMembers(A){return Math.min(8,Math.max(1,parseInt(A.hh_people)||1))}
 function householdSpec(A){const S=[DETAILS_SEC,
- {sec:'Household photo',items:[{k:'hh_photo',t:'Photo of the household (required)',ty:'photo',req:1}]},
+ {sec:'Household photo',items:[{k:'hh_photo',t:'Photo of the household (optional)',ty:'photo'}]},
  {sec:'Part 1: About the household',items:[
   {k:'hh_addr',n:1,t:'Address and nearest landmark',ty:'text'},
   {k:'hh_dwell',n:2,t:'Dwelling type',ty:'radio',o:['1 Own house','2 Rented','3 Govt / company quarters','4 Other']},
