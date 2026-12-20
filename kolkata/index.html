@@ -69,7 +69,7 @@ main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
 </header>
 <nav class="modes" id="modes" aria-label="Survey type"></nav>
 <div class="bar">
-  <span id="stat" class="pill">0 saved</span><span id="pend" class="pill">0 to sync</span><span id="geo" class="pill">GPS off</span><span id="prog" class="pill">Answered 0 / 0</span>
+  <span id="stat" class="pill">0 saved</span><span id="pend" class="pill">0 to sync</span><span id="geo" class="pill" hidden>GPS off</span><span id="prog" class="pill">Answered 0 / 0</span>
   <span class="sp"></span>
   <button class="btn" id="bClear" type="button">New</button>
   <button class="btn" id="bRec" type="button">Records</button>
@@ -900,7 +900,7 @@ window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
-render();counts();showAuth();startGeo();
+render();counts();showAuth(); // GPS not requested at load; location is not needed for saving
 if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js');
 }
 </script>
