@@ -45,6 +45,7 @@ body.gps-locked #f{opacity:.45;filter:grayscale(.4)}
 main{max-width:620px;margin:0 auto;padding:14px max(4vw,14px) 60px}
 #gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:18px}
 #gate[hidden]{display:none}
+dialog:not([open]){display:none}
 #gate .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:380px;display:grid;gap:12px}
 #gate h2{font-size:22px;font-weight:800}
 #gate label{font-size:14px;color:var(--mut)}
@@ -888,8 +889,9 @@ async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);c
 async function csv(){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])];const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
-document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
-document.getElementById('bClose').addEventListener('click',()=>dlg.close());
+// Older iPhones (iOS before 15.4) have no dialog.showModal(); open it with the open attribute there.
+document.getElementById('bRec').addEventListener('click',()=>{counts();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')});
+document.getElementById('bClose').addEventListener('click',()=>{if(dlg.close)dlg.close();else dlg.removeAttribute('open')});
 document.getElementById('bSync').addEventListener('click',()=>{const s=document.getElementById('sm');s.hidden=false;s.textContent='Syncing... please wait.';sync().catch(e=>{busy=false;s.textContent='Sync error: '+(e&&e.message||e)+'. Tap Sync now again.'})});
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
