@@ -429,7 +429,7 @@ const LABELS=(()=>{const L={},tx=(it,a)=>{try{return typeof it.t==='function'?it
   keysOf(it).forEach(k=>{if(!(k in L))L[k]=base});
  }))});Object.keys(L).forEach(k=>{let m=k.match(/^hh_p(\d)_/),t=k.match(/^tr_question19_p(\d+)_(\d+)_/);if(m)L[k]="Member "+m[1]+" - "+L[k];else if(t)L[k]="Person "+t[1]+", leg "+t[2]+" - "+L[k]}); return L})();
 F.addEventListener('submit',e=>{e.preventDefault();
- if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
+ /* location is optional: save even if GPS is off or denied */
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
@@ -448,7 +448,7 @@ document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
 /* ---- records, sync, csv ---- */
-if(!localStorage.getItem(RK)&&localStorage.getItem('gwm_records'))ls.set(RK,JSON.parse(localStorage.getItem('gwm_records')).map(r=>({rec:r.rec,synced:false})));
+try{if(!localStorage.getItem(RK)&&localStorage.getItem('gwm_records'))ls.set(RK,JSON.parse(localStorage.getItem('gwm_records')).map(r=>({rec:r.rec,synced:false})))}catch(e){} // storage may be blocked on some phones; app must still open
 const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
 const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
 urlI.value=DEFAULT_URL;urlI.readOnly=true; // fixed live Apps Script URL; a typed one is never used
