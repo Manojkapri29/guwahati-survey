@@ -313,7 +313,8 @@ const autoCost=A=>num(A.s1_question7_cost)+num(A.s1_question9_fare)+num(A.s1_que
 const SCREEN_ID='ghat';
 const SCREEN_MODES=['bus','metro','rail','ipt','ghat','ferry']; // commuter modes that start with the local-resident screening
 const TOURIST={id:'tourist',name:'Tourist',sheet:'Tourist OD Kolkata',tourist:true,screen:true};
-const M=A=>(SCREEN_MODES.includes(A.mode)&&A.scr_local==='No')?TOURIST:(MODES.find(m=>m.id===A.mode)||MODES[0]);
+const TOURIST_SHEET={bus:'Tourist Bus Kolkata',ipt:'Tourist IPT Kolkata',ferry:'Tourist Ferry Kolkata',ghat:'Tourist Ghat Kolkata',metro:'Tourist Metro Kolkata',rail:'Tourist Rail Kolkata'};
+const M=A=>(SCREEN_MODES.includes(A.mode)&&A.scr_local==='No')?Object.assign({},TOURIST,{sheet:TOURIST_SHEET[A.mode]||TOURIST.sheet}):(MODES.find(m=>m.id===A.mode)||MODES[0]);
 /* A login for another city's survey is not used here (it would write to the wrong sheet). */
 const authHere=()=>{const a=ls.get(AUTH_KEY,null);return a&&(!a.survey||a.survey===CITY)?a:null};
 
