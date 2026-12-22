@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Water Metro OD-SP Survey · Guwahati</title>
 <meta name="theme-color" content="#f2f6ff">
-<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -935,7 +937,7 @@ function updateProgress(){const p=document.getElementById('prog');if(!p)return;c
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
 render();counts();showAuth(); // GPS not requested at load; location is not needed for saving
-if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 }
 </script>
 <style id="futuristic-theme">
