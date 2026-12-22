@@ -84,6 +84,7 @@ function doPost(e) {
     if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
     if (body.action === 'photo') return json(attachPhoto(body, who));
     if (body.action === 'verify') return json(verifyUids_(body, who));
+    if (body.action === 'headers') return json(writeHeaders_(body, who));
     const recs = (body.records || []).slice(0, MAX_BATCH);
     // Only the sheet write is serialized. Wait up to 90 s for the lock (6 min is the script run limit)
     // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
@@ -205,6 +206,32 @@ function writeRecords(recs, surveyorId, target, labels) {
     }
   });
   return { accepted: accepted, rejected: rejected };
+}
+
+// Writes row 1 (question text) and row 2 (column keys) to a response tab, but ONLY if row 2 is still empty.
+// Tabs that already have keys (e.g. the old Ferry tab) are never changed. Called once per phone by the app.
+function writeHeaders_(body, who) {
+  const name = String(body.sheet || '').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
+  if (!name || name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return { ok: false, error: 'not allowed' };
+  const keys = (body.keys || []).map(String);
+  const labels = (body.labels || []).map(String);
+  if (!keys.length || keys.length !== labels.length || keys.length > 1000 || keys[0] !== '_uid') return { ok: false, error: 'bad headers' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(90000)) return { ok: false, error: 'busy, retry' };
+  try {
+    const ss = targetSS(who.survey);
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    if (sh.getLastRow() >= 2 && sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].some(v => String(v).trim() !== '')) {
+      return { ok: true, headers: true, skipped: name };
+    }
+    if (sh.getMaxColumns() < keys.length) sh.insertColumnsAfter(sh.getMaxColumns(), keys.length - sh.getMaxColumns());
+    sh.getRange(1, 1, 1, keys.length).setValues([labels]);
+    sh.getRange(2, 1, 1, keys.length).setValues([keys]);
+    sh.setFrozenRows(2);
+    return { ok: true, headers: true, written: name, columns: keys.length };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Attaches ONE household photo to a record that is already in the sheet, matched by _uid.

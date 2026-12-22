@@ -798,6 +798,33 @@ F.addEventListener('submit',async e=>{e.preventDefault();
 document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('kol_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
+
+/* ---- sheet headers (one-time per device): row 1 = question text, row 2 = column keys, from this app's own spec ---- */
+const HDR_META=[['_uid','Unique ID of this response (internal)'],['sheet','Sheet / mode name this response belongs to'],['mode','Mode chosen in the app'],['start_time','Survey start time (UTC)'],['end_time','Survey saved time (UTC)'],['resp_id','Respondent ID (auto)'],['date','Date (auto)'],['day_type','Day'],['interviewer','Interviewer (write name; remembered until logout)'],['supervisor','Supervisor (fill once; remembered)']];
+const HDR_TAIL=[['start_ist','Survey start (India time)'],['end_ist','Survey saved (India time)'],['gps_lat','Surveyor GPS latitude (at save)'],['gps_lng','Surveyor GPS longitude (at save)'],['gps_accuracy_m','GPS accuracy (meters)'],['gps_time','GPS reading time'],['surveyor_id','Surveyor ID who saved this response']];
+function headerKeysOf_(A){const keys=[];const add=k=>{if(k&&keys.indexOf(k)<0)keys.push(k)};
+ spec(A).forEach(s=>(s.items||[]).forEach(it=>{if(!it)return;
+  if(it.ty==='flm')['mode','dist','time','wait','cost'].forEach(x=>add(it.k+'_'+x));
+  else if(it.ty==='pair'||it.ty==='pairc'){add(it.k+'_wait');add(it.k+'_ivt')}
+  else if(it.ty==='ladder'){add(it.k+'_base');MULT.forEach((_,i)=>add(it.k+'_'+(i+1)));add(it.k+'_accept_mult');add(it.k+'_accept_value')}
+  keysOf(it).forEach(add)}));
+ return keys}
+/* Builds {sheet name: {keys, labels}} for every Guwahati response tab. Labels come from LABELS (same text the app sends on each save). */
+function headerPlan_(){const plan={};const put=(sheet,A)=>{const meta=HDR_META.concat(HDR_TAIL);const mk=meta.map(x=>x[0]);const body=headerKeysOf_(A).filter(k=>mk.indexOf(k)<0);const keys=HDR_META.map(x=>x[0]).concat(body,HDR_TAIL.map(x=>x[0]));
+  const lab={};meta.forEach(([k,l])=>{lab[k]=l});
+  plan[sheet]={keys:keys,labels:keys.map(k=>lab[k]||LABELS[k]||k)}};
+ put('OD SP Bus Commuter',{mode:'bus',scr_local:'Yes'});put('OD SP IPT Commuter',{mode:'ipt',scr_local:'Yes'});put('OD SP Ferry Commuter',{mode:'ferry',scr_local:'Yes'});put('OD SP Ghat_AN',{mode:'ghat',scr_local:'Yes'});put('OD SP Metro Commuter',{mode:'metro',scr_local:'Yes'});put('OD SP Rail Commuter',{mode:'rail',scr_local:'Yes'});
+ put('Tourist OD Guwahati',{mode:'tourist'});put('Household Diary Guwahati',{mode:'hh',hh_people:'8'});
+ [['bus','Bus'],['ipt','IPT'],['ferry','Ferry'],['ghat','Ghat'],['metro','Metro'],['rail','Rail']].forEach(([m,n])=>put('Tourist '+n+' Guwahati',{mode:m,scr_local:'No'}));
+ return plan}
+/* Sends the header plan once per device. Retries next sync if the server does not confirm (older Apps Script without this action). */
+async function sendHeaders_(url,au){if(ls.get('gwm_hdr_v1',false))return;
+ try{const plan=headerPlan_();
+  for(const sheet of Object.keys(plan)){
+   const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'headers',id:au.id,pin:au.pin,target:CITY,sheet:sheet,keys:plan[sheet].keys,labels:plan[sheet].labels})});
+   const j=JSON.parse(await res.text());if(!j.ok||j.headers!==true)return}
+  ls.set('gwm_hdr_v1',true)}catch(e){}}
+
 /* ---- records, sync, csv ---- */
 const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
 const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
@@ -811,6 +838,7 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy){again=true;const s=document.getElementById('sm');s.hidden=false;s.textContent='Already syncing, please wait...';return}busy=true;clearTimeout(retryT);
+ await sendHeaders_(url,au);
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='';
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
