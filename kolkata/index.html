@@ -152,7 +152,7 @@ const CONFIG={BATCH:5};
 const RK='kol_records';
 const CITY="kolkata", CITY_NAME="Kolkata", PREFIX="KOL";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
-const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Activity", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam", "Parking", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Kolkata", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
+const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Activity", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam", "Parking", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam on the way to the ferry terminal", "Parking availability at terminal", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Kolkata", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
 const MODE_CODES=["1 Walk", "2 Bicycle", "3 Cycle-rickshaw", "4 E-rickshaw / toto", "5 Auto", "6 Two-wheeler", "7 Car", "8 Taxi / app cab", "9 Bike taxi", "10 Shared taxi / van", "11 Govt bus", "12 Private / mini bus", "13 Metro", "14 Local train", "15 Tram", "16 Ferry / launch", "17 Boat", "18 Other"];
 const TERM=["Shalimar Ghat", "Golabari", "Princep Ghat", "Ahirtola", "Babughat Ferry", "Shovabazaar", "Ramkrishnapur Ferry Ghat", "Bag bazaar", "Shipping Ferry Ghat", "Kashipur", "Fairlie", "Belur Math", "Armenian", "Kutighat / Baranagar", "Howrah Station Jetty", "Dakhshineshwar"];
 const LIK=["No", "Probably not", "Not sure", "Probably", "Yes"];
@@ -311,7 +311,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const autoCost=A=>num(A.s1_question7_cost)+num(A.s1_question9_fare)+num(A.s1_question8_cost);
 const SCREEN_ID='ghat';
-const SCREEN_MODES=['bus','metro','rail','ipt','ghat']; // commuter modes that start with the local-resident screening
+const SCREEN_MODES=['bus','metro','rail','ipt','ghat','ferry']; // commuter modes that start with the local-resident screening
 const TOURIST={id:'tourist',name:'Tourist',sheet:'Tourist OD Kolkata',tourist:true,screen:true};
 const M=A=>(SCREEN_MODES.includes(A.mode)&&A.scr_local==='No')?TOURIST:(MODES.find(m=>m.id===A.mode)||MODES[0]);
 /* A login for another city's survey is not used here (it would write to the wrong sheet). */
@@ -526,6 +526,72 @@ function ferrySpec(A){return [
  {sec:'Ferry use',items:[
   {k:'fer_comf',n:28,t:'How comfortable are you travelling by boat / ferry?',ty:'radio',o:['Not at all','A little','Fairly','Very']},
   {k:'fer_bike',n:29,t:'If there is no bicycle / bike transport facility in the AC ferry, will you use it for this trip?',ty:'radio',o:LIK3},
+  {k:'fer_monsoon',n:30,t:'Would you use the ferry in the monsoon months (June to September)?',ty:'radio',o:['Yes, the same','Less often','No']}]},
+ {sec:'About you',items:[
+  {k:'ab_question1_gender',n:1,t:'Gender',ty:'radio',o:['Male','Female','Other'],req:1},
+  {k:'ab_question2_age',n:2,t:'Age group',ty:'radio',o:['18–30','31–45','46–60','Above 60'],req:1},
+  {k:'ab_question3_occ',n:3,t:'Occupation',ty:'radio',o:['Service','Business','Student','Homemaker','Labour','Retired','Other']},
+  {k:'ab_question3_other',t:'Occupation: Other, specify',ty:'text',show:A=>A.ab_question3_occ==='Other'},
+  {k:'ab_question4_income',n:4,t:'Monthly household income',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
+  {k:'ab_question5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}
+]}
+/* ---- Ferry form, follows the Kolkata Excel 'OD SP Ferry Commuter' sheet ---- */
+const FER_TERM=["Shalimar Ghat","Golabari","Prinsep Ghat","Ahirtola","Babughat Ferry","Shovabazaar","Ramkrishnapur Ferry Ghat","Bagbazar","Shipping Ferry Ghat","Kashipur","Fairlie","Belur Math","Armenian","Kutighat / Baranagar","Howrah Station Jetty","Dakshineswar"];
+const FER_PURPOSE=['Work','Business / trade','Education','Shopping','Religious','Leisure','Health','Social visit','Return home','Other'];
+const FER_WHY=['Faster','Cheaper','Reliable','Comfortable','Safe','No traffic','Only option','Free','Other'];
+const FER_PROB=['Traffic jam on the way to the ferry terminal','Parking availability at terminal','Crowded ferry','Long wait','Cost','Safety','Too hot/ too cold','No Problem','Other'];
+const FER_ATTR=['Lower cost / fare','Reduction in total journey time','Less waiting time','More comfort, convenience and safety','Other','Nothing'];
+function ferrySpec(A){return [
+ {sec:'Screening',items:[
+  {k:'scr_local',n:0,t:'Are you a local resident? (Continue only if YES, go to Tourist Form if NO)',ty:'radio',o:['Yes','No'],req:1}]},
+ DETAILS_SEC,
+ {sec:'Section A – Trip details',items:[
+  {k:'fer_question1',n:1,t:'Coming From (place + landmark)',ty:'text',req:1},
+  {k:'fer_question2',n:2,t:'Going To (place + landmark)',ty:'text',req:1},
+  {k:'fer_question3',n:3,t:'Trip purpose',ty:'radio',o:FER_PURPOSE,req:1},
+  {k:'fer_question3_o',t:'Trip purpose: Other, specify',ty:'text',show:A=>A.fer_question3==='Other'},
+  {k:'fer_question4',n:4,t:'How often do you make this trip?',ty:'radio',o:['Daily','2–3 times a week','Weekly','Monthly','Rarely','First time'],req:1},
+  {k:'fer_question5',n:5,t:'How many people are travelling with you?',ty:'number'},
+  {k:'fer_question6',n:6,t:'What time do you start this journey?',ty:'radio',o:TIME_CAT,req:1},
+  {k:'fer_fare',n:7,t:'Ferry fare, one way (Rs)',ty:'number',req:1}]},
+ {sec:'Today (by ferry)',items:[
+  {k:'fer_question10',n:'8A/8B',t:'Ferry: waiting time (min) and time on board the ferry (min)',ty:'pairc',o:WAIT_CAT},
+  {k:'fer_question7',n:9,t:'From the origin to the ferry terminal (first mile)',ty:'flm'},
+  {k:'fer_question8',n:10,t:'From the ferry terminal to the destination (last mile)',ty:'flm'},
+  {k:'fer_question11',n:11,t:'Why do you use the ferry? (can choose upto 2)',ty:'check',max:2,o:FER_WHY},
+  {k:'fer_question11_o',t:'Why: Other, specify',ty:'text',show:A=>(A.fer_question11||'').split('; ').includes('Other')},
+  {k:'fer_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
+  {k:'fer_lug',n:13,t:'Luggage or goods carried',ty:'radio',o:['None','Small bag','Heavy load / goods']},
+  {k:'fer_veh',n:14,t:'Are you taking a vehicle on the boat for this trip?',ty:'radio',o:['None','Bicycle','Two-wheeler']},
+  {k:'fer_veh_chg',n:15,t:'If a vehicle is taken: charge paid for the vehicle, one way (Rs)',ty:'number',show:A=>!!A.fer_veh&&A.fer_veh!=='None'},
+  {k:'fer_veh_freq',t:'How often you carry it',ty:'radio',o:['Every trip','Sometimes'],show:A=>!!A.fer_veh&&A.fer_veh!=='None'},
+  {k:'fer_prob',n:16,t:'Main problem on this trip',ty:'radio',o:FER_PROB,req:1},
+  {k:'fer_prob_o',t:'Problem: Other, specify',ty:'text',show:A=>A.fer_prob==='Other'}]},
+ {sec:'Rate the present boat service',items:[
+  {k:'fer_rate',n:'17–23',t:'Rate the present boat service',ty:'rate',rows:['How often boats come','Running on time','Safety','Seats and comfort','Ghat cleanliness and toilets','Getting to the ghat','Ticket price']}]},
+ {sec:'Terminals',items:[
+  {k:'fer_to',n:24,t:'Nearest ferry terminal to origin',ty:'select',o:FER_TERM,req:1},
+  {k:'fer_td',n:25,t:'Nearest ferry terminal to destination',ty:'select',o:FER_TERM,req:1}]},
+ {sec:'Section B – Willingness to shift',items:[
+  {k:'fer_wil',n:26,t:A=>`Are you willing to consider upgrading if an AC ferry were available between ${A.fer_to||'________'} and ${A.fer_td||'________'}?`,ty:'radio',o:LIK3,req:1},
+  {k:'fer_wil_why',t:'If No / Not sure/ Maybe: why?',ty:'radio',o:['Terminal / ghat too far','Higher fare','AC not required','Other'],show:A=>['No','Not sure/ Maybe'].includes(A.fer_wil)},
+  {k:'fer_wil_o',t:'Other, specify',ty:'text',show:A=>A.fer_wil_why==='Other'&&['No','Not sure/ Maybe'].includes(A.fer_wil)}]},
+ {sec:'Section C – What would make you shift?',items:[
+  {k:'fer_attr',n:27,t:'What would attract you to shift to the AC ferry? (choose 1 major factor)',ty:'radio',o:FER_ATTR,req:1},
+  {k:'fer_attr_o',t:'Other, specify',ty:'text',show:A=>A.fer_attr==='Other'},
+  {k:'fer_red',t:'By how much should the journey time reduce?',ty:'radio',o:RED_OPT,show:A=>A.fer_attr==='Reduction in total journey time'},
+  {k:'fer_wait',t:'How much waiting time would be acceptable to you?',ty:'radio',o:WAIT_OPT,show:A=>A.fer_attr==='Less waiting time'},
+  {k:'fer_farew',t:'How much fare are you willing to pay for the ferry?',ty:'radio',o:FARE_OPT,show:A=>A.fer_attr==='Lower cost / fare'},
+  {k:'fer_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:FAC_LIST,show:A=>A.fer_attr==='More comfort, convenience and safety'},
+  {k:'fer_fac_o',t:'Facilities: Other, specify',ty:'text',show:A=>A.fer_attr==='More comfort, convenience and safety'&&(A.fer_fac||'').split('; ').includes('Other')},
+  {k:'sp_f_red',t:'SP cost game: reduced journey time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the AC ferry?',show:A=>A.fer_attr==='Reduction in total journey time'},
+  {k:'sp_f_wait',t:'SP cost game: waiting time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired waiting time, along with AC and good waiting facilities. Will you shift to the AC ferry?',show:A=>A.fer_attr==='Less waiting time'},
+  {k:'sp_f_fare',t:'SP time game: fare (continue until the respondent says YES)',ty:'ladder',kind:'time',tail:'but you will get your desired fare, along with AC and good waiting facilities. Will you shift to the AC ferry?',show:A=>A.fer_attr==='Lower cost / fare'},
+  {k:'sp_f_fac',t:'SP cost game: facilities (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired facilities. Will you shift to the AC ferry?',show:A=>A.fer_attr==='More comfort, convenience and safety'},
+  {k:'sp_f_oth',t:'SP cost game: other improvement (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired improvement (as specified in Q27), along with AC and good waiting facilities. Will you shift to the AC ferry?',show:A=>A.fer_attr==='Other'}]},
+ {sec:'Ferry use',items:[
+  {k:'fer_comf',n:28,t:'How comfortable are you travelling by boat / ferry?',ty:'radio',o:['Not at all','A little','Fairly','Very']},
+  {k:'fer_bike',n:29,t:'If there is no bicycle/ bike transport facility in the AC ferry, will you use it for this trip?',ty:'radio',o:LIK3},
   {k:'fer_monsoon',n:30,t:'Would you use the ferry in the monsoon months (June to September)?',ty:'radio',o:['Yes, the same','Less often','No']}]},
  {sec:'About you',items:[
   {k:'ab_question1_gender',n:1,t:'Gender',ty:'radio',o:['Male','Female','Other'],req:1},
