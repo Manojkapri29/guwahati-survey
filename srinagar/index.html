@@ -111,7 +111,7 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 @media(max-width:600px){.grid5{grid-template-columns:1fr 1fr}.grid5 .m{grid-column:1/-1}.grid5 span.h{display:none}.two{grid-template-columns:1fr}.rate{font-size:12px}}
 </style>
 <main>
-<div id="geoBanner" class="geo-banner" hidden><b>Please turn on location</b> <span id="geoMsg"></span> <button type="button" id="geoBtn">Allow location</button></div>
+<div id="geoBanner" class="geo-banner" hidden><b>Location required</b> <span id="geoMsg"></span> <button type="button" id="geoBtn">Allow location</button></div>
   <form id="f" novalidate></form>
   <p id="msg" role="status" class="note" hidden></p>
   <button class="btn pri" id="bSave" form="f" type="submit" style="width:100%;margin-top:4px;min-height:52px">Save response</button>
@@ -880,7 +880,7 @@ async function verifySynced(R,url,au){try{
 async function freeSpace(R){for(const r of R){const h=r.rec&&r.rec.hh_photo;if(h&&/^data:/.test(h)){try{await PHT.put(r.rec._uid,h);r.rec.hh_photo='stored'}catch(e){}}}await archiveOld(R)}
 async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);const extra=done.length-100;if(extra<=0)return;const move=done.slice(0,extra);try{await ARCH.put(move.map(r=>r.rec))}catch(e){return}const ids=new Set(move.map(r=>r.rec._uid));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].rec._uid))R.splice(i,1)}
 async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)
-const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
+ const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
