@@ -785,7 +785,7 @@ const LABELS=(()=>{const L={},tx=(it,a)=>{try{return typeof it.t==='function'?it
   keysOf(it).forEach(k=>{if(!(k in L))L[k]=base});
  })));Object.keys(L).forEach(k=>{let m=k.match(/^hh_p(\d)_/),t=k.match(/^tr_question19_p(\d+)_(\d+)_/);if(m)L[k]="Member "+m[1]+" - "+L[k];else if(t)L[k]="Person "+t[1]+", leg "+t[2]+" - "+L[k]}); return L})();
 F.addEventListener('submit',async e=>{e.preventDefault();
- /* location is optional: save even if GPS is off or denied */
+ if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
