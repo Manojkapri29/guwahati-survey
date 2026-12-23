@@ -860,7 +860,9 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
   }catch(e){if(e.auth){authErr=e.message;break}why=why||e.message;break}
  }
  const pl=R.filter(r=>r.synced&&r.rec.hh_photo).length;
- const rq=await verifySynced(R,url,au);await archiveOld(R);ls.set(RK,R);busy=false;counts();
+ const had=R.map(r=>r.rec._uid);const rq=await verifySynced(R,url,au);await archiveOld(R);const keep=new Set(R.map(r=>r.rec._uid)),gone=new Set(had.filter(u=>!keep.has(u)));
+ const cur=ls.get(RK,[]);ls.set(RK,R.concat(cur.filter(r=>!keep.has(r.rec._uid)&&!gone.has(r.rec._uid)))); // keep records saved while this sync was running
+ busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
  if(fail||pl||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
