@@ -902,7 +902,7 @@ async function verifySynced(R,url,au){try{
 // Frees phone storage before giving up on a save: moves old base64 photos to IndexedDB, then archives synced records.
 async function freeSpace(R){for(const r of R){const h=r.rec&&r.rec.hh_photo;if(h&&/^data:/.test(h)){try{await PHT.put(r.rec._uid,h);r.rec.hh_photo='stored'}catch(e){}}}await archiveOld(R)}
 async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);const extra=done.length-100;if(extra<=0)return;const move=done.slice(0,extra);try{await ARCH.put(move.map(r=>r.rec))}catch(e){return}const ids=new Set(move.map(r=>r.rec._uid));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].rec._uid))R.splice(i,1)}
-async function csv(){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])];const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
+async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 // Older iPhones (iOS before 15.4) have no dialog.showModal(); open it with the open attribute there.
@@ -911,9 +911,9 @@ document.getElementById('bClose').addEventListener('click',()=>{if(dlg.close)dlg
 document.getElementById('bSync').addEventListener('click',()=>{const s=document.getElementById('sm');s.hidden=false;s.textContent='Syncing... please wait.';sync().catch(e=>{busy=false;s.textContent='Sync error: '+(e&&e.message||e)+'. Tap Sync now again.'})});
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
-document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_survey_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
- const t=document.getElementById('csvbox');t.value=await csv();t.hidden=false});
-document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csv();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
+document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csv(M(A).sheet)],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_'+M(A).sheet.replace(/ /g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
+ const t=document.getElementById('csvbox');t.value=await csv(M(A).sheet);t.hidden=false});
+document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csv(M(A).sheet);t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
