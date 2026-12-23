@@ -902,7 +902,8 @@ async function verifySynced(R,url,au){try{
 // Frees phone storage before giving up on a save: moves old base64 photos to IndexedDB, then archives synced records.
 async function freeSpace(R){for(const r of R){const h=r.rec&&r.rec.hh_photo;if(h&&/^data:/.test(h)){try{await PHT.put(r.rec._uid,h);r.rec.hh_photo='stored'}catch(e){}}}await archiveOld(R)}
 async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);const extra=done.length-100;if(extra<=0)return;const move=done.slice(0,extra);try{await ARCH.put(move.map(r=>r.rec))}catch(e){return}const ids=new Set(move.map(r=>r.rec._uid));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].rec._uid))R.splice(i,1)}
-async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
+async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)
+ const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
 // Older iPhones (iOS before 15.4) have no dialog.showModal(); open it with the open attribute there.
