@@ -85,6 +85,7 @@ function doPost(e) {
     if (body.action === 'photo') return json(attachPhoto(body, who));
     if (body.action === 'verify') return json(verifyUids_(body, who));
     if (body.action === 'headers') return json(writeHeaders_(body, who));
+    if (body.action === 'export') return json(exportTab_(body, who));
     const recs = (body.records || []).slice(0, MAX_BATCH);
     // Only the sheet write is serialized. Wait up to 90 s for the lock (6 min is the script run limit)
     // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
@@ -118,6 +119,19 @@ function checkLogin(id, pin) {
   // No lock and no wrong-PIN counter: one ID is shared by a whole team, so one mistyped PIN must never block everyone.
   if (String(rows[idx][1]).trim() !== String(pin || '').trim()) return { ok: false, error: 'wrong PIN' };
   return { ok: true, id: String(rows[idx][0]).trim(), name: name, survey: survey };
+}
+
+// Exports one response tab exactly as the sheet shows it: row 1 = question text, row 2 = keys, then responses.
+// Needs the surveyor's own ID + PIN (checked in doPost). Read only: nothing is written to the sheet.
+function exportTab_(body, who) {
+  const name = String(body.sheet || '');
+  if (!name || name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return { ok: false, error: 'not allowed' };
+  const sh = targetSS(who.survey).getSheetByName(name);
+  if (!sh || sh.getLastRow() < 1 || sh.getLastColumn() < 1) return { ok: false, error: 'no such tab' };
+  // getDisplayValues = the text the sheet shows (dates, HYPERLINK "Open", numbers as typed).
+  const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
+  const esc = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return { ok: true, sheet: name, csv: vals.map(r => r.map(esc).join(',')).join('\r\n') };
 }
 
 // Creates the Surveyors tab with headers on first use. PIN column is plain text so "0123" keeps its zeros.
