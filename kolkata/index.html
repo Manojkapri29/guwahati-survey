@@ -142,6 +142,7 @@ dialog::backdrop{background:#0008}
     <button class="btn pri" type="button" id="bSync">Sync now</button>
     <button class="btn" type="button" id="bCsv">Download CSV</button>
     <button class="btn" type="button" id="bCopy">Copy CSV</button>
+    <select id="selTab"></select><button class="btn" type="button" id="bTabCsv">Tab CSV (sheet jaisa)</button>
   </div>
   <p id="sm" class="note" hidden></p>
   <div class="rl" id="rl"></div>
@@ -927,6 +928,10 @@ const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
 document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csvFor()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_all_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
  const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false});
+// Per-tab export (Apps Script "export"): sheet jaisa CSV, row 1 = labels, row 2 = keys. Sirf synced records.
+function fillTabs(){const s=document.getElementById('selTab');if(s.options.length)return;const names=[...new Set(['Household Diary Kolkata',...MODES.map(m=>m.sheet),...Object.values(TOURIST_SHEET||{}),TOURIST.sheet])];names.forEach(n=>{const o=document.createElement('option');o.value=o.textContent=n;s.appendChild(o)})}
+fillTabs();
+document.getElementById('bTabCsv').addEventListener('click',async()=>{const s=document.getElementById('sm'),tab=document.getElementById('selTab').value;s.hidden=false;s.textContent='Downloading '+tab+' from server...';try{const pend=ls.get(RK,[]).filter(r=>!r.synced).length;const txt=await csvFromServer(tab);const b=new Blob(['\uFEFF'+txt],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_'+tab.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();s.textContent='Downloaded '+tab+'. '+(pend?pend+' phone record(s) not synced yet, so not in this file. Sync first.':'All phone records are synced.')}catch(e){s.textContent='Tab CSV error: '+(e&&e.message||e)}});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
