@@ -1,5 +1,5 @@
 ﻿// Offline shell for the survey. Bump VERSION whenever index.html changes.
-const VERSION = 'gwm-v110';
+const VERSION = 'gwm-v111';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });

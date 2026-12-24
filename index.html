@@ -365,7 +365,7 @@ function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);con
   {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order) (Choose from bubbles)',ty:'places',opts:PLACES_TOUR},
   {k:'tr_legs',t:"How many legs in today's plan? (1–6)",ty:'radio',o:['1','2','3','4','5','6']},
   {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3,persons:true},
-  {k:'tr_question23',n:9,t:'Mode to the next place (code)',ty:'select',o:MODE_CODES},
+  {k:'tr_question23',n:9,t:'Mode to the next place (code)',ty:'select',o:MODE_CODES,req:1},
   {k:'tr_question24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
   {k:'tr_question25',n:11,t:'Boat or Ferry ride taken on this trip?',ty:'radio',o:['Yes','No']},
   {k:'tr_question25_w',t:'Where?',ty:'text',show:A=>A.tr_question25==='Yes'},
