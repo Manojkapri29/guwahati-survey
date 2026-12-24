@@ -653,15 +653,19 @@ function markStart(){if(!START&&GEO.status==='ok')START={lat:GEO.lat,lng:GEO.lng
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
  g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (allow location in phone/browser)':GEO.status==='unavailable'?'GPS signal not found':'GPS off';
  g.classList.toggle('warn',GEO.status!=='ok');geoBanner()}
-function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const fe=document.getElementById('f');if(fe)fe.inert=GEO.status!=='ok';document.body.classList.toggle('gps-locked',GEO.status!=='ok');const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Allow location for this site in your phone or browser settings, then reload the page.':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
+function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const fe=document.getElementById('f');if(fe)fe.inert=GEO.status!=='ok';document.body.classList.toggle('gps-locked',GEO.status!=='ok');const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Location is blocked for this site. Chrome: tap the lock icon in the address bar > Permissions > Location > Allow. Then reload the page. (If you opened this link inside WhatsApp or another app, open it in Chrome instead.)':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
  GEO.status='wait';geoPill();
  const onOk=p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()};
  const onErr=e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()};
  navigator.geolocation.watchPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
  /* keep asking while GPS is off, so the form opens as soon as the phone allows location (no reload needed) */
- setInterval(()=>{if(GEO.status!=='ok')navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000})},5000);
- document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,timeout:20000})})}
+ /* Low-end phones: if high accuracy times out, try network location (faster). A denied permission is not retried (the browser will not ask again). */
+ const tryFix=hi=>navigator.geolocation.getCurrentPosition(onOk,e=>{if(e.code===1){onErr(e);return}if(hi){tryFix(false);return}onErr(e)},{enableHighAccuracy:hi,maximumAge:hi?0:60000,timeout:hi?15000:25000});
+ setInterval(()=>{if(GEO.status!=='ok'&&GEO.status!=='denied')tryFix(true)},5000);
+ /* Back from phone Settings or another app: ask again straight away, no reload needed */
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GEO.status!=='ok')tryFix(true)});
+ document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();tryFix(true)})}
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
