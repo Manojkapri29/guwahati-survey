@@ -927,7 +927,7 @@ async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);c
 /* Download/Copy CSV: the sheet's own rows from the server (same text as the sheet). If the server is not reachable, this phone's copy is used. */
 async function csvFromServer(sheet){const au=authHere();if(!au)throw new Error('log in first');
  const res=await fetch(DEFAULT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'export',id:au.id,pin:au.pin,target:CITY,sheet})});
- const j=JSON.parse(await res.text());if(!j.ok)throw new Error(j.error||'export failed');return j.csv}
+ const j=JSON.parse(await res.text());if(!j.ok)throw new Error(j.error||'export failed');if(typeof j.csv!=='string')throw new Error('server ne CSV nahi bheja, Apps Script purana ho sakta hai');return j.csv}
 async function csvFor(){const sheet=M(A).sheet;try{return await csvFromServer(sheet)}catch(e){say('Sheet ki copy nahi mili ('+e.message+'). Is phone ki copy dikh rahi hai.');return csv(sheet)}}
 async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)
  const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
