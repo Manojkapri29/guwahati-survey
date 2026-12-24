@@ -945,7 +945,7 @@ window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
-render();counts();showAuth(); // GPS not requested at load; location is not needed for saving
+render();counts();showAuth();startGeo(); // GPS required: form stays locked until location is on
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 }
 </script>
