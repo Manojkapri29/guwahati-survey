@@ -791,7 +791,8 @@ const dlg=document.getElementById('dlg'),urlI=document.getElementById('url');
 const DEFAULT_URL='https://script.google.com/macros/s/AKfycbxdlW2_r5yPynL-CUxHWkT5MKWKrF4ros669T01kYicTwIfMjzzYWKWQDoTdTSIemaw-A/exec';
 urlI.value=DEFAULT_URL;urlI.readOnly=true; // fixed live Apps Script URL; a typed one is never used
 function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
- document.getElementById('stat').textContent=R.length+' saved';const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
+ ARCH.all().catch(()=>[]).then(a=>{document.getElementById('stat').textContent=(R.length+a.length)+' saved'}); // 100 se purane synced records ARCH (IndexedDB) mein hain, unhe bhi ginte hain
+ const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_question1_from)} → ${esc(r.rec.s1_question2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
 let busy=false,again=false,retryT=0,backoff=5000;
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
