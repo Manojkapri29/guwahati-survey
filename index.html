@@ -648,11 +648,12 @@ function geoPill(){const g=document.getElementById('geo');if(!g)return;
 function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const fe=document.getElementById('f');if(fe)fe.inert=GEO.status!=='ok';document.body.classList.toggle('gps-locked',GEO.status!=='ok');const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Allow location for this site in your phone or browser settings, then reload the page.':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
  GEO.status='wait';geoPill();
- navigator.geolocation.watchPosition(
-  p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},
-  e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()},
-  {enableHighAccuracy:true,maximumAge:15000,timeout:20000});
- document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();navigator.geolocation.getCurrentPosition(p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()},e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()},{enableHighAccuracy:true,timeout:20000})})}
+ const onOk=p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()};
+ const onErr=e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()};
+ navigator.geolocation.watchPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+ /* keep asking while GPS is off, so the form opens as soon as the phone allows location (no reload needed) */
+ setInterval(()=>{if(GEO.status!=='ok')navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000})},5000);
+ document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,timeout:20000})})}
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
