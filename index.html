@@ -928,7 +928,8 @@ async function archiveOld(R){const done=R.filter(r=>r.synced&&!r.rec.hh_photo);c
 async function csvFromServer(sheet){const au=authHere();if(!au)throw new Error('log in first');
  const res=await fetch(DEFAULT_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'export',id:au.id,pin:au.pin,target:CITY,sheet})});
  const j=JSON.parse(await res.text());if(!j.ok)throw new Error(j.error||'export failed');if(typeof j.csv!=='string')throw new Error('server ne CSV nahi bheja, Apps Script purana ho sakta hai');return j.csv}
-async function csvFor(){const sheet=M(A).sheet;try{return await csvFromServer(sheet)}catch(e){say('Sheet ki copy nahi mili ('+e.message+'). Is phone ki copy dikh rahi hai.');return csv(sheet)}}
+// CSV = sab saved forms (sab modes), is phone ki copy se. Pehle sirf current mode ki sheet jati thi, isliye dusre modes ke forms 0 aate the.
+async function csvFor(){return csv()}
 async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>({rec,synced:true})),...ls.get(RK,[])].filter(r=>!only||r.rec.sheet===only); // only = one mode's sheet; omitted = everything (backup)
  const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -939,7 +940,7 @@ document.getElementById('bClose').addEventListener('click',()=>{if(dlg.close)dlg
 document.getElementById('bSync').addEventListener('click',()=>{const s=document.getElementById('sm');s.hidden=false;s.textContent='Syncing... please wait.';sync().catch(e=>{busy=false;s.textContent='Sync error: '+(e&&e.message||e)+'. Tap Sync now again.'})});
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
-document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csvFor()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gwm_'+M(A).sheet.replace(/ /g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
+document.getElementById('bCsv').addEventListener('click',async()=>{const b=new Blob(['﻿'+await csvFor()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='gwm_all_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();
  const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
