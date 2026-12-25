@@ -165,6 +165,8 @@ function writeRecords(recs, surveyorId, target, labels) {
     if (r.start_time) r.start_ist = ist(r.start_time);
     if (r.end_time) r.end_ist = ist(r.end_time);
     const name = String(r.sheet || 'Responses').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
+    // Never write survey answers into the PIN tab or the other reserved tabs (same list as the other handlers).
+    if (name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') { rejected.push({ _uid: String(r._uid), reason: 'reserved tab name' }); return; }
     (groups[name] = groups[name] || []).push(r);
   });
   const accepted = [];

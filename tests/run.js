@@ -194,9 +194,8 @@ test('export refuses the Surveyors tab', () => {
   assert.strictEqual(call('exportTab_({sheet:"Surveyors"}, {survey:"guwahati"})').ok, false);
 });
 
-test('KNOWN GAP: writeRecords must refuse to write into the Surveyors tab', () => {
-  // Attach/headers/export already block this name. writeRecords does not, so a record
-  // with sheet "Surveyors" would write into the PIN tab. Expected to FAIL until step 2.
+test('writeRecords refuses to write into the Surveyors tab', () => {
+  // Attach/headers/export already block this name; writeRecords must block it too.
   const { ctx, call } = loadCodeGs();
   seed(ctx, 'SURV-TEST-0001', '4321');
   const out = call(`writeRecords([${JSON.stringify(rec(UID1, { sheet: 'Surveyors' }))}], "S1", "guwahati", {})`);
