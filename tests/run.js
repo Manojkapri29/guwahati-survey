@@ -264,6 +264,32 @@ test('netFetch aborts a request that never gets an answer', async () => {
   }
 });
 
+// Guwahati app: its own storage keys, so it never shares a queue or draft with the Kolkata app (same origin).
+test('Guwahati app uses its own gwm_ keys for queue, draft and language', () => {
+  const html = read('index.html');
+  assert.ok(html.includes("const RK='gwm_records'"));
+  for (const k of ["'kol_draft'", "'kol_keep'", "'kol_lang'"]) assert.ok(!html.includes(k), k + ' must not be used by the Guwahati app');
+  assert.strictEqual((html.match(/'kol_records'/g) || []).length, 2, "'kol_records' only in the one-time move (read + write)");
+});
+
+test('one-time move sends only Guwahati records out of the shared Kolkata queue', () => {
+  const html = read('index.html');
+  const lsLine = /^const ls=.*$/m.exec(html)[0];
+  const moveLine = /^\(function moveOwnOldRecords.*$/m.exec(html)[0];
+  const store = { kol_records: JSON.stringify([
+    { rec: { _uid: 'g1', resp_id: 'GWM-S01-261225-100000-AAAA' }, synced: false },
+    { rec: { _uid: 'k1', resp_id: 'KOL-KOL01-261226-100000-BBBB' }, synced: false },
+  ]) };
+  const ctx = { RK: 'gwm_records', localStorage: {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  } };
+  vm.createContext(ctx);
+  vm.runInContext(lsLine + '\n' + moveLine, ctx);
+  assert.deepStrictEqual(JSON.parse(store.gwm_records).map(r => r.rec._uid), ['g1']);
+  assert.deepStrictEqual(JSON.parse(store.kol_records).map(r => r.rec._uid), ['k1']);
+});
+
 // ---------- runner ----------
 (async () => {
   let pass = 0, fail = 0;

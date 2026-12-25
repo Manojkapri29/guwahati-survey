@@ -153,7 +153,8 @@ dialog::backdrop{background:#0008}
 {
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
 const CONFIG={BATCH:5};
-const RK='kol_records';
+// Storage keys are this app's own ('gwm_'). The Kolkata app runs on the same origin and used to share 'kol_*' keys, so Guwahati and Kolkata records and drafts got mixed.
+const RK='gwm_records';
 const CITY="guwahati", CITY_NAME="Guwahati", PREFIX="GWM";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
 const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Activity", "sheet": "OD SP Ghat_AN", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam", "Parking", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Guwahati", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Guwahati", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
@@ -302,9 +303,9 @@ function bnDynamic(s){
  if(!m)return null;
  return `আপনি কি ${m[1]==='shifting'?'সৰি যোৱাৰ':'আপগ্ৰেড কৰাৰ'} কথা ভাবিব যদি ${TERM_BN(m[3])} আৰু ${TERM_BN(m[4])}ৰ মাজত ${m[2]?'এচি ':''}ফেৰী চলে?`;
 }
-let BI=(()=>{try{return JSON.parse(localStorage.getItem('kol_lang'))||'both'}catch(e){return 'both'}})(); // 'both' = English + Assamese, 'en' = English only
+let BI=(()=>{try{return JSON.parse(localStorage.getItem('gwm_lang'))||'both'}catch(e){return 'both'}})(); // 'both' = English + Assamese, 'en' = English only
 const tr=s=>{if(BI!=='both')return esc(s);const b=BN[s]||bnDynamic(s);return b?`${esc(s)}<span class="bn"> / ${esc(b)}</span>`:esc(s)};
-function setLang(v){BI=v;ls.set('kol_lang',v);render()}
+function setLang(v){BI=v;ls.set('gwm_lang',v);render()}
 function langBar(){const m=document.getElementById('modes');if(!m)return;
  if(!document.getElementById('langbar')){const d=document.createElement('div');d.id='langbar';d.className='langbar';
   d.innerHTML='<button type="button" data-lang="both">English + অসমীয়া</button><button type="button" data-lang="en">English only</button>';m.after(d)}
@@ -313,6 +314,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+/* One-time move: Guwahati responses saved before this change sit in the old shared queue (the Kolkata key). Move only the GWM- ones to this app's queue, leave Kolkata's (KOL-) ones where they are. Written to the new key first, so nothing is lost if the old one fails. */
+(function moveOwnOldRecords(){try{const old=ls.get('kol_records',null);if(!Array.isArray(old))return;const isGwm=r=>/^GWM-/.test(String(r&&r.rec&&r.rec.resp_id||''));const mine=old.filter(isGwm);if(!mine.length)return;const cur=ls.get(RK,[]);const seen=new Set(cur.map(r=>r.rec&&r.rec._uid));const add=mine.filter(r=>!seen.has(r.rec&&r.rec._uid));if(!ls.set(RK,cur.concat(add)))return;ls.set('kol_records',old.filter(r=>!isGwm(r)))}catch(e){}})();
 const autoCost=A=>num(A.s1_question7_cost)+num(A.s1_question9_fare)+num(A.s1_question8_cost);
 const SCREEN_ID='ghat';
 const SCREEN_MODES=['bus','metro','rail','ipt','ghat','ferry']; // commuter modes that start with the local-resident screening
@@ -616,7 +619,7 @@ function localSpec(A){const m=M(A);return [
 const val=(f,A)=>typeof f==='function'?f(A):f;
 
 /* ---- state ---- */
-let A=ls.get('kol_draft',null)||{};
+let A=ls.get('gwm_draft',null)||{};
 /* Interviewer = logged-in surveyor's name; supervisor = saved once at login (gwm_sup). Both are read-only in the form. */
 function authName(){const a=ls.get(AUTH_KEY,null);return a?a.name:''}
 function authFields(){return {interviewer:ls.get('gwm_int','')||'',supervisor:ls.get('gwm_sup','')||''}}
@@ -629,13 +632,13 @@ function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  const rnd=Math.random().toString(36).slice(2,6).toUpperCase();
  o.resp_id=`${PREFIX}-${sid}-${o.date.replace(/-/g,'').slice(2)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${rnd}`;
  o._start=d.toISOString();return o}
-if(!A.resp_id)A=fresh(ls.get('kol_keep',{}));
+if(!A.resp_id)A=fresh(ls.get('gwm_keep',{}));
 Object.assign(A,authFields()); // a draft saved before login must show the current surveyor and supervisor
 /* Date is always today's: a draft saved on an earlier day gets today's date (answers and resp_id are kept). */
 function setToday(){const d=new Date(),p=n=>String(n).padStart(2,'0');A.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;A.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday'}
 setToday();
 /* If the form stays open past midnight, switch the date to the new day (checked every minute and when the tab is shown again). */
-function dayCheck(){const old=A.date;setToday();if(old===A.date)return;const de=document.querySelector('input[name="date"]');if(de)de.value=A.date;document.querySelectorAll('input[name="day_type"]').forEach(r=>{r.checked=r.value===A.day_type});ls.set('kol_draft',A)}
+function dayCheck(){const old=A.date;setToday();if(old===A.date)return;const de=document.querySelector('input[name="date"]');if(de)de.value=A.date;document.querySelectorAll('input[name="day_type"]').forEach(r=>{r.checked=r.value===A.day_type});ls.set('gwm_draft',A)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
 const F=document.getElementById('f');
 
@@ -722,7 +725,7 @@ function refresh(){const S=spec(A);
   s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
    document.getElementById('t_'+it.k).innerHTML=tr(val(it.t,A));
    if(vis&&it.ty==='ladder')drawLadder(it)})});
- ls.set('kol_draft',A)}
+ ls.set('gwm_draft',A)}
 
 /* ---- input handling ---- */
 function autoNext(el){
@@ -798,9 +801,9 @@ F.addEventListener('submit',async e=>{e.preventDefault();
  rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});if(!ls.set(RK,R)){await freeSpace(R);if(!ls.set(RK,R)){R.pop();say('Phone storage is full, so this response was NOT saved. Tap Records and sync the pending ones, then save again.');return}}if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
- const kp={mode:A.mode,location:A.location};ls.set('kol_keep',kp);
+ const kp={mode:A.mode,location:A.location};ls.set('gwm_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
-document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('kol_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
+document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('gwm_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
 
