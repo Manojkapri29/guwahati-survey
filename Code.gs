@@ -7,7 +7,6 @@
 
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
-const MAX_FAILS = 5;                   // wrong PINs before an ID is locked (owner unlocks by setting fails to 0)
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
 
 // Each city writes to its OWN Google Sheet. The survey comes from the surveyor's row (column F),
@@ -102,7 +101,7 @@ function doPost(e) {
   }
 }
 
-// Checks ID + PIN against the Surveyors tab. Counts wrong tries and locks the ID after MAX_FAILS.
+// Checks ID + PIN against the Surveyors tab. No wrong-PIN lock: a shared team ID must never be blocked by one typo.
 function checkLogin(id, pin) {
   const sh = surveyorsSheet();
   const last = sh.getLastRow();
@@ -329,7 +328,6 @@ function installHideTrigger() {
   ScriptApp.newTrigger('hideUnusedColumns').timeBased().everyHours(1).create();
 }
 
-// Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
 // Read-only: which of the given record ids are NOT in this sheet yet. Used by the app to re-send anything the sheet lacks.
 function verifyUids_(body, who) {
   const name = String(body.sheet || '').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
@@ -341,6 +339,7 @@ function verifyUids_(body, who) {
   return { ok: true, missing: want.filter(u => !have.has(u)) };
 }
 const PHOTO_FOLDER = 'Household photos (OD-SP)';
+// Saves one photo (data:image/...;base64) into a private Drive folder and returns its link.
 function photoUrl_(dataUrl, name) {
   const m = /^data:(image\/[a-z]+);base64,(.+)$/.exec(String(dataUrl));
   if (!m) throw new Error('bad image');
