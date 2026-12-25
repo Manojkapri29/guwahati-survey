@@ -913,7 +913,7 @@ function updateProgress(){const p=document.getElementById('prog');if(!p)return;c
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
 render();counts();showAuth();startGeo();
-if('serviceWorker'in navigator)navigator.serviceWorker.register('../sw.js');
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 }
 </script>
 <style id="futuristic-theme">
