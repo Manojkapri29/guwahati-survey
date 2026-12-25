@@ -203,6 +203,23 @@ test('export refuses the Surveyors tab', () => {
   assert.strictEqual(call('exportTab_({sheet:"Surveyors"}, {survey:"guwahati"})').ok, false);
 });
 
+// Target check lives in doPost (the request gate), so these tests call doPost itself.
+test('a Kolkata ID is refused by a Guwahati-target request, even an old one with no target', () => {
+  const { ctx, parse } = loadCodeGs();
+  seed(ctx, 'KOL01', '5392', 'kolkata');
+  const oldApp = parse(vm.runInContext(`doPost({postData:{contents:JSON.stringify({id:'KOL01',pin:'5392',action:'verify',sheet:'OD SP Bus Commuter',uids:[]})}})`, ctx));
+  assert.strictEqual(oldApp.ok, false, 'old app (no target) must not write a Kolkata ID as Guwahati');
+  const guwApp = parse(vm.runInContext(`doPost({postData:{contents:JSON.stringify({id:'KOL01',pin:'5392',target:'guwahati',action:'verify',sheet:'OD SP Bus Commuter',uids:[]})}})`, ctx));
+  assert.strictEqual(guwApp.ok, false, 'Guwahati app with a Kolkata ID must be refused');
+});
+
+test('a Kolkata ID is accepted by the Kolkata app (target kolkata)', () => {
+  const { ctx, parse } = loadCodeGs();
+  seed(ctx, 'KOL01', '5392', 'kolkata');
+  const kolApp = parse(vm.runInContext(`doPost({postData:{contents:JSON.stringify({id:'KOL01',pin:'5392',target:'kolkata',action:'verify',sheet:'OD SP Bus Commuter',uids:[]})}})`, ctx));
+  assert.strictEqual(kolApp.ok, true, 'Kolkata app with a Kolkata ID must work');
+});
+
 test('writeRecords refuses to write into the Surveyors tab', () => {
   // Attach/headers/export already block this name; writeRecords must block it too.
   const { ctx, call } = loadCodeGs();

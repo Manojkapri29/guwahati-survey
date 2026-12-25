@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2026-12-26-guard';
+const CODE_VERSION = '2026-12-27-target';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -81,8 +81,10 @@ function doPost(e) {
     const who = checkLogin(body.id, body.pin);
     if (!who.ok) return json(who);
     if (body.action === 'login') return json({ ok: true, name: who.name, survey: who.survey });
-    // The app's survey must match the surveyor's own survey (old apps send no target = guwahati).
-    if (body.target && body.target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
+    // The app's survey must match the surveyor's own survey. An app that sends no target is an old
+    // Guwahati build, so a missing target counts as guwahati: an old app can't write a Kolkata ID into Kolkata's sheet.
+    const target = String(body.target || 'guwahati').toLowerCase();
+    if (target !== who.survey) return json({ ok: false, error: 'this ID belongs to ' + who.survey + ' survey' });
     if (body.action === 'photo') return json(attachPhoto(body, who));
     if (body.action === 'verify') return json(verifyUids_(body, who));
     if (body.action === 'headers') return json(writeHeaders_(body, who));
