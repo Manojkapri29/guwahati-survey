@@ -645,6 +645,8 @@ setToday();
 /* If the form stays open past midnight, switch the date to the new day (checked every minute and when the tab is shown again). */
 function dayCheck(){const old=A.date;setToday();if(old===A.date)return;const de=document.querySelector('input[name="date"]');if(de)de.value=A.date;document.querySelectorAll('input[name="day_type"]').forEach(r=>{r.checked=r.value===A.day_type});ls.set('kol_draft',A)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
+// Pending responses go up as soon as the phone is back on the page (after sleep, app switch or a dropped connection), if logged in.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&authHere()&&ls.get(RK,[]).some(r=>!r.synced))sync()});
 const F=document.getElementById('f');
 
 /* ---- location (GPS) ---- */
@@ -856,7 +858,7 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
- if(fail||pl||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
+ if(fail||pl||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,60000);else backoff=5000; // weak internet: retry within a minute, not 5 minutes
  sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(pl?` ${pl} photo(s) waiting.`:'')+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
