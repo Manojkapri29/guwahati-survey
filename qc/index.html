@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey Quality Check (AECOM checklist)</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:0;background:#f4f6f9;color:#222}
+  header{background:#1f3a5f;color:#fff;padding:12px 16px}
+  header h1{font-size:18px;margin:0}
+  main{padding:12px;max-width:900px;margin:auto}
+  section{background:#fff;border-radius:8px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+  section h2{font-size:15px;margin:0 0 8px;color:#1f3a5f;border-bottom:1px solid #e3e7ee;padding-bottom:4px}
+  label{display:block;font-size:13px;margin:6px 0 2px}
+  input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{width:100%;box-sizing:border-box;padding:6px;font-size:14px;border:1px solid #bbb;border-radius:4px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:180px}
+  .opts{font-size:14px}
+  .opts label{display:inline-block;margin-right:12px}
+  button{background:#1f3a5f;color:#fff;border:0;padding:9px 14px;border-radius:5px;font-size:14px;cursor:pointer;margin:4px 4px 4px 0}
+  button.sec{background:#5b6b7f}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border:1px solid #ddd;padding:5px;text-align:left;vertical-align:top}
+  th{background:#eef2f7}
+  .flag-high{background:#fde2e2}
+  .flag-med{background:#fff4d6}
+  .ok{color:#1b7a3a;font-weight:bold}
+  .note{font-size:12px;color:#555}
+</style>
+</head>
+<body>
+<header><h1>Survey Quality Check + AECOM Surveillance Checklist</h1></header>
+<main>
+
+<section>
+  <h2>1. Survey CSV upload (Google Sheet ka tab CSV)</h2>
+  <p class="note">Google Sheet mein tab kholein, <b>File &gt; Download &gt; CSV</b> karein, phir yahan file chunein. Kaise: sheet ka wo tab chunein jiska quality check karna hai (jaise Household Diary Kolkata).</p>
+  <input type="file" id="csvFile" accept=".csv,text/csv">
+  <div class="row" style="margin-top:8px">
+    <div><label>Min. survey duration (minute) - isse kam par flag</label><input type="number" id="minDur" value="5" min="0"></div>
+    <div><label>Ek interviewer ka ek din mein max forms - isse zyada par flag</label><input type="number" id="maxDay" value="40" min="1"></div>
+  </div>
+  <p id="csvInfo" class="note"></p>
+</section>
+
+<section>
+  <h2>2. Quality check results</h2>
+  <div id="qcSummary" class="note">CSV upload karein.</div>
+  <div id="qcInterviewer"></div>
+  <div id="qcFlags"></div>
+</section>
+
+<section>
+  <h2>3. Survey details</h2>
+  <div class="row">
+    <div><label>Survey location</label><input type="text" id="surveyLocation" placeholder="e.g. Location 11"></div>
+    <div><label>Survey type</label>
+      <select id="surveyType"><option>OD Survey</option><option>Household</option><option>Tourist</option><option>Other</option></select></div>
+    <div><label>Date</label><input type="date" id="surveyDate"></div>
+  </div>
+  <div class="row">
+    <div><label>Location / reporting time</label><input type="time" id="reportTime"></div>
+    <div><label>Crucial surveillance window (from)</label><input type="time" id="crucialFrom" value="09:00"></div>
+    <div><label>Crucial surveillance window (to)</label><input type="time" id="crucialTo" value="12:00"></div>
+    <div><label>Actual surveillance time</label><input type="time" id="actualTime"></div>
+  </div>
+</section>
+
+<section>
+  <h2>4. Manpower</h2>
+  <div class="row">
+    <div><label>No. of enumerators</label><input type="number" id="enumCount" min="0"></div>
+    <div><label>Enumerator qualification</label>
+      <select id="enumQual"><option>Adequate</option><option>Partially Adequate</option><option>Inadequate</option></select></div>
+    <div><label>Enumerator behaviour &amp; discipline</label>
+      <select id="enumBeh"><option>Satisfactory</option><option>Good</option><option>Poor</option></select></div>
+  </div>
+  <div class="row">
+    <div><label>No. of supervisors</label><input type="number" id="supCount" min="0"></div>
+    <div><label>Supervisor qualification</label>
+      <select id="supQual"><option>Adequate</option><option>Partially Adequate</option><option>Inadequate</option></select></div>
+    <div><label>Supervisor behaviour &amp; monitoring</label>
+      <select id="supBeh"><option>Satisfactory</option><option>Good</option><option>Poor</option></select></div>
+  </div>
+  <label>Manpower deployment as per requirement</label>
+  <div class="opts"><label><input type="radio" name="manpowerOk" value="Yes" checked> Yes</label><label><input type="radio" name="manpowerOk" value="No"> No</label></div>
+  <label>Remarks</label><textarea id="manRemarks" rows="2"></textarea>
+</section>
+
+<section>
+  <h2>5. Data quality</h2>
+  <label>Quality of data recording</label>
+  <div class="opts"><label><input type="radio" name="dqRec" value="Good"> Good</label><label><input type="radio" name="dqRec" value="Satisfactory" checked> Satisfactory</label><label><input type="radio" name="dqRec" value="Poor"> Poor</label></div>
+  <label>Accuracy / adequacy of data recording</label>
+  <div class="opts"><label><input type="radio" name="dqAcc" value="Good"> Good</label><label><input type="radio" name="dqAcc" value="Satisfactory" checked> Satisfactory</label><label><input type="radio" name="dqAcc" value="Poor"> Poor</label></div>
+  <label>Quantum of data / samples recorded</label>
+  <div class="opts"><label><input type="radio" name="dqQty" value="Adequate"> Adequate</label><label><input type="radio" name="dqQty" value="Partially Adequate" checked> Partially Adequate</label><label><input type="radio" name="dqQty" value="Inadequate"> Inadequate</label></div>
+  <label>Coverage of required survey parameters</label>
+  <div class="opts"><label><input type="radio" name="cov" value="Complete" checked> Complete</label><label><input type="radio" name="cov" value="Incomplete"> Incomplete</label></div>
+  <label>Use of required survey format / device</label>
+  <div class="opts"><label><input type="radio" name="fmt" value="Compliant" checked> Compliant</label><label><input type="radio" name="fmt" value="Non-compliant"> Non-compliant</label></div>
+  <label>Data gaps / missing observations</label>
+  <textarea id="gaps" rows="2"></textarea>
+</section>
+
+<section>
+  <h2>6. Survey integrity</h2>
+  <label>Any fudging observed?</label>
+  <div class="opts"><label><input type="radio" name="fudge" value="No" checked> No</label><label><input type="radio" name="fudge" value="Yes"> Yes</label></div>
+  <label>If yes, details</label><textarea id="fudgeDetails" rows="2"></textarea>
+  <label>Any cheating / malpractice observed?</label>
+  <div class="opts"><label><input type="radio" name="cheat" value="No" checked> No</label><label><input type="radio" name="cheat" value="Yes"> Yes</label></div>
+  <label>Proxy / unauthorised person recording data?</label>
+  <div class="opts"><label><input type="radio" name="proxy" value="No" checked> No</label><label><input type="radio" name="proxy" value="Yes"> Yes</label></div>
+  <label>Deviation from approved survey methodology?</label>
+  <div class="opts"><label><input type="radio" name="dev" value="No" checked> No</label><label><input type="radio" name="dev" value="Yes"> Yes</label></div>
+  <label>Enumerator present at assigned location?</label>
+  <div class="opts"><label><input type="radio" name="present" value="Yes" checked> Yes</label><label><input type="radio" name="present" value="Partially"> Partially</label><label><input type="radio" name="present" value="No"> No</label></div>
+</section>
+
+<section>
+  <h2>7. Site status &amp; corrective action</h2>
+  <label>Should the site / survey be cancelled today?</label>
+  <div class="opts"><label><input type="radio" name="cancel" value="No" checked> No</label><label><input type="radio" name="cancel" value="Yes"> Yes</label></div>
+  <label>Reason for cancellation</label><input type="text" id="cancelReason" value="Not applicable">
+  <label>Site / schedule suitable for continuing survey?</label>
+  <div class="opts"><label><input type="radio" name="suitable" value="Yes" checked> Yes</label><label><input type="radio" name="suitable" value="No"> No</label></div>
+  <label>Immediate corrective action required?</label>
+  <div class="opts"><label><input type="radio" name="corrNeed" value="Yes" checked> Yes</label><label><input type="radio" name="corrNeed" value="No"> No</label></div>
+  <label>Corrective action taken / required</label><textarea id="corrAction" rows="2"></textarea>
+  <div class="row">
+    <div><label>Person responsible</label><input type="text" id="respPerson"></div>
+    <div><label>Deadline for corrective action</label><input type="date" id="corrDeadline"></div>
+  </div>
+</section>
+
+<section>
+  <h2>8. Overall assessment &amp; other remarks</h2>
+  <label>Overall survey performance</label>
+  <div class="opts"><label><input type="radio" name="perf" value="Good"> Good</label><label><input type="radio" name="perf" value="Moderate" checked> Moderate</label><label><input type="radio" name="perf" value="Poor"> Poor</label></div>
+  <label>Survey recommended for acceptance</label>
+  <div class="opts">
+    <label><input type="radio" name="accept" value="Yes" checked> Yes</label>
+    <label><input type="radio" name="accept" value="Yes, subject to corrections"> Yes, subject to corrections</label>
+    <label><input type="radio" name="accept" value="No - re-survey required"> No - re-survey required</label>
+  </div>
+  <label>Other comments / remarks</label><textarea id="otherRemarks" rows="3"></textarea>
+</section>
+
+<section>
+  <h2>9. Surveillance team details</h2>
+  <div class="row">
+    <div><label>Name of surveillance team member</label><input type="text" id="teamName"></div>
+    <div><label>Designation</label><input type="text" id="teamDesig" value="Transport Planner 2"></div>
+    <div><label>Signature (digital / name)</label><input type="text" id="teamSign" placeholder="Digital signature required"></div>
+  </div>
+  <div class="row">
+    <div><label>Date of submission</label><input type="date" id="subDate"></div>
+    <div><label>Time of submission</label><input type="time" id="subTime"></div>
+  </div>
+</section>
+
+<section>
+  <h2>10. Save</h2>
+  <button type="button" id="btnSave">Checklist ko CSV mein download karein</button>
+  <button type="button" class="sec" id="btnReset">Form reset</button>
+  <p class="note">Ye CSV aap ek alag Google Sheet mein import kar sakte hain (File &gt; Import &gt; Upload). Har download ek nayi row hai.</p>
+  <div id="saveMsg" class="note"></div>
+</section>
+
+</main>
+<script>
+// ---------- CSV parsing (handles quoted commas and newlines) ----------
+function parseCSV(text){
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; }
+      else cell+=c;
+    } else {
+      if(c==='"') q=true;
+      else if(c===','){row.push(cell);cell='';}
+      else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n')i++; row.push(cell);rows.push(row);row=[];cell=''; }
+      else cell+=c;
+    }
+  }
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(v=>String(v).trim()!==''));
+}
+
+// Row 1 = question text, row 2 = keys (survey CSV from the app). Falls back to row 1 if row 2 is missing.
+function toRecords(rows){
+  let keys=rows[1]||[], start=2;
+  if(!keys.includes('_uid')){ keys=rows[0]; start=1; }
+  const idx={};keys.forEach((k,i)=>{ if(k) idx[k]=i; });
+  const recs=rows.slice(start).map(r=>{
+    const o={};
+    Object.keys(idx).forEach(k=>{ o[k]=(r[idx[k]]||'').trim(); });
+    return o;
+  });
+  return {keys, recs};
+}
+
+// Minutes between start_time and end_time (ISO UTC strings from the app)
+function durationMin(r){
+  const s=Date.parse(r.start_time), e=Date.parse(r.end_time);
+  if(isNaN(s)||isNaN(e)) return null;
+  return (e-s)/60000;
+}
+
+let DATA=null;
+document.getElementById('csvFile').addEventListener('change', async (ev)=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const text=await f.text();
+  const rows=parseCSV(text);
+  DATA=toRecords(rows);
+  document.getElementById('csvInfo').textContent='File: '+f.name+' | rows: '+DATA.recs.length+' | columns: '+DATA.keys.length;
+  runQC();
+});
+['minDur','maxDay'].forEach(id=>document.getElementById(id).addEventListener('change',runQC));
+
+// ---------- Quality checks ----------
+function runQC(){
+  if(!DATA) return;
+  const recs=DATA.recs, keys=DATA.keys;
+  const minDur=parseFloat(document.getElementById('minDur').value)||0;
+  const maxDay=parseInt(document.getElementById('maxDay').value)||40;
+  const flags=[];
+  const add=(level,rowNo,uid,check,detail)=>flags.push({level,rowNo,uid,check,detail});
+
+  // Duplicate and missing IDs
+  const seenUid={}, seenResp={};
+  recs.forEach((r,i)=>{
+    const rowNo=i+3;
+    const uid=r._uid||'', resp=r.resp_id||'';
+    if(!uid) add('high',rowNo,'','Missing _uid','Row ka unique ID nahi hai');
+    else if(seenUid[uid]) add('high',rowNo,uid,'Duplicate _uid','Pehle row '+seenUid[uid]+' par bhi hai');
+    else seenUid[uid]=rowNo;
+    if(!resp) add('high',rowNo,uid,'Missing resp_id','Respondent ID khali hai');
+    else if(seenResp[resp]) add('high',rowNo,uid,'Duplicate resp_id','Pehle row '+seenResp[resp]+' par bhi hai');
+    else seenResp[resp]=rowNo;
+  });
+
+  // Missing interviewer / date / sheet
+  recs.forEach((r,i)=>{
+    const rowNo=i+3;
+    if(!r.interviewer) add('high',rowNo,r._uid||'','Interviewer missing','Interviewer ka naam khali hai');
+    if(!r.date) add('high',rowNo,r._uid||'','Date missing','Date (auto) khali hai');
+  });
+
+  // Duration: too short = fudging suspicion
+  recs.forEach((r,i)=>{
+    const d=durationMin(r);
+    if(d!==null && d<minDur) add('high',i+3,r._uid||'','Survey bahut chhota','Duration '+d.toFixed(1)+' min (min '+minDur+')');
+    if(d!==null && d<0) add('high',i+3,r._uid||'','Time galat','End time start se pehle hai');
+  });
+
+  // Location: any column ending in _map empty for household / location missing
+  const mapKeys=keys.filter(k=>/_map$/.test(k));
+  const addrKey=keys.includes('hh_addr')?'hh_addr':null;
+  recs.forEach((r,i)=>{
+    if(addrKey && !r[addrKey]) add('med',i+3,r._uid||'','Address missing','Address / landmark khali hai');
+    if(mapKeys.length && mapKeys.every(k=>!r[k])) add('med',i+3,r._uid||'','GPS / map link missing','Koi map link nahi (GPS band ho sakta hai)');
+  });
+
+  // Interviewer x date: too many forms in one day
+  const cnt={};
+  recs.forEach(r=>{
+    const k=(r.interviewer||'(blank)').trim().toLowerCase()+' | '+(r.date||'');
+    cnt[k]=(cnt[k]||0)+1;
+  });
+  const perInt={};
+  Object.keys(cnt).forEach(k=>{
+    const [name,date]=k.split(' | ');
+    if(cnt[k]>maxDay) add('med','-','',"Ek din mein zyada forms",name+' ne '+date+' ko '+cnt[k]+' forms bhare');
+  });
+
+  // Summary per interviewer
+  recs.forEach(r=>{
+    const n=(r.interviewer||'(blank)').trim();
+    perInt[n]=perInt[n]||{total:0,short:0,days:new Set()};
+    perInt[n].total++; perInt[n].days.add(r.date||'');
+    const d=durationMin(r); if(d!==null && d<minDur) perInt[n].short++;
+  });
+
+  const high=flags.filter(f=>f.level==='high').length, med=flags.filter(f=>f.level==='med').length;
+  document.getElementById('qcSummary').innerHTML=
+    'Total rows: <b>'+recs.length+'</b> | High flags: <b>'+high+'</b> | Medium flags: <b>'+med+'</b>'+
+    (flags.length? '' : ' | <span class="ok">Koi flag nahi mila</span>');
+
+  let t='<table><tr><th>Interviewer</th><th>Forms</th><th>Din</th><th>Chhote survey</th><th>Avg/din</th></tr>';
+  Object.keys(perInt).sort().forEach(n=>{
+    const p=perInt[n];
+    t+='<tr><td>'+esc(n)+'</td><td>'+p.total+'</td><td>'+p.days.size+'</td><td>'+p.short+'</td><td>'+(p.total/p.days.size).toFixed(1)+'</td></tr>';
+  });
+  t+='</table>';
+  document.getElementById('qcInterviewer').innerHTML=t;
+
+  let ft='';
+  if(flags.length){
+    ft='<table><tr><th>Level</th><th>Row</th><th>_uid</th><th>Check</th><th>Detail</th></tr>';
+    flags.slice(0,500).forEach(f=>{
+      ft+='<tr class="flag-'+(f.level==='high'?'high':'med')+'"><td>'+(f.level==='high'?'High':'Medium')+'</td><td>'+f.rowNo+'</td><td>'+esc(f.uid)+'</td><td>'+esc(f.check)+'</td><td>'+esc(f.detail)+'</td></tr>';
+    });
+    ft+='</table>';
+    if(flags.length>500) ft+='<p class="note">Pehle 500 flags dikh rahe hain. Total: '+flags.length+'</p>';
+  }
+  document.getElementById('qcFlags').innerHTML=ft;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+// ---------- Checklist helpers ----------
+const radio=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'';};
+const val=id=>document.getElementById(id).value;
+
+function checklistRow(){
+  return {
+    survey_location:val('surveyLocation'), survey_type:val('surveyType'), survey_date:val('surveyDate'),
+    reporting_time:val('reportTime'), crucial_from:val('crucialFrom'), crucial_to:val('crucialTo'), actual_time:val('actualTime'),
+    enumerators:val('enumCount'), enumerator_qualification:val('enumQual'), enumerator_behaviour:val('enumBeh'),
+    supervisors:val('supCount'), supervisor_qualification:val('supQual'), supervisor_behaviour:val('supBeh'),
+    manpower_ok:radio('manpowerOk'), manpower_remarks:val('manRemarks'),
+    data_quality_recording:radio('dqRec'), data_accuracy:radio('dqAcc'), data_quantum:radio('dqQty'),
+    coverage:radio('cov'), format_device:radio('fmt'), data_gaps:val('gaps'),
+    fudging:radio('fudge'), fudging_details:val('fudgeDetails'), cheating:radio('cheat'),
+    proxy:radio('proxy'), methodology_deviation:radio('dev'), enumerator_present:radio('present'),
+    cancel_today:radio('cancel'), cancel_reason:val('cancelReason'), site_suitable:radio('suitable'),
+    corrective_needed:radio('corrNeed'), corrective_action:val('corrAction'), responsible_person:val('respPerson'),
+    corrective_deadline:val('corrDeadline'), overall_performance:radio('perf'), recommended_acceptance:radio('accept'),
+    other_remarks:val('otherRemarks'), team_member:val('teamName'), designation:val('teamDesig'),
+    signature:val('teamSign'), submission_date:val('subDate'), submission_time:val('subTime'),
+    saved_at:new Date().toISOString()
+  };
+}
+function csvCell(v){v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+
+document.getElementById('btnSave').addEventListener('click',()=>{
+  const r=checklistRow();
+  const keys=Object.keys(r);
+  const csv='\uFEFF'+keys.join(',')+'\r\n'+keys.map(k=>csvCell(r[k])).join(',')+'\r\n';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='aecom_checklist_'+(r.survey_location||'site').replace(/[^A-Za-z0-9]+/g,'_')+'_'+(r.survey_date||'nodate')+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  document.getElementById('saveMsg').textContent='CSV download ho gayi. Ise alag Google Sheet mein import karein.';
+});
+document.getElementById('btnReset').addEventListener('click',()=>{ if(confirm('Form saaf karein?')) location.reload(); });
+</script>
+</body>
+</html>
