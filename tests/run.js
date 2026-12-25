@@ -107,6 +107,7 @@ test('health check answers without a token', () => {
   const out = parse(vm.runInContext('doGet({})', loadCodeGs().ctx));
   assert.strictEqual(out.ok, true);
   assert.strictEqual(out.service, 'gwm-survey');
+  assert.ok(typeof out.version === 'string' && out.version.length > 0, 'health must report the code version');
 });
 
 test('read API rejects a wrong or missing token', () => {

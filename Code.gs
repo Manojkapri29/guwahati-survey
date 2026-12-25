@@ -5,6 +5,8 @@
 // Surveyors log in with ID + PIN. Their rows live in the "Surveyors" tab (created on first run).
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
+// Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
+const CODE_VERSION = '2026-12-26-guard';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -29,7 +31,7 @@ function targetSS(survey) {
 //   ?action=rows&city=kolkata&tab=OD%20SP%20Bus%20Commuter&offset=0&limit=1000&token=...  -> one page of rows
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (!p.action) return json({ ok: true, service: 'gwm-survey', time: new Date().toISOString() });
+  if (!p.action) return json({ ok: true, service: 'gwm-survey', version: CODE_VERSION, time: new Date().toISOString() });
   try {
     if (!checkReadToken(p.token)) return json({ ok: false, error: 'bad token' });
     if (p.action === 'tabs') return json({ ok: true, tabs: listTabs(p.city) });
