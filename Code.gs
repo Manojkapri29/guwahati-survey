@@ -286,8 +286,12 @@ function attachPhoto(body, who) {
 }
 
 // Empty values become blank cells. Values are written with setValues, so text is never read as a formula.
+// Apps Script docs: setValues treats a string starting with "=" as a formula. A survey answer like "=2+3"
+// would then be changed in the sheet. A leading apostrophe makes the cell plain text (the usual Sheets way).
+// Only "=" is handled, as the docs confirm it; "+", "-" and "@" are left alone so negative numbers stay numbers.
 function clean(v) {
   if (v === null || v === undefined) return '';
+  if (typeof v === 'string' && v.charAt(0) === '=') return "'" + v;
   return v;
 }
 
