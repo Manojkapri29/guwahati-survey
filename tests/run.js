@@ -1,0 +1,257 @@
+// Step 1 safety net: automated tests for the survey backend (Code.gs) and the three apps.
+// Run from the repo root:  node tests/run.js
+// Read-only. Never calls Google, the live Apps Script, or the live sheet.
+// Code.gs runs against an in-memory copy of the Sheets API, so no real data can change.
+
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const http = require('http');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const APPS = ['index.html', 'kolkata/index.html', 'srinagar/index.html'];
+
+// ---------- in-memory Google Sheets stub ----------
+function newSheet(name) {
+  const grid = [];
+  let maxRows = 1000, maxCols = 26;
+  const isBlank = v => v === '' || v === null || v === undefined;
+  return {
+    getName: () => name,
+    getLastRow() {
+      for (let r = grid.length - 1; r >= 0; r--) if (grid[r] && grid[r].some(v => !isBlank(v))) return r + 1;
+      return 0;
+    },
+    getLastColumn() {
+      let m = 0;
+      grid.forEach(row => { if (!row) return; for (let c = row.length - 1; c >= 0; c--) if (!isBlank(row[c])) { m = Math.max(m, c + 1); break; } });
+      return m;
+    },
+    getMaxRows: () => maxRows,
+    getMaxColumns: () => maxCols,
+    insertRowsAfter(after, n) { maxRows += n; },
+    insertColumnsAfter(after, n) { maxCols += n; },
+    setFrozenRows() {}, showColumns() {}, hideColumns() {},
+    getRange(row, col, nr = 1, nc = 1) {
+      const cell = (r, c) => (grid[r - 1] && grid[r - 1][c - 1] !== undefined ? grid[r - 1][c - 1] : '');
+      const put = (r, c, v) => {
+        while (grid.length < r) grid.push([]);
+        const line = grid[r - 1];
+        while (line.length < c) line.push('');
+        line[c - 1] = v;
+      };
+      return {
+        getValues() {
+          const out = [];
+          for (let i = 0; i < nr; i++) { const r = []; for (let j = 0; j < nc; j++) r.push(cell(row + i, col + j)); out.push(r); }
+          return out;
+        },
+        getDisplayValues() { return this.getValues().map(r => r.map(v => String(v))); },
+        setValues(vals) { vals.forEach((r, i) => r.forEach((v, j) => put(row + i, col + j, v))); },
+        setValue(v) { put(row, col, v); },
+        getValue() { return cell(row, col); },
+        setFormula(f) { put(row, col, f); },
+        setNumberFormat() {},
+      };
+    },
+  };
+}
+
+function newStore() {
+  const books = {};
+  const newBook = () => {
+    const sheets = {};
+    return {
+      getSheetByName: n => sheets[n] || null,
+      insertSheet: n => (sheets[n] = newSheet(n)),
+      getSheets: () => Object.values(sheets),
+    };
+  };
+  return { openById: id => books[id] || (books[id] = newBook()) };
+}
+
+// Loads Code.gs into a fresh sandbox with the Apps Script globals stubbed.
+function loadCodeGs(props = {}) {
+  const store = newStore();
+  const ctx = {
+    SpreadsheetApp: { openById: id => store.openById(id) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null) }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    Utilities: { formatDate: () => '01-01-2026 00:00', newBlob: () => ({}), base64Decode: () => [] },
+    ContentService: { createTextOutput: s => ({ text: s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
+    DriveApp: {}, ScriptApp: {}, Logger: { log() {} },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(read('Code.gs'), ctx);
+  // Results come back from the sandbox; JSON round-trip makes them plain objects for assert.
+  const call = expr => JSON.parse(JSON.stringify(vm.runInContext(expr, ctx)));
+  const parse = out => JSON.parse(out.text);
+  return { ctx, store, call, parse };
+}
+
+const UID1 = 'AAAA-1111-aaaa', UID2 = 'BBBB-2222-bbbb';
+const rec = (uid, extra = {}) => Object.assign({ _uid: uid, sheet: 'OD SP Bus Commuter', mode: 'bus', resp_id: 'GWM-T-' + uid, start_time: '2026-12-25T04:00:00.000Z' }, extra);
+// Adds one surveyor on the next free row of the Surveyors tab (never overwrites another surveyor).
+const seed = (ctx, id, pin, survey = 'guwahati', active = 'yes') =>
+  vm.runInContext(`(function(){var s=surveyorsSheet();var r=s.getLastRow()+1;s.getRange(r,1,1,6).setValues([[${JSON.stringify(id)},${JSON.stringify(pin)},'Tester','${active}',0,'${survey}']]);})()`, ctx);
+
+// ---------- tests ----------
+const tests = [];
+const test = (name, fn) => tests.push({ name, fn });
+
+// Backend: Code.gs
+test('health check answers without a token', () => {
+  const { call, parse } = loadCodeGs();
+  const out = parse(vm.runInContext('doGet({})', loadCodeGs().ctx));
+  assert.strictEqual(out.ok, true);
+  assert.strictEqual(out.service, 'gwm-survey');
+});
+
+test('read API rejects a wrong or missing token', () => {
+  const { ctx, parse } = loadCodeGs({ READ_TOKEN: 'secret-123' });
+  assert.strictEqual(parse(vm.runInContext('doGet({parameter:{action:"tabs",city:"kolkata",token:"nope"}})', ctx)).ok, false);
+  assert.strictEqual(parse(vm.runInContext('doGet({parameter:{action:"tabs",city:"kolkata"}})', ctx)).ok, false);
+});
+
+test('read API never lists the Surveyors tab (PINs stay private)', () => {
+  const { ctx, call } = loadCodeGs({ READ_TOKEN: 't' });
+  vm.runInContext('surveyorsSheet()', ctx);
+  const tabs = call('listTabs("guwahati")').map(t => t.name);
+  assert.ok(!tabs.includes('Surveyors'));
+});
+
+test('a record with an invalid _uid is rejected and nothing is written', () => {
+  const { ctx, call } = loadCodeGs();
+  const out = call(`writeRecords([{_uid:"x';DROP", sheet:"OD SP Bus Commuter"}], "S1", "guwahati", {})`);
+  assert.strictEqual(out.accepted.length, 0);
+  assert.strictEqual(out.rejected.length, 1);
+  assert.strictEqual(vm.runInContext('targetSS("guwahati").getSheetByName("OD SP Bus Commuter")', ctx), null);
+});
+
+test('new records are appended under the question and key rows', () => {
+  const { ctx, call, store } = loadCodeGs();
+  const out = call(`writeRecords([${JSON.stringify(rec(UID1))},${JSON.stringify(rec(UID2))}], "S1", "guwahati", {})`);
+  assert.deepStrictEqual(out.accepted.sort(), [UID1, UID2]);
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  assert.strictEqual(sh.getLastRow(), 4, 'row 1 question, row 2 keys, rows 3-4 responses');
+  assert.strictEqual(sh.getRange(2, 1).getValue(), '_uid');
+  assert.strictEqual(sh.getRange(3, 1).getValue(), UID1);
+  assert.strictEqual(sh.getRange(4, 1).getValue(), UID2);
+});
+
+test('same _uid sent again is not written twice (sync retry is safe)', () => {
+  const { ctx, call, store } = loadCodeGs();
+  call(`writeRecords([${JSON.stringify(rec(UID1))}], "S1", "guwahati", {})`);
+  const again = call(`writeRecords([${JSON.stringify(rec(UID1))}], "S1", "guwahati", {})`);
+  assert.deepStrictEqual(again.accepted, [UID1], 'still acknowledged so the phone marks it synced');
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  assert.strictEqual(sh.getLastRow(), 3, 'no duplicate row');
+});
+
+test('an already-saved answer is never overwritten by a later sync', () => {
+  const { call, store } = loadCodeGs();
+  call(`writeRecords([${JSON.stringify(rec(UID1, { s1_q9_fare: '20' }))}], "S1", "guwahati", {})`);
+  call(`writeRecords([${JSON.stringify(rec(UID1, { s1_q9_fare: '999' }))}], "S1", "guwahati", {})`);
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  const keys = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0];
+  const fareCol = keys.indexOf('s1_q9_fare') + 1;
+  assert.strictEqual(sh.getRange(3, fareCol).getValue(), '20');
+});
+
+test('a new answer key adds a column and keeps the old rows', () => {
+  const { call, store } = loadCodeGs();
+  call(`writeRecords([${JSON.stringify(rec(UID1))}], "S1", "guwahati", {})`);
+  call(`writeRecords([${JSON.stringify(rec(UID2, { new_key_q: 'yes' }))}], "S1", "guwahati", {})`);
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  const keys = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0];
+  assert.ok(keys.includes('new_key_q'));
+  assert.strictEqual(sh.getRange(3, 1).getValue(), UID1, 'old row still in place');
+});
+
+test('wrong PIN, inactive ID and unknown ID are all refused', () => {
+  const { ctx, call } = loadCodeGs();
+  seed(ctx, 'SURV-TEST-0001', '4321');
+  seed(ctx, 'SURV-OFF-0002', '1111', 'guwahati', 'no');
+  assert.strictEqual(call('checkLogin("SURV-TEST-0001","0000")').ok, false);
+  assert.strictEqual(call('checkLogin("SURV-OFF-0002","1111")').ok, false);
+  assert.strictEqual(call('checkLogin("NOBODY-9999","4321")').ok, false);
+  assert.strictEqual(call('checkLogin("SURV-TEST-0001","4321")').ok, true);
+});
+
+test('CSV export quotes commas and double quotes correctly', () => {
+  const { ctx, call } = loadCodeGs();
+  call(`writeRecords([${JSON.stringify(rec(UID1, { s1_q2_to: 'Park, "Street"' }))}], "S1", "guwahati", {})`);
+  const out = call(`exportTab_({sheet:"OD SP Bus Commuter"}, {survey:"guwahati"})`);
+  assert.strictEqual(out.ok, true);
+  assert.ok(out.csv.includes('"Park, ""Street"""'), out.csv);
+});
+
+test('export refuses the Surveyors tab', () => {
+  const { ctx, call } = loadCodeGs();
+  seed(ctx, 'SURV-TEST-0001', '4321');
+  assert.strictEqual(call('exportTab_({sheet:"Surveyors"}, {survey:"guwahati"})').ok, false);
+});
+
+test('KNOWN GAP: writeRecords must refuse to write into the Surveyors tab', () => {
+  // Attach/headers/export already block this name. writeRecords does not, so a record
+  // with sheet "Surveyors" would write into the PIN tab. Expected to FAIL until step 2.
+  const { ctx, call } = loadCodeGs();
+  seed(ctx, 'SURV-TEST-0001', '4321');
+  const out = call(`writeRecords([${JSON.stringify(rec(UID1, { sheet: 'Surveyors' }))}], "S1", "guwahati", {})`);
+  assert.strictEqual(out.accepted.length, 0, 'must not accept a record for the Surveyors tab');
+});
+
+// Apps: the three HTML files
+for (const f of APPS) {
+  test(`${f}: inline script parses`, () => {
+    const html = read(f);
+    const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+    new vm.Script(js, { filename: f }); // throws on syntax error
+  });
+  test(`${f}: no raw fetch to Apps Script (every call goes through netFetch)`, () => {
+    const html = read(f);
+    assert.strictEqual((html.match(/await fetch\((url|DEFAULT_URL),/g) || []).length, 0);
+    assert.ok(html.includes('function netFetch('));
+  });
+  test(`${f}: busy watchdog present (stuck sync can recover)`, () => {
+    const html = read(f);
+    assert.ok(html.includes('busySince=Date.now()'));
+    assert.ok(html.includes('Date.now()-busySince<240000'));
+  });
+}
+
+test('netFetch aborts a request that never gets an answer', async () => {
+  const server = http.createServer(() => {}); // accepts, never replies
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  try {
+    const html = read('index.html');
+    const src = /const NET_TIMEOUT=150000;[\s\S]*?function netFetch\([^\n]*/.exec(html)[0].replace('NET_TIMEOUT=150000', 'NET_TIMEOUT=1500');
+    const ctx = { fetch, AbortController, setTimeout, clearTimeout };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    const t0 = Date.now();
+    await assert.rejects(vm.runInContext(`netFetch("http://127.0.0.1:${server.address().port}/exec",{method:"POST",body:"{}"})`, ctx), { name: 'AbortError' });
+    assert.ok(Date.now() - t0 < 5000);
+  } finally {
+    server.close();
+  }
+});
+
+// ---------- runner ----------
+(async () => {
+  let pass = 0, fail = 0;
+  for (const t of tests) {
+    try {
+      await t.fn();
+      pass++;
+      console.log('PASS  ' + t.name);
+    } catch (e) {
+      fail++;
+      console.log('FAIL  ' + t.name + '\n      ' + String(e.message || e).split('\n')[0]);
+    }
+  }
+  console.log(`\n${pass} passed, ${fail} failed (of ${tests.length})`);
+  process.exit(fail ? 1 : 0);
+})();
