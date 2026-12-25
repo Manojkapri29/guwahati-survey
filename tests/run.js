@@ -181,6 +181,14 @@ test('wrong PIN, inactive ID and unknown ID are all refused', () => {
   assert.strictEqual(call('checkLogin("SURV-TEST-0001","4321")').ok, true);
 });
 
+test('an answer starting with = is stored as text, not a formula', () => {
+  const { call } = loadCodeGs();
+  assert.strictEqual(call('clean("=2+3")'), "'=2+3");
+  assert.strictEqual(call('clean("-5")'), '-5', 'negative numbers are not changed');
+  assert.strictEqual(call('clean("plain text")'), 'plain text');
+  assert.strictEqual(call('clean(null)'), '');
+});
+
 test('CSV export quotes commas and double quotes correctly', () => {
   const { ctx, call } = loadCodeGs();
   call(`writeRecords([${JSON.stringify(rec(UID1, { s1_q2_to: 'Park, "Street"' }))}], "S1", "guwahati", {})`);
