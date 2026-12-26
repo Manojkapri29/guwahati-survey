@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2026-12-27-target';
+const CODE_VERSION = '2026-12-26-firstblank';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -218,13 +218,24 @@ function writeRecords(recs, surveyorId, target, labels) {
     });
     if (rows.length) {
       // setValues stores every answer as literal text, so no answer can turn into a formula and show #ERROR!
-      const first = sh.getLastRow() + 1;
+      const first = nextRow_(sh);
       if (sh.getMaxRows() < first + rows.length - 1) sh.insertRowsAfter(sh.getMaxRows(), first + rows.length - 1 - sh.getMaxRows());
       sh.getRange(first, 1, rows.length, headers.length).setValues(rows);
       links.forEach(l => sh.getRange(first + l.row, l.col).setFormula('=HYPERLINK("' + l.url + '","Open")'));
     }
   });
   return { accepted: accepted, rejected: rejected };
+}
+
+// Next free row for a new record: the FIRST empty row in column A from row 3 down (rows 1-2 are headers).
+// Records are written in one unbroken block, so the first gap is the right place. Using the last filled row
+// instead sends new records below any stray record far down the sheet.
+function nextRow_(sh) {
+  const colA = sh.getRange(3, 1, Math.max(1, sh.getMaxRows() - 2), 1).getValues();
+  for (let i = 0; i < colA.length; i++) {
+    if (String(colA[i][0]).trim() === '') return i + 3;
+  }
+  return sh.getMaxRows() + 1;
 }
 
 // Writes row 1 (question text) and row 2 (column keys) to a response tab, but ONLY if row 2 is still empty.
