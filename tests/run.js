@@ -267,6 +267,18 @@ test('writeRecords refuses to write into the Surveyors tab', () => {
   assert.strictEqual(out.accepted.length, 0, 'must not accept a record for the Surveyors tab');
 });
 
+// The tourist form lets the surveyor choose 1-6 legs per person: every leg shown must also be saved.
+for (const f of APPS) {
+  test(`${f}: today's plan saves all 6 legs for all 10 persons`, () => {
+    const src = /function keysOf\(it\)[\s\S]*?default:return\[it\.k\]\}\}/.exec(read(f))[0];
+    const plan = /\{k:'tr_question19',[^\n]*?ty:'plan',rows:(\d+),persons:true\}/.exec(read(f));
+    const keys = vm.runInNewContext(`const MULT=[];${src};keysOf({k:'tr_question19',ty:'plan',rows:${plan[1]},persons:true})`);
+    for (const p of [1, 10]) for (let leg = 1; leg <= 6; leg++) for (const part of ['from', 'to', 'modes', 'min']) {
+      assert.ok(keys.includes(`tr_question19_p${p}_${leg}_${part}`), `person ${p}, leg ${leg}, ${part} is not saved`);
+    }
+  });
+}
+
 // Apps: the three HTML files
 for (const f of APPS) {
   test(`${f}: inline script parses`, () => {
