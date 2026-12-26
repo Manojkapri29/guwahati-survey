@@ -142,6 +142,45 @@ test('new records are appended under the question and key rows', () => {
   assert.strictEqual(sh.getRange(4, 1).getValue(), UID2);
 });
 
+// A blank row in the middle (someone cleared a record instead of deleting its row) must never cost another record.
+const blankRowCase = (clearCols, newCount) => {
+  const { call, store } = loadCodeGs();
+  const save = ids => call(`writeRecords(${JSON.stringify(ids.map(id => rec(id)))}, "S1", "guwahati", {})`);
+  save(['OLD-REC-0001', 'OLD-REC-0002', 'OLD-REC-0003', 'OLD-REC-0004']);
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  const width = clearCols || sh.getLastColumn();
+  sh.getRange(4, 1, 1, width).setValues([Array(width).fill('')]);
+  const fresh = Array.from({ length: newCount }, (_, i) => 'NEW-REC-000' + (i + 1));
+  assert.deepStrictEqual(save(fresh).accepted, fresh);
+  return { sh, ids: sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues().map(r => r[0]) };
+};
+
+test('one new record fills a blank row in the middle', () => {
+  assert.deepStrictEqual(blankRowCase(0, 1).ids, ['OLD-REC-0001', 'NEW-REC-0001', 'OLD-REC-0003', 'OLD-REC-0004']);
+});
+
+test('a batch bigger than the blank gap never overwrites the records below it', () => {
+  assert.deepStrictEqual(blankRowCase(0, 3).ids,
+    ['OLD-REC-0001', '', 'OLD-REC-0003', 'OLD-REC-0004', 'NEW-REC-0001', 'NEW-REC-0002', 'NEW-REC-0003']);
+});
+
+test('a row that lost only its _uid still counts as used', () => {
+  const { sh, ids } = blankRowCase(1, 1);
+  assert.deepStrictEqual(ids, ['OLD-REC-0001', '', 'OLD-REC-0003', 'OLD-REC-0004', 'NEW-REC-0001']);
+  assert.ok(sh.getRange(4, 1, 1, sh.getLastColumn()).getValues()[0].includes('GWM-T-OLD-REC-0002'), 'its answers are still there');
+});
+
+test('a batch that does not fit at the end of the grid adds rows', () => {
+  const { call, store } = loadCodeGs();
+  const save = ids => call(`writeRecords(${JSON.stringify(ids.map(id => rec(id)))}, "S1", "guwahati", {})`);
+  const many = Array.from({ length: 997 }, (_, i) => 'OLD-REC-' + (1000 + i)); // rows 3-999 of a 1000-row grid
+  save(many);
+  save(['NEW-REC-0001', 'NEW-REC-0002', 'NEW-REC-0003']);
+  const sh = store.openById('1rVeQm7ZsLBw_OsSI6L3qBnDvrligk_v638xMDCv-z9k').getSheetByName('OD SP Bus Commuter');
+  assert.strictEqual(sh.getMaxRows(), 1002);
+  assert.deepStrictEqual(sh.getRange(999, 1, 4, 1).getValues().map(r => r[0]), ['OLD-REC-1996', 'NEW-REC-0001', 'NEW-REC-0002', 'NEW-REC-0003']);
+});
+
 test('same _uid sent again is not written twice (sync retry is safe)', () => {
   const { ctx, call, store } = loadCodeGs();
   call(`writeRecords([${JSON.stringify(rec(UID1))}], "S1", "guwahati", {})`);
