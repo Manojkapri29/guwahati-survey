@@ -112,7 +112,9 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 </style>
 <main>
 <div id="geoBanner" class="geo-banner" hidden><b>Location required</b> <span id="geoMsg"></span> <button type="button" id="geoBtn">Allow location</button></div>
+  <details class="note" id="intro" open><summary><b>Read this out first</b></summary><p style="margin:8px 0 0">"Inland Waterways Authority of India (IWAI) is planning to develop and operate AC ferry services in Kolkata. We are conducting this survey to understand your requirements, so that the services can be designed accordingly."</p></details>
   <form id="f" novalidate></form>
+  <div id="stop" class="geo-banner" style="display:block;color:#3b2500;font-size:16px;line-height:1.45" hidden><b>Stop here.</b> This person is under 18 or is not a visitor, so the survey is not filled in. Thank them and go to the next person. If No was tapped by mistake, change it to Yes.<br><button class="btn" type="button" id="bNext" style="margin-top:10px">Next person</button></div>
   <p id="msg" role="status" class="note" hidden></p>
   <button class="btn pri" id="bSave" form="f" type="submit" style="width:100%;margin-top:4px;min-height:52px">Save response</button>
 </main>
@@ -156,7 +158,7 @@ const CONFIG={BATCH:5};
 const RK='kol_records';
 const CITY="kolkata", CITY_NAME="Kolkata", PREFIX="KOL";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
-const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Activity", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam on the way to the ferry terminal", "Parking availability at terminal", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Kolkata", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
+const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "metro", "name": "Metro", "sheet": "OD SP Metro Commuter", "stop": "metro station", "veh": "Metro", "fare": "Metro fare", "prob": ["Traffic jam on way to metro station", "Parking", "Crowded metro", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "rail", "name": "Rail", "sheet": "OD SP Rail Commuter", "stop": "rail station", "veh": "Train", "fare": "Rail fare", "prob": ["Traffic jam on way to station", "Parking", "Crowded train", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"]}, {"id": "ghat", "name": "Activity", "sheet": "OD SP Ghat", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "screen": true}, {"id": "ferry", "name": "Ferry", "sheet": "OD SP Ferry Commuter", "stop": "ferry terminal", "veh": "Ferry", "fare": "Ferry fare", "prob": ["Traffic jam on the way to the ferry terminal", "Parking availability at terminal", "Crowded ferry", "Long wait", "Cost", "Safety", "Too hot/ too cold", "No Problem", "Other"], "ferry": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Kolkata", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Kolkata", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
 const MODE_CODES=["1 Walk", "2 Bicycle", "3 Cycle-rickshaw", "4 E-rickshaw / toto", "5 Auto", "6 Two-wheeler", "7 Car", "8 Taxi / app cab", "9 Bike taxi", "10 Shared taxi / van", "11 Govt bus", "12 Private / mini bus", "13 Metro", "14 Local train", "15 Tram", "16 Ferry / launch", "17 Boat", "18 Other"];
 const TERM=["Shalimar Ghat", "Golabari", "Princep Ghat", "Ahirtola", "Babughat Ferry", "Shovabazaar", "Ramkrishnapur Ferry Ghat", "Bagbazar", "Shipping Ferry Ghat", "Kashipur", "Fairlie", "Belur Math", "Armenian", "Kutighat / Baranagar", "Howrah Station Jetty", "Dakshineswar"];
 const LIK=["No", "Probably not", "Not sure", "Probably", "Yes"];
@@ -251,7 +253,7 @@ const BN={
 "How much fare are you willing to pay for the ferry?":"ফেরির জন্য কত ভাড়া দিতে রাজি?",
 "Less than Rs 10":"১০ টাকার কম","Rs 10":"১০ টাকা","Rs 11–15":"১১–১৫ টাকা","Rs 16–25":"১৬–২৫ টাকা","Rs 26–40":"২৬–৪০ টাকা","Rs 41–60":"৪১–৬০ টাকা","More than Rs 60":"৬০ টাকার বেশি",
 "What facilities do you want? (tick all that apply)":"কোন কোন সুবিধা চান? (যতগুলো প্রযোজ্য টিক দিন)",
-"AC":"এসি","Well-lit waiting lounges":"ভালোভাবে আলোকিত অপেক্ষাগার","Toilets at terminals":"টার্মিনালে শৌচাগার","Online ticketing / travel card":"অনলাইন টিকিট / ট্র্যাভেল কার্ড","Smooth and stable ride":"মসৃণ ও স্থির যাত্রা","Universal accessibility":"সবার জন্য সহজ প্রবেশ","Designated ladies seating":"শুধু মহিলাদের জন্য কামরা / ফেরি","Onboard charging ports":"নৌকায় চার্জিং পয়েন্ট","Onboard Wi-Fi":"নৌকায় ওয়াই-ফাই",
+"AC":"এসি","Well-lit waiting lounges":"ভালোভাবে আলোকিত অপেক্ষাগার","Toilets at terminals":"টার্মিনালে শৌচাগার","Online ticketing / travel card":"অনলাইন টিকিট / ট্র্যাভেল কার্ড","Smooth and stable ride":"মসৃণ ও স্থির যাত্রা","Universal accessibility":"সবার জন্য সহজ প্রবেশ","Ladies-only compartments / ferries":"শুধু মহিলাদের জন্য কামরা / ফেরি","Assured Seating":"নিশ্চিত আসন","Assured seating":"নিশ্চিত আসন","Traffic jam on way to metro station":"মেট্রো স্টেশনে যাওয়ার পথে যানজট","Traffic jam on way to station":"স্টেশনে যাওয়ার পথে যানজট","Mode to the next place (code)":"পরবর্তী স্থানে যাওয়ার মাধ্যম (কোড)","Designated ladies seating":"শুধু মহিলাদের জন্য কামরা / ফেরি","Onboard charging ports":"নৌকায় চার্জিং পয়েন্ট","Onboard Wi-Fi":"নৌকায় ওয়াই-ফাই",
 "Ferry use":"ফেরি ব্যবহার","Ferry use in this city":"এই শহরে ফেরি ব্যবহার","Have you used a ferry or boat in this city?":"এই শহরে কখনো ফেরি বা নৌকায় চড়েছেন?","Often":"প্রায়ই","Never":"কখনো না",
 "Why are you not using the ferry for this trip?":"এই ভ্রমণে ফেরি কেন ব্যবহার করছেন না?","Why not using the ferry: Other, specify":"ফেরি না নেওয়ার কারণ: অন্য, উল্লেখ করুন",
 "Ferry terminals (show and explain the pamphlet)":"ফেরি টার্মিনাল (পুস্তিকা দেখিয়ে বুঝিয়ে বলুন)",
@@ -326,6 +328,7 @@ const authHere=()=>{const a=ls.get(AUTH_KEY,null);return a&&(!a.survey||a.survey
 
 /* ---- NEW from the updated Excel forms: Tourist, Household, Ferry ---- */
 const FAC_LIST=["AC", "Well-lit waiting lounges", "Toilets at terminals", "Online ticketing / travel card", "Smooth and stable ride", "Universal accessibility", "Designated ladies seating", "Onboard charging ports", "Onboard Wi-Fi", "Other"];
+const FAC_SEAT=[...FAC_LIST.slice(0,-1),'Assured Seating','Other']; // household and tourist Q19A
 const DETAILS_SEC={sec:'Survey details',items:[
  {k:'resp_id',t:'Respondent ID (auto)',ty:'text',req:1,ro:1},
  {k:'date',t:'Date (auto)',ty:'date',req:1,ro:1},
@@ -338,10 +341,10 @@ const RED_OPT=["Up to 10 min","11–20 min","21–40 min","41–60 min","More th
 const WAIT_OPT=["Up to 10 min","11–20 min","21–30 min","31–45 min","46–60 min","More than 60 min"];
 const FARE_OPT=["Less than Rs 10","Rs 10","Rs 11–15","Rs 16–25","Rs 26–40","Rs 41–60","More than Rs 60"];
 const PUB="Public transport (Bus / Local Train / Metro / Auto / Shared Auto / Shared Taxi / Cycle Rickshaw / Tram / Ferry / Toto)";
-const WM_FAC=["AC","Open deck / river views","Well-lit waiting lounges","Toilets at terminals","Online ticketing / travel card","Smooth and stable ride","Universal accessibility","Designated ladies seating","Onboard charging ports","Onboard Wi-Fi","Other"];
+const WM_FAC=["AC","Open deck / river views","Well-lit waiting lounges","Toilets at terminals","Online ticketing / travel card","Smooth and stable ride","Universal accessibility","Designated ladies seating","Onboard charging ports","Onboard Wi-Fi","Assured seating","Other"];
 const COSTLAB="Right now, your cost of the trip (one point to another) is (Rs)";
 const TIMELAB="Right now, your travel time from one point to another (door-to-door) is (min)";
-const WM_TAIL=x=>`but you will get ${x}, along with AC and good waiting facilities. Will you shift to the water metro?`;
+const WM_TAIL=x=>`but you will get ${x}${x==="your desired facilities"?"":", along with AC and good waiting facilities"}. Will you shift to the water metro?`;
 const LEVELS=[100,75,50,30]; // Excel fixed fare levels for the leg questions (Rs per person)
 // SP ladder helper. kind "cost" asks about cost (base = current cost x MULT); "time" asks about time; lv = fixed fare steps (no base).
 function SPL(k,t,kind,show,tail,auto,lv,ask,lab){return {k,t,ty:'ladder',kind,show,tail,levels:lv,info:A=>({auto:auto?(auto(A)??''):'',money:kind==='cost'?1:0,unit:kind==='cost'?'Rs':'min',lab:lab||(kind==='cost'?COSTLAB:TIMELAB),ask:ask||(kind==='cost'?'If, with the water metro, the cost of the trip is':'If, with the water metro, the time of the trip is')})}}
@@ -365,7 +368,7 @@ function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);con
   {k:'tr_question18',n:7,t:'Places visited or planned in this trip (in order) (Choose from bubbles)',ty:'places',opts:PLACES_TOUR},
   {k:'tr_legs',t:"How many legs in today's plan? (1–6)",ty:'radio',o:['1','2','3','4','5','6']},
   {k:'tr_question19',n:8,t:"Today's plan (from, to, modes used, time taken)",ty:'plan',rows:3,persons:true},
-  {k:'tr_question23',n:9,t:'Where are you going next (area / attraction) and mode to the next place (code)',ty:'text'},
+  {k:'tr_question23',n:9,t:'Mode to the next place (code)',ty:'select',o:MODE_CODES,req:1},
   {k:'tr_question24',n:10,t:'Amount spent on local travel today, whole group (Rs)',ty:'number'},
   {k:'tr_question25',n:11,t:'Boat or Ferry ride taken on this trip?',ty:'radio',o:['Yes','No']},
   {k:'tr_question25_w',t:'Where?',ty:'text',show:A=>A.tr_question25==='Yes'},
@@ -393,7 +396,7 @@ function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);con
   SPL('tr_sp_wait','SP cost game: waiting time (continue until the respondent says YES)','cost',A=>A.tr_a_att==='Less waiting time',WM_TAIL('your desired waiting time')),
   {k:'tr_a_fare',t:'How much fare are you willing to pay for the water metro?',ty:'radio',o:FARE_OPT,show:A=>A.tr_a_att==='Lower cost / fare'},
   SPL('tr_sp_fare','SP time game: fare (continue until the respondent says YES)','time',A=>A.tr_a_att==='Lower cost / fare',WM_TAIL('your desired fare')),
-  {k:'tr_a_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:WM_FAC,show:A=>A.tr_a_att==='More comfort, convenience and safety'},
+  {k:'tr_a_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:FAC_SEAT,show:A=>A.tr_a_att==='More comfort, convenience and safety'},
   {k:'tr_a_fac_o',t:'Facilities: Other, specify',ty:'text',show:A=>A.tr_a_att==='More comfort, convenience and safety'&&(A.tr_a_fac||'').split('; ').includes('Other')},
   SPL('tr_sp_fac','SP cost game: facilities (continue until the respondent says YES)','cost',A=>A.tr_a_att==='More comfort, convenience and safety',WM_TAIL('your desired facilities')),
   SPL('tr_sp_oth','SP cost game: other improvement (continue until the respondent says YES)','cost',A=>A.tr_a_att==='Other',WM_TAIL('your desired improvement (as specified in Q19A)'))]},
@@ -408,7 +411,7 @@ function touristSpec(A){const leg=A=>!!A.tr_b_leg&&!/^None/.test(A.tr_b_leg);con
   SPL('tr_sp_bb','SP fare game: experience and facilities (continue until the respondent says YES)','cost',A=>leg(A)&&BB.includes(A.tr_b_att),'for this leg, but you will get your desired experience and facilities. Will you shift to the water metro instead of your car / taxi?',null,LEVELS,'If, with the water metro, the fare per person is','Fare per person for this leg (Rs)'),
   {k:'tr_b_pay',t:'What is the most you would pay per person for this leg?',ty:'radio',o:['Up to Rs 20','Rs 21–40','Rs 41–60','Rs 61–80','Rs 81–100','More than Rs 100'],show:A=>leg(A)&&A.tr_b_att==='Lower cost than the car / taxi'},
   SPL('tr_sp_bc','SP time game: time for this leg (continue until the respondent says YES)','time',A=>leg(A)&&A.tr_b_att==='Lower cost than the car / taxi','but you will get your desired fare, along with AC and good waiting facilities. Will you shift to the water metro instead of your car / taxi?',A=>A.tr_b_time,null,'If, with the water metro, the time for this leg is','Right now, by car / taxi this leg takes (min)'),
-  {k:'tr_b_car',t:'If you used the water metro for this leg, what would happen to your car / taxi?',ty:'radio',o:['It would meet us at the other terminal','We would leave it at a terminal car park and return by water metro','We would release the taxi and use other modes later','We would not use the water metro if the car cannot be arranged'],show:A=>leg(A)&&!!A.tr_b_att&&A.tr_b_att!=='Nothing'}]},
+  {k:'tr_b_car',t:'If you used the water metro for this leg, what would happen to your car / taxi?',ty:'radio',o:['It would meet us at the other terminal','We would leave it at a terminal car park and return by water metro','We would release the taxi and use other modes later','We would not use the water metro if the car cannot be arranged'],show:A=>leg(A)&&[1,2,3,4].some(i=>A[`tr_sp_${BA.includes(A.tr_b_att)?'ba':BB.includes(A.tr_b_att)?'bb':'bc'}_${i}`]==='Yes')&&A.tr_b_att!=='Nothing'}]},
  {sec:'Section D: Hop-on hop-off pass (Dakshineshwar Temple, Belur Math, Prinsep Ghat)',items:[
   {k:'tr_pa_likely',n:20,t:'How likely are you to use it for this trip?',ty:'radio',o:LIK,req:1},
   {k:'tr_pa_why',n:21,t:'If No / Probably not / Not sure: why?',ty:'radio',o:["Not comfortable","Slow","Not frequent / long waiting time","Does not cover the places we want to see","Unsafe","Timing does not suit","Other"],show:A=>['No','Probably not','Not sure'].includes(A.tr_pa_likely)},
@@ -477,7 +480,7 @@ function householdSpec(A){const S=[DETAILS_SEC,
   SPL(p+'sp_wait','SP cost game: waiting time (continue until the respondent says YES)','cost',A=>A[p+'at']==='Less waiting time',WM_TAIL('your desired waiting time'),A=>A[c+'cost']),
   {k:p+'fare',t:'How much fare are they willing to pay for the water metro?',ty:'radio',o:FARE_OPT,show:A=>A[p+'at']==='Lower cost / fare'},
   SPL(p+'sp_fare','SP time game: fare (continue until the respondent says YES)','time',A=>A[p+'at']==='Lower cost / fare',WM_TAIL('your desired fare'),A=>A[c+'time']),
-  {k:p+'fac',t:'What facilities do they want? (tick all that apply)',ty:'check',max:10,o:FAC_LIST,show:A=>A[p+'at']==='More comfort, convenience and safety'},
+  {k:p+'fac',t:'What facilities do they want? (tick all that apply)',ty:'check',max:10,o:FAC_SEAT,show:A=>A[p+'at']==='More comfort, convenience and safety'},
   {k:p+'fac_o',t:'Facilities: Other, specify',ty:'text',show:A=>A[p+'at']==='More comfort, convenience and safety'&&(A[p+'fac']||'').split('; ').includes('Other')},
   SPL(p+'sp_fac','SP cost game: facilities (continue until the respondent says YES)','cost',A=>A[p+'at']==='More comfort, convenience and safety',WM_TAIL('your desired facilities'),A=>A[c+'cost']),
   SPL(p+'sp_oth','SP cost game: other improvement (continue until the respondent says YES)','cost',A=>A[p+'at']==='Other',WM_TAIL('your desired improvement (as specified under Other)'),A=>A[c+'cost'])]})}
@@ -548,7 +551,9 @@ function ferrySpec(A){return [
   {k:'ab_question4_income',n:4,t:'Monthly household income',ty:'radio',o:['Below Rs 10,000','Rs 10,000–25,000','Rs 25,001–50,000','Rs 50,001–1,00,000','Above Rs 1,00,000','Prefer not to say']},
   {k:'ab_question5_mobility',n:5,t:'Any difficulty walking or climbing steps?',ty:'radio',o:['Yes','No']}]}
 ]}
-function spec(A){const m=M(A);if(m.tourist)return touristSpec(A);if(m.household)return householdSpec(A);if(m.ferry)return ferrySpec(A);return localSpec(A)}
+/* Tourist screening: a No to S1 or S2 ends the interview, as on the paper form. Only the screening stays on screen and nothing is saved. */
+const stopTour=A=>!!M(A).tourist&&(A.tr_s1==='No'||A.tr_s2==='No');
+function spec(A){const m=M(A);if(m.tourist)return touristSpec(A).map((s,i)=>i?Object.assign({},s,{show:A=>!stopTour(A)&&(!s.show||s.show(A))}):s);if(m.household)return householdSpec(A);if(m.ferry)return ferrySpec(A);return localSpec(A)}
 const WLAB=A=>({bus:'Bus',metro:'Metro',rail:'Rail',ipt:'Auto/ Taxi',ghat:'Primary Mode'})[A.mode]||M(A).veh;
 const WHY=A=>({bus:'bus',metro:'metro',rail:'rail',ipt:'auto/ taxi',ghat:'this mode'})[A.mode]||'this mode';
 function localSpec(A){const m=M(A);return [
@@ -570,11 +575,11 @@ function localSpec(A){const m=M(A);return [
  {k:'s1_question6_start',n:6,t:A=>M(A).screen?'At what time do you usually come here?':'What time do you start this journey?',ty:'radio',o:['Before 6 am','6 am- 8 am','8 am- 10 am','10 am- 12 pm','12 pm- 4 pm','4 pm- 6 pm','6 pm- 8 pm','8 pm- 10 pm','After 10 pm'],req:1}]},
 {sec:'First and last mile: today',items:[
  {k:'s1_question6_mode',n:'6B',t:'By Which Mode? (choose Mode)',ty:'radio',o:MODE_CODES,show:A=>A.mode==='ghat'},
- {k:'s1_question7',n:7,t:A=>`From the origin to the ${M(A).stop} (first mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
- {k:'s1_question8',n:8,t:A=>`From the ${M(A).stop} to the destination (last mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
- {k:'s1_question9_fare',n:9,t:A=>M(A).fare+' (Rs)',ty:'number',req:1},
+ {k:'s1_question9_fare',n:7,t:A=>M(A).fare+' (Rs)',ty:'number',req:1},
  {k:'s1_question10',n:'8A/8B',t:A=>WLAB(A)+': waiting time (min) and time spent in the vehicle (min)',ty:'pairc',o:WAIT_CAT},
- {k:'s1_question11_why',n:11,t:A=>`Why do you use ${WHY(A)}? (can choose upto 2)`,ty:'check',max:2,o:["Faster", "Cheaper", "Reliable", "Comfortable", "Safe", "Only option", "Free", "Other"]},
+ {k:'s1_question7',n:9,t:A=>`From the origin to the ${M(A).stop} (first mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
+ {k:'s1_question8',n:10,t:A=>`From the ${M(A).stop} to the destination (last mile)`+(M(A).screen?' (if applicable)':''),ty:'flm'},
+ {k:'s1_question11_why',n:11,t:A=>`Why do you use ${WHY(A)}? (can choose upto 2)`,ty:'check',max:2,o:["Faster", "Cheaper", "Reliable", "Comfortable", "Safe", "Only option", ...(A.mode==='ipt'?[]:["Free"]), "Other"]},
  {k:'s1_question11_other',t:'Why do you use this mode: Other, specify',ty:'text',show:A=>(A.s1_question11_why||'').split('; ').includes('Other')},
  {k:'s1_question12_d2d',n:12,t:'Total door-to-door time (min)',ty:'number',req:1},
  {k:'s1_question13_river',n:13,t:A=>M(A).screen?'Did you cross the river to reach here?':'Did this trip cross the river?',ty:'radio',o:['Yes, by bridge','No']},
@@ -602,7 +607,7 @@ function localSpec(A){const m=M(A);return [
  {k:'s2_question23_red',t:'By how much should the journey time from one point to another reduce?',ty:'radio',o:['Up to 10 min','11–20 min','21–40 min','41–60 min','More than 60 min'],show:A=>A.s2_question23_attract==='Reduction in total journey time'},
  {k:'s2_question23_wait',t:'How much waiting time would be acceptable to you?',ty:'radio',o:['Up to 10 min','11–20 min','21–30 min','31–45 min','46–60 min','More than 60 min'],show:A=>A.s2_question23_attract==='Less waiting time'},
  {k:'s2_question23_fare',t:'How much fare are you willing to pay for the ferry?',ty:'radio',o:['Less than Rs 10','Rs 10','Rs 11–15','Rs 16–25','Rs 26–40','Rs 41–60','More than Rs 60'],show:A=>A.s2_question23_attract==='Lower cost / fare'},
- {k:'s2_question23_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:["AC", "Well-lit waiting lounges", "Toilets at terminals", "Online ticketing / travel card", "Smooth and stable ride", "Universal accessibility", "Designated ladies seating", "Onboard charging ports", "Onboard Wi-Fi", "Other"],show:A=>A.s2_question23_attract==='More comfort, convenience and safety'},
+ {k:'s2_question23_fac',t:'What facilities do you want? (tick all that apply)',ty:'check',max:10,o:FAC_LIST.map(x=>x==='Designated ladies seating'&&['metro','rail','ipt'].includes(A.mode)?'Ladies-only compartments / ferries':x),show:A=>A.s2_question23_attract==='More comfort, convenience and safety'},
  {k:'s2_question23_fac_other',t:'Facilities: Other, specify',ty:'text',show:A=>A.s2_question23_attract==='More comfort, convenience and safety'&&(A.s2_question23_fac||'').split('; ').includes('Other')},
  {k:'sp_red',t:'SP cost game: reduced journey time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get reduced journey time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Reduction in total journey time'},
  {k:'sp_wait',t:'SP cost game: waiting time (continue until the respondent says YES)',ty:'ladder',kind:'cost',tail:'but you will get your desired waiting time, along with AC and good waiting facilities. Will you shift to the ferry?',show:A=>A.s2_question23_attract==='Less waiting time'},
@@ -752,6 +757,7 @@ function refresh(){const S=spec(A);
   s.items.forEach(it=>{const w=document.getElementById('w_'+it.k);const vis=sv&&(!it.show||it.show(A));w.hidden=!vis;
    document.getElementById('t_'+it.k).innerHTML=tr(val(it.t,A));
    if(vis&&it.ty==='ladder')drawLadder(it)})});
+ const stop=stopTour(A);document.getElementById('stop').style.display=stop?'block':'none';document.getElementById('stop').hidden=!stop;document.getElementById('bSave').hidden=stop;
  updateProgress();ls.set('kol_draft',A)}
 
 /* ---- input handling ---- */
@@ -814,6 +820,7 @@ F.addEventListener('submit',async e=>{e.preventDefault();if(saving)return;saving
 async function saveForm(){
  if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
+ if(stopTour(A)){say('Not saved: the screening answer is No.');return}
  const items=visibleItems();let first=null;
  items.forEach(it=>{const w=document.getElementById('w_'+it.k);w.classList.remove('bad');
   if(it.req&&!String(A[it.k]??'').trim()){w.classList.add('bad');first=first||w}
@@ -839,6 +846,7 @@ async function saveForm(){
  const R=ls.get(RK,[]);R.push({rec,synced:false});if(!ls.set(RK,R)){await freeSpace(R);if(!ls.set(RK,R)){R.pop();say('Phone storage is full, so this response was NOT saved. Tap Records and sync the pending ones, then save again.');return}}if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('kol_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);window.cheer?.(rec,ls.get(RK,[]));sync()}
+document.getElementById('bNext').addEventListener('click',()=>document.getElementById('bClear').click());
 document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('kol_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
@@ -974,7 +982,7 @@ fillTabs();
 document.getElementById('bTabCsv').addEventListener('click',async()=>{const s=document.getElementById('sm'),tab=document.getElementById('selTab').value;s.hidden=false;s.textContent='Downloading '+tab+' from server...';try{const pend=ls.get(RK,[]).filter(r=>!r.synced).length;const txt=await csvFromServer(tab);const b=new Blob(['\uFEFF'+txt],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='kol_'+tab.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();s.textContent='Downloaded '+tab+'. '+(pend?pend+' phone record(s) not synced yet, so not in this file. Sync first.':'All phone records are synced.')}catch(e){s.textContent='Tab CSV error: '+(e&&e.message||e)}});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
-function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
+function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent=stopTour(A)?'Stopped at screening':'Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
 render();counts();showAuth();startGeo();if(authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync(); // GPS required: form stays locked until location is on

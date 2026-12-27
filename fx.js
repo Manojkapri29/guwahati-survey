@@ -136,7 +136,7 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
   const prog = document.getElementById('prog');
   const move = () => {
     const m = /(\d+) \/ (\d+)/.exec(prog.textContent);
-    if (!m) return;
+    if (!m) { f.style.setProperty('--p', 0); document.getElementById('say')?.remove(); return; } // stopped at the screening
     f.style.setProperty('--p', Math.min(1, m[1] / (+m[2] || 1)).toFixed(3));
     f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   };
@@ -165,7 +165,7 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
       q.classList.toggle('lit', on);
       all = all && on;
     });
-    const done = all && n > 0;
+    const done = all && n > 0 && document.getElementById('stop')?.hidden !== false; // a No in the screening is not a finished section
     if (done && !sec.classList.contains('done') && sec.contains(document.activeElement)) sec.classList.add('flip');
     if (!done) sec.classList.remove('flip');
     sec.classList.toggle('done', done);

@@ -637,6 +637,58 @@ test('the boarding pass shows only the two terminals, in full in every language,
   assert.ok(!/localStorage|fetch\(/.test(code), 'kept nowhere, sent nowhere');
 });
 
+// ---------- questions, as in the approved questionnaires (Final_Formats_print_ready, December 2026) ----------
+function formOf(f, A) {
+  const h = read(f).replace(/\r/g, ''), a = h.indexOf('<script>\n{') + 10, b = h.indexOf('\nlet A=ls.get(', a);
+  const none = { getElementById: () => null, querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
+  const ctx = { localStorage: { getItem: () => null, setItem() {} }, document: none, window: { addEventListener() {} }, navigator: {}, console, A };
+  vm.createContext(ctx);
+  return vm.runInContext(`(()=>{${h.slice(a, b)}\n${/^.*PLACES_TOUR *=.*$/m.exec(h)[0]}
+    const v=x=>typeof x==='function'?x(A):x;
+    return JSON.stringify(spec(A).filter(s=>!s.show||s.show(A)).flatMap(s=>s.items.filter(i=>!i.show||i.show(A)).map(i=>({k:i.k,n:v(i.n),t:v(i.t),ty:i.ty,o:v(i.o)}))))})()`, ctx);
+}
+const form = (f, A) => JSON.parse(formOf(f, A));
+for (const f of APPS) {
+  test(`${f}: a tourist who fails the screening is not interviewed`, () => {
+    const keys = A => form(f, A).map(i => i.k);
+    for (const A of [{ mode: 'tourist', tr_s1: 'No' }, { mode: 'bus', scr_local: 'No', tr_s1: 'Yes', tr_s2: 'No' }]) assert.ok(keys(A).every(k => ['scr_local', 'tr_s1', 'tr_s2'].includes(k)), 'only the screening is left');
+    assert.ok(keys({ mode: 'tourist', tr_s1: 'Yes', tr_s2: 'Yes' }).includes('tr_question12'));
+    assert.ok(keys({ mode: 'bus', scr_local: 'Yes', tr_s1: 'No' }).includes('s1_question1_from'), 'a local is not affected');
+    assert.ok(/if\(stopTour\(A\)\)\{say\([^)]*\);return\}\r?\n const items=visibleItems/.test(read(f)), 'and cannot be saved');
+  });
+  test(`${f}: fare, waiting time, first and last mile are asked as Q7 to Q10, with waiting time in bands`, () => {
+    for (const mode of f.startsWith('srinagar') ? ['bus', 'ipt', 'riverfront'] : ['bus', 'metro', 'rail', 'ipt', 'ghat', 'ferry']) {
+      const q = form(f, { mode, scr_local: 'Yes' }), x = mode === 'ferry' ? ['fer_fare', 'fer_question10', 'fer_question7', 'fer_question8'] : ['s1_question9_fare', 's1_question10', 's1_question7', 's1_question8'];
+      const at = x.map(k => q.findIndex(i => i.k === k));
+      assert.deepStrictEqual(at, [0, 1, 2, 3].map(i => at[0] + i), mode);
+      assert.deepStrictEqual(at.map(i => q[i].n), [7, '8A/8B', 9, 10], mode);
+      assert.strictEqual(q[at[1]].o.length, 8, mode);
+    }
+  });
+  test(`${f}: tourist Q9 is a mode code, and the car question follows a Yes`, () => {
+    const leg = f.startsWith('srinagar') ? 'tr_question19b_leg' : 'tr_b_leg';
+    const A = { mode: 'tourist', tr_s1: 'Yes', tr_s2: 'Yes', tr_c18_mode: 'Other', tr_question18_mode: 'Other', [leg]: 'Leg 1', tr_b_att: 'Faster for this leg' };
+    assert.strictEqual(form(f, A).find(i => i.k === 'tr_question23').ty, 'select');
+    const asks = x => form(f, Object.assign({}, A, x)).some(i => i.k === 'tr_b_car');
+    assert.strictEqual(asks({ tr_sp_ba_1: 'No', tr_sp_ba_2: 'No' }), false);
+    assert.strictEqual(asks({ tr_sp_ba_1: 'No', tr_sp_ba_2: 'Yes' }), true);
+    assert.strictEqual(asks({ tr_sp_bb_1: 'Yes' }), false, 'a Yes left over from another choice does not count');
+  });
+}
+test('options that differ between forms follow the questionnaire', () => {
+  const o = (f, A, k) => form(f, A).find(i => i.k === k).o, L = 'Ladies-only compartments / ferries', com = 'More comfort, convenience and safety';
+  const K = 'kolkata/index.html', R = 'srinagar/index.html', G = 'index.html', loc = (mode, x) => Object.assign({ mode, scr_local: 'Yes' }, x);
+  assert.strictEqual(o(K, loc('metro'), 's1_question15_problem')[0], 'Traffic jam on way to metro station');
+  assert.strictEqual(o(K, loc('rail'), 's1_question15_problem')[0], 'Traffic jam on way to station');
+  for (const m of ['metro', 'rail', 'ipt']) assert.ok(o(K, loc(m, { s2_question23_attract: com }), 's2_question23_fac').includes(L), m);
+  assert.ok(!o(K, loc('bus', { s2_question23_attract: com }), 's2_question23_fac').includes(L));
+  assert.ok(!o(K, loc('ipt'), 's1_question11_why').includes('Free') && o(K, loc('bus'), 's1_question11_why').includes('Free'));
+  assert.ok(!o(R, loc('riverfront'), 's1_question11_why').includes('Free') && o(R, loc('bus'), 's1_question11_why').includes('Free'));
+  assert.ok(!o(G, loc('ferry', { fer_attr: com }), 'fer_fac').includes('Assured Seating'));
+  assert.ok(o(R, { mode: 'hh', hh_people: '1', hh_s1_lk: 'Yes', hh_s1_at: com }, 'hh_s1_fac').includes(L));
+  assert.ok(form(R, loc('riverfront')).some(i => i.k === 's1_question6_mode'));
+});
+
 // ---------- runner ----------
 (async () => {
   let pass = 0, fail = 0;
