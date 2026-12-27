@@ -1,7 +1,7 @@
 // Offline shell for the Srinagar survey. Bump VERSION whenever srinagar/index.html changes.
 // Lives in srinagar/ so it controls only this app (scope /srinagar/), not the Guwahati root app.
-const VERSION = 'sri-v4';
-const SHELL = ['./', 'index.html', 'manifest.json', '../icon.svg', '../icon-192.png', '../icon-512.png'];
+const VERSION = 'sri-v5';
+const SHELL = ['./', 'index.html', '../fx.js', 'manifest.json', '../icon.svg', '../icon-192.png', '../icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

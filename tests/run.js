@@ -382,7 +382,7 @@ function appOn(phone, f, server) {
   const part = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, f + ': cannot find ' + a); return html.slice(i, j); };
   const els = {}, asked = [];
   const ctx = {
-    localStorage: phone.localStorage, indexedDB: phone.indexedDB, RK, CITY: city, CITY_NAME: cityName, PREFIX: prefix, LABELS: {}, CONFIG: { BATCH: 5 }, DEFAULT_URL: 'x',
+    window: {}, localStorage: phone.localStorage, indexedDB: phone.indexedDB, RK, CITY: city, CITY_NAME: cityName, PREFIX: prefix, LABELS: {}, CONFIG: { BATCH: 5 }, DEFAULT_URL: 'x',
     document: { getElementById: id => els[id] || (els[id] = { classList: { toggle() {} } }) }, esc: String, AbortController, clearTimeout, setTimeout: () => 0, console,
     authHere: () => ({ id: 'T-' + prefix, pin: '000000' }), sendHeaders_: async () => {},
     fetch: async (u, o) => {
@@ -536,6 +536,23 @@ test('read API: column codes are the headers, rows start at row 3, helper tabs a
   assert.strictEqual(out.total, 2);
   assert.deepStrictEqual(out.rows.map(r => r[0]), [UID1, UID2]);
   assert.deepStrictEqual(s.call('readRows("guwahati","OD SP Bus Commuter",1,1000)').rows.map(r => r[0]), [UID2]);
+});
+
+for (const f of APPS) {
+  test(`${f}: the thank-you token is optional and runs only after the survey is stored`, () => {
+    const html = read(f), src = /<script src="([^"]*fx\.js)"/.exec(html)[1];
+    assert.ok(fs.existsSync(path.join(ROOT, path.dirname(f), src)));
+    assert.ok(read(path.join(path.dirname(f), 'sw.js')).includes(`'${src}'`), 'kept for offline use');
+    assert.ok(html.indexOf('window.cheer?.(') > html.indexOf('R.push({rec,synced:false})'), 'optional call, after the save');
+  });
+}
+
+test('the save card counts one surveyor, one day, and names the number correctly', () => {
+  const src = read('fx.js'), pick = n => new RegExp('^  const ' + n + ' = (.*);$', 'm').exec(src)[1];
+  const nth = eval(pick('nth')), mine = eval(pick('mine'));
+  assert.deepStrictEqual([1, 2, 3, 4, 10, 11, 12, 13, 21, 22, 101, 111].map(nth), ['1st', '2nd', '3rd', '4th', '10th', '11th', '12th', '13th', '21st', '22nd', '101st', '111th']);
+  const q = [['A', '2026-12-28'], ['A ', '2026-12-28'], ['B', '2026-12-28'], ['A', '2026-12-27']].map(([surveyor_name, date]) => ({ rec: { surveyor_name, date } }));
+  assert.strictEqual(mine(q, 'A', '2026-12-28').length, 2);
 });
 
 // ---------- runner ----------
