@@ -1,6 +1,7 @@
 // Look and feel shared by all three survey apps: raised buttons, the ferry that shows progress, and the token after each save.
 // Decoration only. If this file is missing or fails, the survey works the same. No library, no network, transform/opacity only.
 (() => {
+  const FAST = 180000; // a survey quicker than 3 minutes is questioned
   const css = document.createElement('style');
   css.textContent = `
 /* Raised controls: they sink when pressed, so a tap is felt even in sunlight */
@@ -21,11 +22,56 @@
 @keyframes bob{30%{transform:translateY(-3px) rotate(-4deg)}65%{transform:translateY(1px) rotate(2deg)}}
 main{padding-bottom:84px}
 
+/* River console: dark header with a water grid running to the horizon. The form below stays light, to be read in sunlight */
+.top{position:relative;overflow:hidden;background:linear-gradient(var(--sky,#05303f),var(--hz,#0c6f8a) 46%,#0a5f7f 46%)!important;border-bottom:3px solid #35d6e8}
+.top::before{content:"";position:absolute;left:-50%;right:-50%;top:46%;height:170px;transform-origin:50% 0;transform:perspective(170px) rotateX(62deg);opacity:.55;
+ background:repeating-linear-gradient(90deg,#35d6e8 0 1px,#0000 1px 44px),repeating-linear-gradient(#35d6e8 0 1px,#0000 1px 26px);animation:flow 5s ease-out}
+.top h1,.top p{position:relative;text-shadow:0 1px 6px #04202c}
+.top h1{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff}
+.top p{color:#c9eef5!important}
+/* Sun or moon, placed by the clock; the sky colours follow it */
+.top::after{content:"";position:absolute;right:24px;top:var(--sunY,12px);width:30px;height:30px;border-radius:50%;background:var(--sun,#ffd166);box-shadow:0 0 22px var(--sun,#ffd166)}
+@keyframes flow{from{background-position:0 0,0 -260px}}
+@media(max-width:600px){.modes{position:static!important}} /* it used to cover half of a small screen while scrolling */
+
+/* An answered question lights its edge; a finished section turns over like a station sign */
+.q{transition:box-shadow .25s}
+.q.lit{box-shadow:-10px 0 0 -6px #14b8a6}
+section.sec>h2{backface-visibility:hidden}
+section.sec.done>h2{background:#0b7a6f!important}
+section.sec.done>h2::after{content:"✓";float:right;font-weight:800}
+section.sec.flip>h2{animation:flip .6s ease-out}
+@keyframes flip{from{transform:perspective(500px) rotateX(-180deg)}}
+#say{position:absolute;bottom:33px;left:0;max-width:210px;padding:6px 12px;border-radius:14px 14px 14px 3px;background:#04202c;color:#fff;font-size:14px;font-weight:600;animation:say .3s ease-out}
+#ferry.talk{height:84px}
+
+/* Transitions: a new survey type turns in like a page, a fresh form rises, a follow-up question unfolds where it appears */
+#f.turn{animation:turn .42s cubic-bezier(.2,.8,.3,1)}
+#f.rise,#dlg[open]{animation:rise .45s cubic-bezier(.2,.8,.3,1)}
+.q.new{transform-origin:50% 0;animation:unfold .4s cubic-bezier(.2,.8,.3,1)}
+@keyframes turn{from{opacity:.1;transform:perspective(900px) translateX(60px) rotateY(-24deg)}}
+@keyframes rise{from{opacity:.1;transform:translateY(46px)}}
+@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-65deg)}}
+
+/* Too fast: a speedboat races across, and the surveyor decides */
+#fast{background:#fff;color:#10252f;max-width:340px;text-align:center;overflow:hidden}
+#fast .sea{position:relative;height:104px;background:linear-gradient(#04202c,#0a5f7f);overflow:hidden}
+#fast .sea svg{position:absolute;left:50%;bottom:20px;width:104px;margin-left:-52px;animation:race 1.1s cubic-bezier(.15,.8,.3,1)}
+#fast .sea::after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;background:repeating-linear-gradient(90deg,#35d6e8 0 26px,#0000 26px 40px) 0 0/100% 3px no-repeat,#0a4a63;animation:wake 1.1s ease-out}
+#fast .in{padding:16px 18px 18px;display:grid;gap:10px}
+#fast h3{font-size:22px;font-weight:800;color:#0a5f7f}
+#fast p{margin:0;font-size:16px;line-height:1.4}
+#fast .btn{min-height:50px}
+@keyframes race{from{transform:translateX(-300px) rotate(-14deg)}70%{transform:translateX(14px) rotate(-7deg)}}
+@keyframes wake{from{background-position:240px 0,0 0}}
+
 /* The token: one water metro token per survey, stamped with today's number */
-#cheer{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-content:center;justify-items:center;perspective:700px;animation:cheerOut .35s ease-in 3.2s forwards}
+#cheer{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-content:center;justify-items:center;perspective:700px;animation:cheerOut .35s ease-in 3.8s forwards}
 #cheer .tok{position:relative;width:132px;height:132px;transform-style:preserve-3d;transform:rotateX(12deg) rotateY(-14deg);animation:drop 1.15s cubic-bezier(.2,.75,.3,1)}
 #cheer .tok>*{position:absolute;inset:0;border-radius:50%}
 #cheer .edge{background:#8a5a12}
+#cheer.quick .face{background:radial-gradient(circle at 34% 28%,#fff,#cfd8dc 46%,#90a4ae);border-color:#607d8b;color:#263238}
+#cheer.quick .edge{background:#607d8b}
 #cheer .face{display:grid;place-content:center;text-align:center;color:#4a2c00;background:radial-gradient(circle at 34% 28%,#fff3c4,#f5c542 46%,#d8982a);border:7px double #a86f16;backface-visibility:hidden}
 #cheer .face strong{font-size:50px;line-height:1;font-weight:800}
 #cheer .face span{font-size:15px;font-weight:700}
@@ -35,6 +81,7 @@ main{padding-bottom:84px}
 #cheer p{margin:0;max-width:min(320px,86vw);padding:12px 20px;border-radius:18px;background:#fff;color:#10252f;text-align:center;box-shadow:0 12px 34px #0a2a3a55;font-size:16px;line-height:1.35;animation:say .4s ease-out .45s backwards}
 #cheer p strong{display:block;font-size:23px;font-weight:800;color:#0a5f7f;overflow-wrap:anywhere}
 #cheer p small{display:block;font-size:14px;color:#4b626d}
+#cheer p em{display:block;margin-top:8px;padding-top:8px;border-top:2px dotted #35b6cc;font-style:normal;font-weight:700;color:#0b7a6f}
 @keyframes drop{0%{transform:translateY(-70vh) rotateX(50deg) rotateY(-900deg)}62%{transform:translateY(10px) rotateX(20deg) rotateY(-150deg)}100%{transform:rotateX(12deg) rotateY(-14deg)}}
 @keyframes rip{0%{transform:rotateX(76deg) scale(.4);opacity:.8}100%{transform:rotateX(76deg) scale(1.7);opacity:0}}
 @keyframes say{from{opacity:0;transform:translateY(14px)}}
@@ -55,7 +102,66 @@ main{padding-bottom:84px}
     f.style.setProperty('--p', Math.min(1, m[1] / (+m[2] || 1)).toFixed(3));
     f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   };
-  if (prog) { new MutationObserver(move).observe(prog, { childList: true, characterData: true, subtree: true }); move(); }
+  const say = line => {
+    document.getElementById('say')?.remove();
+    const s = document.createElement('div');
+    s.id = 'say'; s.textContent = line; s.style.left = Math.min((+f.style.getPropertyValue('--p') || 0) * 100, 40) + '%';
+    f.appendChild(s); f.classList.add('talk');
+    setTimeout(() => { if (s.isConnected) { s.remove(); f.classList.remove('talk'); } }, 2400);
+  };
+  // The ferry's captain speaks twice per form: half way and near the end.
+  let last = 0;
+  const talk = () => {
+    const p = +f.style.getPropertyValue('--p') || 0;
+    const line = last < .5 && p >= .5 && p < .9 ? 'Half way across!' : last < .9 && p >= .9 ? 'Ghat in sight!' : '';
+    last = p;
+    if (line) say(line);
+  };
+  // Looks at the questions on screen: which have an answer, and which sections are complete.
+  const light = () => document.querySelectorAll('section.sec').forEach(sec => {
+    let all = !sec.hidden, n = 0;
+    sec.querySelectorAll('.q').forEach(q => {
+      if (q.hidden) return;
+      n++;
+      const on = !!q.querySelector('input:checked') || [...q.querySelectorAll('input:not([type=radio]):not([type=checkbox]),select,textarea')].some(e => e.value.trim());
+      q.classList.toggle('lit', on);
+      all = all && on;
+    });
+    const done = all && n > 0;
+    if (done && !sec.classList.contains('done') && sec.contains(document.activeElement)) sec.classList.add('flip');
+    if (!done) sec.classList.remove('flip');
+    sec.classList.toggle('done', done);
+  });
+  const step = () => { try { move(); talk(); light(); } catch (e) { /* decoration only */ } };
+  if (prog) { new MutationObserver(step).observe(prog, { childList: true, characterData: true, subtree: true }); step(); }
+
+  const person = () => { try { return String(JSON.parse(localStorage.getItem('gwm_person') || '""') || '').trim(); } catch (e) { return ''; } };
+  try {
+    const h = new Date().getHours() + new Date().getMinutes() / 60, top = document.querySelector('.top').style;
+    const [sky, hz, sun] = h >= 5 && h < 8 ? ['#1d2b53', '#a84a3f', '#ffb36b'] : h >= 8 && h < 16 ? ['#05303f', '#0c6f8a', '#ffd166'] : h >= 16 && h < 19 ? ['#2a1b45', '#9c3f4f', '#ff9a5c'] : ['#020b14', '#0a4a63', '#dfe9f2'];
+    top.setProperty('--sky', sky); top.setProperty('--hz', hz); top.setProperty('--sun', sun);
+    top.setProperty('--sunY', (h >= 5 && h < 19 ? 12 + 34 * Math.abs(h - 12) / 7 : 14).toFixed(0) + 'px');
+    // A greeting once per visit, as soon as the surveyor is logged in
+    const gate = document.getElementById('gate');
+    const greet = () => { if (!gate.hidden || !person()) return false; say(`Good ${h < 12 && h >= 4 ? 'morning' : h < 17 && h >= 12 ? 'afternoon' : 'evening'}, ${person().slice(0, 18)}!`); return true; };
+    if (!greet()) { const o = new MutationObserver(() => { if (greet()) o.disconnect(); }); o.observe(gate, { attributes: true, attributeFilter: ['hidden'] }); }
+    const form = document.getElementById('f');
+    const play = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); el.addEventListener('animationend', e => { if (e.target === el) el.classList.remove(c); }, { once: true }); };
+    window.playForm = c => play(form, c);
+    document.getElementById('modes').addEventListener('click', e => { if (e.target.closest('button[data-m]')) play(form, 'turn'); });
+    // A question that was hidden and now applies unfolds in place, so it is not missed
+    new MutationObserver(list => list.forEach(m => { if (m.oldValue !== null && !m.target.hidden && m.target.classList.contains('q')) play(m.target, 'new'); }))
+      .observe(form, { subtree: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
+  } catch (e) { /* decoration only */ }
+
+  // The day's voyage: every STOP careful surveys the ferry reaches the next terminal of this city (the app's own list).
+  const STOP = 3, STOPS = window.STOPS || [];
+  const quickOne = r => Date.parse(r.end_time) - Date.parse(r.start_time) < FAST;
+  const voyage = careful => {
+    if (!STOPS.length) return '';
+    const at = i => STOPS[i % STOPS.length], left = STOP - careful % STOP;
+    return careful && left === STOP ? `You have reached ${at(careful / STOP - 1)}!` : `Next stop ${at(Math.floor(careful / STOP))}: ${left} careful survey${left > 1 ? 's' : ''} away.`;
+  };
 
   const LINES = ['Shabash', 'Great work', 'Well done', 'Bahut badhiya', 'Excellent', 'Keep it up'];
   // One surveyor's surveys of one day, from this phone's queue (it always keeps the newest 100).
@@ -67,30 +173,51 @@ main{padding-bottom:84px}
       let p = document.getElementById('today');
       if (!p) { p = document.createElement('span'); p.id = 'today'; p.className = 'pill'; document.getElementById('stat').before(p); }
       const d = new Date(), z = x => String(x).padStart(2, '0');
-      const who = String(JSON.parse(localStorage.getItem('gwm_person') || '""') || '').trim();
+      const who = person();
       p.textContent = mine(saved, who, `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`).length + ' today';
     } catch (e) { /* decoration only */ }
   };
+  // Asked just before saving. Resolves true to save, false to go back. The limit itself is never shown, so nobody waits it out.
+  window.tooFast = start => new Promise(done => {
+    try {
+      const ms = Date.now() - Date.parse(start);
+      if (!(ms >= 0 && ms < FAST)) return done(true);
+      const s = Math.round(ms / 1000), took = (s >= 60 ? Math.floor(s / 60) + ' min ' : '') + (s % 60) + ' sec';
+      const d = document.createElement('dialog');
+      if (!d.showModal) return done(confirm(`Speedboat alert! This survey took only ${took}. Did the respondent hear every question? OK = save it, Cancel = go back and check.`));
+      d.id = 'fast';
+      d.setAttribute('aria-labelledby', 'fastT');
+      d.innerHTML = '<div class="sea" aria-hidden="true"><svg viewBox="0 0 104 46"><path d="M4 26h92L82 42H22z" fill="#f5a623"/><path d="M34 26l12-14h20l10 14z" fill="#e8fbff"/><path d="M0 34h14M2 40h18" stroke="#35d6e8" stroke-width="3" stroke-linecap="round"/></svg></div><div class="in"><h3 id="fastT">Speedboat alert!</h3><p></p><button class="btn pri" type="button" value="">Go back and check</button><button class="btn" type="button" value="1">All asked, save it</button></div>';
+      d.querySelector('p').textContent = `This survey took only ${took}. Did the respondent hear every question?`;
+      d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) d.close(b.value); });
+      d.addEventListener('close', () => { d.remove(); done(d.returnValue === '1'); }); // Back or Esc = go back
+      document.body.appendChild(d);
+      d.showModal();
+    } catch (e) { done(true); } // never stands in the way of a save
+  });
+
   // Called after a survey is safely stored on the phone. rec = that record, saved = this phone's queue.
   window.cheer = (rec, saved) => {
     try {
       const who = String(rec.surveyor_name || '').trim(), day = mine(saved, who, rec.date), n = Math.max(1, day.length);
       const kinds = {};
       day.forEach(r => { kinds[r.rec.mode] = (kinds[r.rec.mode] || 0) + 1; });
-      const big = n % 10 === 0;
+      const quick = quickOne(rec), trip = quick ? '' : voyage(day.filter(r => !quickOne(r.rec)).length), big = n % 10 === 0 || trip.startsWith('You');
       document.getElementById('cheer')?.remove();
       const c = document.createElement('div');
       c.id = 'cheer';
       c.setAttribute('aria-hidden', 'true'); // the status line announces the save
-      if (big) c.className = 'big';
+      if (quick || big) c.className = quick ? 'quick' : 'big';
       const edge = Array.from({ length: 7 }, (_, i) => `<div class="edge" style="transform:translateZ(${i - 7}px)"></div>`).join('');
-      c.innerHTML = `<div class="tok">${edge}<div class="face" style="transform:translateZ(1px)"><strong>${n}</strong><span>today</span></div><div class="face" style="transform:rotateY(180deg) translateZ(8px)"><strong>✓</strong></div></div><div class="rip"></div><p><strong></strong><span></span><small></small></p>`;
-      c.querySelector('p strong').textContent = LINES[n % LINES.length] + (who ? ', ' + who.slice(0, 28) : '') + '!';
-      c.querySelector('p span').textContent = `This is your ${nth(n)} survey today.`;
+      c.innerHTML = `<div class="tok">${edge}<div class="face" style="transform:translateZ(1px)"><strong>${n}</strong><span>today</span></div><div class="face" style="transform:rotateY(180deg) translateZ(8px)"><strong>✓</strong></div></div><div class="rip"></div><p><strong></strong><span></span><small></small><em></em></p>`;
+      c.querySelector('p strong').textContent = (quick ? 'Saved' : LINES[n % LINES.length]) + (who ? ', ' + who.slice(0, 28) : '') + (quick ? '.' : '!');
+      c.querySelector('p span').textContent = `This is your ${nth(n)} survey today.` + (quick ? ' Take the next one slow and steady for a gold token.' : '');
       if (Object.keys(kinds).length > 1) c.querySelector('p small').textContent = Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ');
+      if (trip) c.querySelector('em').textContent = trip; else c.querySelector('em').remove();
       document.body.appendChild(c);
+      window.playForm?.('rise');
       navigator.vibrate?.(60);
-      setTimeout(() => c.remove(), 3600);
+      setTimeout(() => c.remove(), 4200);
     } catch (e) { /* decoration must never disturb a save */ }
   };
   if (typeof counts === 'function') counts(); // fills the pill now that this file has loaded

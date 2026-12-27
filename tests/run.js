@@ -555,6 +555,26 @@ test('the save card counts one surveyor, one day, and names the number correctly
   assert.strictEqual(mine(q, 'A', '2026-12-28').length, 2);
 });
 
+test('a very quick survey is questioned, never blocked, and a normal one is not asked', async () => {
+  const src = 'const FAST = ' + /const FAST = (\d+);/.exec(read('fx.js'))[1] + ';' + read('fx.js').slice(read('fx.js').indexOf('  window.tooFast = ')), a = 0, b = src.indexOf('  // Called after a survey is safely stored');
+  const make = answer => { const asked = [], window = {}; new Function('window', 'document', 'confirm', src.slice(a, b))(window, { createElement: () => ({}) }, t => { asked.push(t); return answer; }); return { ask: s => window.tooFast(new Date(Date.now() - s * 1000).toISOString()), raw: window.tooFast, asked }; };
+  const yes = make(true), no = make(false);
+  assert.strictEqual(await no.ask(100), false);
+  assert.strictEqual(await yes.ask(100), true);
+  assert.ok(/1 min 40 sec/.test(yes.asked[0]) && !/3 min/.test(yes.asked[0]), 'says the time taken, not the limit');
+  assert.strictEqual(await no.ask(200), true);
+  assert.strictEqual(no.asked.length, 1);
+  assert.strictEqual(await no.raw(undefined), true, 'a missing start time never blocks a save');
+  for (const f of APPS) { const h = read(f); assert.ok(h.indexOf('window.tooFast(A._start)') < h.indexOf('R.push({rec,synced:false})')); }
+});
+
+test('the voyage moves one terminal for every three careful surveys, and goes round again', () => {
+  const src = read('fx.js'), a = src.indexOf('  const STOP = '), b = src.indexOf('  const LINES = [');
+  const v = new Function('window', 'FAST', src.slice(a, b) + '; return voyage;')({ STOPS: ['A', 'B'] }, 180000);
+  assert.deepStrictEqual([1, 2, 3, 4, 6, 7, 9].map(v), ['Next stop A: 2 careful surveys away.', 'Next stop A: 1 careful survey away.', 'You have reached A!', 'Next stop B: 2 careful surveys away.', 'You have reached B!', 'Next stop A: 2 careful surveys away.', 'You have reached A!']);
+  for (const f of APPS) assert.ok(read(f).includes('window.STOPS=TERM;'), f);
+});
+
 // ---------- runner ----------
 (async () => {
   let pass = 0, fail = 0;

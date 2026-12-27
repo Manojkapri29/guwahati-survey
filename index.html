@@ -803,6 +803,7 @@ async function saveForm(){
  const tp=items.find(i=>i.k==='tr_question19');
  if(tp&&personCount()>1&&!A.tr_same_plan){say("Choose: same plan for everyone, or different for each (below Person 1's plan).");document.querySelector('.same-plan')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(A.tr_same_plan==='Same for all')for(let j=2;j<=personCount();j++)for(let i=1;i<=legCount();i++)['from','to','modes','min'].forEach(s=>{A[`tr_question19_p${j}_${i}_${s}`]=A[`tr_question19_p1_${i}_${s}`]??''});
+ if(window.tooFast&&!(await window.tooFast(A._start))){say('Not saved yet. Check the answers, then tap Save response again.');window.scrollTo({top:0,behavior:'smooth'});return}
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  // The ID belongs to the form, so the same form open in two tabs is not saved twice by mistake.
  // After a day it gets a new one: the server drops a known ID, so an old forgotten tab must never reuse it.
@@ -985,6 +986,7 @@ function updateProgress(){const p=document.getElementById('prog');if(!p)return;c
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
 render();counts();showAuth();startGeo();if(authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync(); // GPS required: form stays locked until location is on
+window.STOPS=TERM; // the ferry's stops in fx.js
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 }
 </script>
