@@ -566,7 +566,7 @@ test('a very quick survey is questioned, never blocked, and a normal one is not 
   assert.strictEqual(await no.ask(200), true);
   assert.strictEqual(no.asked.length, 1);
   assert.strictEqual(await no.raw(undefined), true, 'a missing start time never blocks a save');
-  for (const f of APPS) { const h = read(f); assert.ok(h.indexOf('window.tooFast(A._start)') < h.indexOf('R.push({rec,synced:false})')); }
+  for (const f of APPS) { const h = read(f); assert.ok(h.indexOf('window.tooFast(A._first||A._start)') < h.indexOf('R.push({rec,synced:false})')); }
 });
 
 test('the voyage moves one terminal for every three careful surveys, and goes round again', () => {
@@ -688,6 +688,29 @@ test('options that differ between forms follow the questionnaire', () => {
   assert.ok(o(R, { mode: 'hh', hh_people: '1', hh_s1_lk: 'Yes', hh_s1_at: com }, 'hh_s1_fac').includes(L));
   assert.ok(form(R, loc('riverfront')).some(i => i.k === 's1_question6_mode'));
 });
+
+// ---------- a clean start for every survey ----------
+for (const f of APPS) {
+  test(`${f}: the first answer starts the clock and the start location, and both leave with the form`, () => {
+    const h = read(f).replace(/\r/g, ''), ctx = { A: {}, GEO: { status: 'ok', lat: 1, lng: 2 }, fixAge: () => 0 };
+    vm.createContext(ctx);
+    vm.runInContext(/^function markStart.*$/m.exec(h)[0], ctx);
+    ctx.markStart();
+    assert.ok(Date.now() - Date.parse(ctx.A._first) < 5000);
+    assert.strictEqual(ctx.A._at.lat, 1);
+    ctx.GEO.lat = 9; ctx.A._first = 'kept'; ctx.markStart();
+    assert.strictEqual(ctx.A._first + ctx.A._at.lat, 'kept1', 'later answers change neither');
+    ctx.A = {}; ctx.fixAge = () => 3e5; ctx.markStart();
+    assert.strictEqual(ctx.A._at, undefined, 'an old fix is not a start location');
+    assert.ok(!/\bSTART\b/.test(h.slice(h.indexOf('<script>'))), 'nothing about the start is kept outside the form');
+    assert.ok(/Date\.parse\(A\._start\)>864e5/.test(h), 'the one-day ID check still counts from when the form was made');
+  });
+  test(`${f}: every survey carries the app version, the phone and its number`, () => {
+    const h = read(f), v = /const VERSION = '([^']+)'/.exec(read(f.replace('index.html', 'sw.js')))[1];
+    assert.strictEqual(/const APP_VERSION='([^']+)'/.exec(h)[1], v, 'same version as sw.js');
+    assert.ok(h.indexOf("_seq',seq)") > h.indexOf('R.push({rec,synced:false})'), 'a survey that was not stored uses no number');
+  });
+}
 
 // ---------- runner ----------
 (async () => {

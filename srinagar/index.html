@@ -113,6 +113,7 @@ input[type=text],input[type=number],input[type=time],input[type=date],select{wid
 </style>
 <main>
 <div id="geoBanner" class="geo-banner" hidden><b>Location required</b> <span id="geoMsg"></span> <button type="button" id="geoBtn">Allow location</button></div>
+  <div id="undo" class="note" role="status" hidden>The form was cleared. <button class="btn" id="bUndo" type="button">Bring it back</button></div>
   <details class="note" id="intro" open><summary><b>Read this out first</b></summary><p style="margin:8px 0 0">"Inland Waterways Authority of India (IWAI) is planning to develop and operate AC ferry services in Srinagar. We are conducting this survey to understand your requirements, so that the services can be designed accordingly."</p></details>
   <form id="f" novalidate></form>
   <div id="stop" class="geo-banner" style="display:block;color:#3b2500;font-size:16px;line-height:1.45" hidden><b>Stop here.</b> This person is under 18 or is not a visitor, so the survey is not filled in. Thank them and go to the next person. If No was tapped by mistake, change it to Yes.<br><button class="btn" type="button" id="bNext" style="margin-top:10px">Next person</button></div>
@@ -153,6 +154,7 @@ dialog::backdrop{background:#0008}
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
 const CONFIG={BATCH:5};
 const RK='sri_records';
+const APP_VERSION='sri-v11'; // same as VERSION in sw.js; saved with every survey, so old and new questions can be told apart
 const CITY="srinagar", CITY_NAME="Srinagar", PREFIX="SRI";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
 const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "riverfront", "name": "Riverfront", "sheet": "OD SP Riverfront AN Local", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare / cost per day", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"], "screen": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Srinagar", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Srinagar", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
@@ -619,7 +621,8 @@ function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  // Never repeats: surveyor ID + date + time to the second + random 4 chars (safe across logout, devices and days).
  const rnd=Math.random().toString(36).slice(2,6).toUpperCase();
  o.resp_id=`${PREFIX}-${sid}-${o.date.replace(/-/g,'').slice(2)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${rnd}`;
- o._uid=newUid();o._start=d.toISOString();return o}
+ o._uid=newUid();o._start=d.toISOString();o._first='';return o}
+if(A.resp_id&&A._first===undefined)A._first=A._start; // a draft from before this version keeps its old clock
 if(!A.resp_id)A=fresh(ls.get('sri_keep',{}));
 if(!A._uid)A._uid=newUid(); // a draft from before this version gets its ID now, so a second tab sees the same one
 Object.assign(A,authFields()); // a draft saved before login must show the current surveyor and supervisor
@@ -635,9 +638,9 @@ const F=document.getElementById('f');
 
 /* ---- location (GPS) ---- */
 let GEO={lat:'',lng:'',acc:'',t:'',status:'off'};
-let START=null; // first GPS fix, taken when the survey starts (first answer)
 const fixAge=()=>GEO.t?Date.now()-Date.parse(GEO.t):Infinity; // ms since the current fix was measured
-function markStart(){if(!START&&GEO.status==='ok'&&fixAge()<120000)START={lat:GEO.lat,lng:GEO.lng}}
+/* The first answer starts the survey: its time and place stay with the form (A), so they never pass to the next person. */
+function markStart(){if(!A._first)A._first=new Date().toISOString();if(!A._at&&GEO.status==='ok'&&fixAge()<120000)A._at={lat:GEO.lat,lng:GEO.lng}}
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
  g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (allow location in phone/browser)':GEO.status==='unavailable'?'GPS signal not found':'GPS off';
  g.classList.toggle('warn',GEO.status!=='ok');geoBanner();window.showGps?.(GEO)}
@@ -807,25 +810,31 @@ async function saveForm(){
  const tp=items.find(i=>i.k==='tr_question19');
  if(tp&&personCount()>1&&!A.tr_same_plan){say("Choose: same plan for everyone, or different for each (below Person 1's plan).");document.querySelector('.same-plan')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(A.tr_same_plan==='Same for all')for(let j=2;j<=personCount();j++)for(let i=1;i<=legCount();i++)['from','to','modes','min'].forEach(s=>{A[`tr_question19_p${j}_${i}_${s}`]=A[`tr_question19_p1_${i}_${s}`]??''});
- if(window.tooFast&&!(await window.tooFast(A._start))){say('Not saved yet. Check the answers, then tap Save response again.');window.scrollTo({top:0,behavior:'smooth'});return}
+ if(window.tooFast&&!(await window.tooFast(A._first||A._start))){say('Not saved yet. Check the answers, then tap Save response again.');window.scrollTo({top:0,behavior:'smooth'});return}
  await freshFix();
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
  // The ID belongs to the form, so the same form open in two tabs is not saved twice by mistake.
  // After a day it gets a new one: the server drops a known ID, so an old forgotten tab must never reuse it.
  if(!A._uid||Date.now()-Date.parse(A._start)>864e5)A._uid=newUid();
  if(ls.get(RK,[]).some(r=>r.rec._uid===A._uid)){if(!confirm('This form is already saved. Save it again as a NEW survey?')){say('Not saved again. Tap New to start the next survey.');return}const n=fresh({});A._uid=n._uid;A.resp_id=n.resp_id}
- const rec={_uid:A._uid,sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
+ const rec={_uid:A._uid,sheet:M(A).sheet,mode:M(A).name,start_time:A._first||A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{if(keep.has(k))rec[k]=A[k]??''});
  Object.keys(rec).forEach(k=>{const m=/^tr_question19_p(\d+)_(\d+)_/.exec(k);if(m&&(+m[1]>Math.max(1,personCount())||+m[2]>legCount()))rec[k]=''}); // people or legs removed after they were filled; person 1 always stays, even if the group size is blank
  const HPH=rec.hh_photo; if(HPH){try{await PHT.put(rec._uid,HPH);rec.hh_photo='stored'}catch(e){say('Photo could not be stored on this phone. Retake the photo and save again.');return}} // photo lives in IndexedDB, not localStorage
  if(M(A).tourist&&A.mode!=='tourist')rec.stand=A.mode; // stand the tourist was interviewed at: bus / ipt / riverfront
- rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
+ rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';const at=A._at;rec.start_gps_lat=at?at.lat:'';rec.start_gps_lng=at?at.lng:'';rec.start_gps_map=at?'https://www.google.com/maps?q='+at.lat+','+at.lng:'';
+ const phone=ls.get('gwm_phone','')||Math.random().toString(36).slice(2,10),seq=(+ls.get('sri_seq',0)||0)+1;ls.set('gwm_phone',phone);rec.app_version=APP_VERSION;rec.phone_id=phone;rec.phone_seq=seq; // phone_id is random, not taken from the phone. A missing number = a survey that has not arrived
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});if(!ls.set(RK,R)){await freeSpace(R);if(!ls.set(RK,R)){R.pop();say('Phone storage is full, so this response was NOT saved. Tap Records and sync the pending ones, then save again.');return}}if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
+ ls.set('sri_seq',seq);OLD=null;undoBar();
  const kp={mode:A.mode,location:A.location};ls.set('sri_keep',kp);
  A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);window.cheer?.(rec,ls.get(RK,[]));sync()}
 document.getElementById('bNext').addEventListener('click',()=>document.getElementById('bClear').click());
-document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('sri_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
+/* New keeps the cleared form until the next save, so a wrong tap loses nothing. shortcut: kept in memory only, so closing the app drops it. */
+let OLD=null;
+function undoBar(){document.getElementById('undo').hidden=!OLD}
+document.getElementById('bUndo').addEventListener('click',()=>{const cur=A;A=OLD;OLD=cur._first?cur:null;Object.assign(A,authFields());setToday();render();undoBar();window.scrollTo({top:0});say('The form is back.')});
+document.getElementById('bClear').addEventListener('click',()=>{if(A._first)OLD=stopTour(A)?null:A;undoBar();A=fresh(ls.get('sri_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
 /* ---- records, sync, csv ---- */
@@ -961,7 +970,7 @@ document.getElementById('bTabCsv').addEventListener('click',async()=>{const s=do
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
 window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent=stopTour(A)?'Stopped at screening':'Answered '+d+' / '+v.length}
-F.addEventListener('input',markStart);F.addEventListener('change',markStart);
+F.addEventListener('input',markStart,true);F.addEventListener('change',markStart,true); // capture: before the draft is stored
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
 render();counts();showAuth();startGeo();if(authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync();
 window.STOPS=TERM; // the ferry's stops in fx.js

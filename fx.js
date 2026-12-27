@@ -44,6 +44,8 @@ section.sec.flip>h2{animation:flip .6s ease-out}
 @keyframes flip{from{transform:perspective(500px) rotateX(-180deg)}}
 #say{position:absolute;bottom:33px;left:0;max-width:210px;padding:6px 12px;border-radius:14px 14px 14px 3px;background:#04202c;color:#fff;font-size:14px;font-weight:600;animation:say .3s ease-out}
 #ferry.talk{height:84px}
+/* Still water: no ferry beside the questions that ask for an opinion about it */
+body.still #ferry{display:none}
 
 /* Transitions: a new survey type turns in like a page, a fresh form rises, a follow-up question unfolds where it appears */
 #f.turn{animation:turn .42s cubic-bezier(.2,.8,.3,1)}
@@ -141,6 +143,7 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
     f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
   };
   const say = line => {
+    if (document.body.classList.contains('still')) return;
     document.getElementById('say')?.remove();
     const s = document.createElement('div');
     s.id = 'say'; s.textContent = line; s.style.left = Math.min((+f.style.getPropertyValue('--p') || 0) * 100, 40) + '%';
@@ -155,6 +158,19 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
     last = p;
     if (line) say(line);
   };
+  // Questions about the ferry must look the same whatever the answer: a green section after Yes but not after No would steer people.
+  const OPINION = /shift|water metro|ferry|hop.on|cruise/i;
+  const opinion = sec => OPINION.test(sec.querySelector('h2')?.textContent || '');
+  let waiting = 0;
+  const still = () => {
+    waiting = 0;
+    document.body.classList.toggle('still', [...document.querySelectorAll('section.sec')].some(sec => {
+      if (sec.hidden || !opinion(sec)) return false;
+      const r = sec.getBoundingClientRect();
+      return r.top < innerHeight && r.bottom > 0;
+    }));
+  };
+  addEventListener('scroll', () => { waiting = waiting || requestAnimationFrame(still); }, { passive: true });
   // Looks at the questions on screen: which have an answer, and which sections are complete.
   const light = () => document.querySelectorAll('section.sec').forEach(sec => {
     let all = !sec.hidden, n = 0;
@@ -165,12 +181,12 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
       q.classList.toggle('lit', on);
       all = all && on;
     });
-    const done = all && n > 0 && document.getElementById('stop')?.hidden !== false; // a No in the screening is not a finished section
+    const done = all && n > 0 && !opinion(sec) && document.getElementById('stop')?.hidden !== false; // a No in the screening is not a finished section
     if (done && !sec.classList.contains('done') && sec.contains(document.activeElement)) sec.classList.add('flip');
     if (!done) sec.classList.remove('flip');
     sec.classList.toggle('done', done);
   });
-  const step = () => { try { move(); talk(); light(); } catch (e) { /* decoration only */ } };
+  const step = () => { try { still(); move(); talk(); light(); } catch (e) { /* decoration only */ } };
   if (prog) { new MutationObserver(step).observe(prog, { childList: true, characterData: true, subtree: true }); step(); }
 
   const person = () => { try { return String(JSON.parse(localStorage.getItem('gwm_person') || '""') || '').trim(); } catch (e) { return ''; } };
