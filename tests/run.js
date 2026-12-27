@@ -576,6 +576,57 @@ test('the voyage moves one terminal for every three careful surveys, and goes ro
   for (const f of APPS) assert.ok(read(f).includes('window.STOPS=TERM;'), f);
 });
 
+// GPS, run for real with a stand-in phone and a clock the test controls.
+function gpsOn(f) {
+  const html = read(f), part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  const st = { now: Date.parse('2026-12-28T05:00:00Z'), get: [], timers: [], watch: null };
+  class D extends Date { constructor(...a) { super(...(a.length ? a : [st.now])); } static now() { return st.now; } }
+  const L = {};
+  const ctx = { Date: D, F: {}, say() {}, console, CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o.detail; } },
+    window: { addEventListener: (t, h) => { L[t] = h; }, dispatchEvent: e => L[e.type](e) }, document: { hidden: false, getElementById: () => null, addEventListener() {} },
+    navigator: { geolocation: { clearWatch() {}, watchPosition: (ok, no) => { st.watch = { ok, no }; return 1; }, getCurrentPosition: (ok, no) => st.get.push({ ok, no }) } },
+    setInterval: (h, ms) => st.timers.push({ h, ms, every: ms, at: st.now + ms }), setTimeout: (h, ms) => st.timers.push({ h, at: st.now + ms }), clearInterval: i => { st.timers[i - 1].h = null; }, clearTimeout: i => { st.timers[i - 1].h = null; } };
+  vm.createContext(ctx);
+  vm.runInContext(part("let GEO={lat", '/* ---- render') + '\nstartGeo();', ctx);
+  st.tick = ms => { for (let e = st.now + ms; st.now < e;) { st.now += 100; st.timers.forEach(t => { if (t.h && t.at <= st.now) { const h = t.h; if (t.every) t.at += t.every; else t.h = null; h(); } }); } };
+  st.fix = (lat, acc, ageMs = 0) => ({ coords: { latitude: lat, longitude: 91, accuracy: acc }, timestamp: st.now - ageMs });
+  st.geo = () => JSON.parse(vm.runInContext('JSON.stringify(GEO)', ctx));
+  st.run = s => vm.runInContext(s, ctx);
+  return st;
+}
+for (const f of APPS) {
+  test(`${f}: GPS keeps the sharper reading and the time it was really measured`, () => {
+    const g = gpsOn(f);
+    g.watch.ok(g.fix(26.1, 5, 40000));
+    assert.strictEqual(Date.parse(g.geo().t), g.now - 40000, 'an older fix is not passed off as new');
+    g.watch.ok(g.fix(26.1, 5)); g.tick(1000); g.watch.ok(g.fix(26.9, 2000));
+    assert.strictEqual(g.geo().lat, 26.1, 'a rough reading does not replace a sharp one');
+    g.tick(60000); g.watch.ok(g.fix(26.9, 60));
+    assert.strictEqual(g.geo().lat, 26.9, 'but a newer place wins once the sharp one is old');
+  });
+  test(`${f}: a short loss of signal does not lock the form, a long one does`, () => {
+    const g = gpsOn(f);
+    g.watch.ok(g.fix(26.1, 5)); g.tick(30000); g.watch.no({ code: 3 });
+    assert.strictEqual(g.geo().status, 'ok');
+    g.tick(600000); g.watch.no({ code: 3 });
+    assert.strictEqual(g.geo().status, 'unavailable');
+  });
+  test(`${f}: Save takes a fresh reading when the last one is old, and never waits more than 8 seconds`, async () => {
+    const g = gpsOn(f);
+    g.watch.ok(g.fix(26.1, 5)); g.tick(300000); g.get.length = 0;
+    let done = 0;
+    g.run('freshFix()').then(() => { done = 1; });
+    await null; assert.strictEqual(done, 0);
+    g.get.at(-1).ok(g.fix(26.5, 6)); g.tick(300); await new Promise(r => setImmediate(r));
+    assert.strictEqual(done, 1); assert.strictEqual(g.geo().lat, 26.5, 'the place of this survey, not of the last one');
+    g.tick(300000); done = 0; g.run('freshFix()').then(() => { done = 1; });
+    g.tick(8200); await new Promise(r => setImmediate(r));
+    assert.strictEqual(done, 1, 'no signal: the save still goes ahead');
+    g.watch.ok(g.fix(26.5, 2000)); done = 0; g.run('freshFix()').then(() => { done = 1; }); await new Promise(r => setImmediate(r));
+    assert.strictEqual(done, 1, 'approximate location only: no pointless wait');
+  });
+}
+
 // ---------- runner ----------
 (async () => {
   let pass = 0, fail = 0;

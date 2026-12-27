@@ -53,6 +53,21 @@ section.sec.flip>h2{animation:flip .6s ease-out}
 @keyframes rise{from{opacity:.1;transform:translateY(46px)}}
 @keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-65deg)}}
 
+/* GPS radar: the sweep and the ring show how sharp the location really is */
+.radar{display:inline-block;flex:none;width:1.25em;height:1.25em;border-radius:50%;background:radial-gradient(circle,var(--c) 0 16%,#0000 17%),repeating-radial-gradient(circle,#0000 0 28%,#35d6e8aa 29% 32%),#04202c;position:relative;overflow:hidden;vertical-align:-.25em}
+.radar::after{content:"";position:absolute;inset:0;background:conic-gradient(#35d6e8 0,#0000 90deg);opacity:.75;animation:sweep 1.6s linear 2}
+@keyframes sweep{to{transform:rotate(-360deg)}}
+button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
+.sheet{max-width:360px;text-align:center;background:#fff;color:#10252f}
+.sheet .in{padding:18px;display:grid;gap:12px;justify-items:center}
+.sheet h3{font-size:22px;font-weight:800;color:#0a5f7f}
+.sheet p{margin:0;font-size:16px;line-height:1.4}
+.sheet .radar{width:170px;height:170px}
+.sheet .btn{width:100%;min-height:48px}
+.sheet svg{width:100%;max-height:56vh}
+.sheet[open] .trip{animation:trip 1.4s ease-out}
+@keyframes trip{from{stroke-dashoffset:var(--len)}}
+
 /* Too fast: a speedboat races across, and the surveyor decides */
 #fast{background:#fff;color:#10252f;max-width:340px;text-align:center;overflow:hidden}
 #fast .sea{position:relative;height:104px;background:linear-gradient(#04202c,#0a5f7f);overflow:hidden}
@@ -167,11 +182,79 @@ section.sec.flip>h2{animation:flip .6s ease-out}
   // One surveyor's surveys of one day, from this phone's queue (it always keeps the newest 100).
   const mine = (saved, who, date) => saved.filter(r => r.rec.date === date && String(r.rec.surveyor_name || '').trim() === who);
   const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const pill = id => {
+    const p = document.createElement('button');
+    p.type = 'button'; p.id = id; p.className = 'pill';
+    document.getElementById('stat').before(p);
+    return p;
+  };
+  const sheet = (title, inner) => {
+    const d = document.createElement('dialog');
+    d.className = 'sheet';
+    d.setAttribute('aria-label', title);
+    d.innerHTML = `<div class="in"><h3>${title}</h3>${inner}<button class="btn pri" type="button">Close</button></div>`;
+    const shut = () => { if (d.close) d.close(); d.remove(); };
+    d.querySelector('.btn').addEventListener('click', shut);
+    d.addEventListener('close', () => d.remove());
+    document.body.appendChild(d);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    return d;
+  };
+
+  // GPS in words. Called by the app on every reading.
+  const HOW = 'Android: Settings, Apps, Chrome, Permissions, Location, then turn on "Use precise location". iPhone: Settings, Privacy &amp; Security, Location Services, Safari Websites, Precise Location.';
+  const gpsWords = g => g.status !== 'ok' ? ['#f97316', 'GPS off', 'The phone has not given a location yet. Turn on GPS and stand in the open.']
+    : Date.now() - Date.parse(g.t) > 120000 ? ['#ff9a5c', 'GPS old', 'No new signal for a while. Step into the open. Saving also tries for a fresh reading.']
+    : g.acc <= 20 ? ['#22e39a', 'GPS sharp', 'The survey will be pinned to the right spot.']
+      : g.acc <= 100 ? ['#ffd166', 'GPS fair', 'Good enough. Away from walls and trees it gets sharper.']
+        : g.acc < 1000 ? ['#ff9a5c', 'GPS weak', 'Step into the open for a few seconds before you save.']
+          : ['#ff5d5d', 'Approximate only', 'The phone is hiding the exact spot. ' + HOW];
+  let gps = null;
+  window.showGps = g => {
+    try {
+      gps = g;
+      let p = document.getElementById('gps');
+      if (!p) {
+        p = pill('gps');
+        p.innerHTML = '<i class="radar"></i> <span></span>';
+        p.addEventListener('click', () => {
+          const [c, t, why] = gpsWords(gps);
+          sheet(t, `<i class="radar" style="--c:${c}"></i><p><strong>${gps.status === 'ok' ? 'Right to within ' + Math.round(gps.acc) + ' m' : 'No location yet'}</strong></p><p>${why}</p>`);
+        });
+      }
+      const [c, t] = gpsWords(g);
+      p.firstChild.style.setProperty('--c', c);
+      const words = g.status === 'ok' ? `${t} ±${Math.round(g.acc)} m` : t;
+      if (p.lastChild.textContent !== words) p.lastChild.textContent = words;
+    } catch (e) { /* decoration only */ }
+  };
+
+  // Tap "3 today": the day's river, with the terminals reached and the ferry where it is now.
+  let queue = [];
+  const river = () => {
+    const d = new Date(), z = x => String(x).padStart(2, '0');
+    const day = mine(queue, person(), `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`);
+    const careful = day.filter(r => !quickOne(r.rec)).length, done = Math.floor(careful / STOP), from = Math.max(0, done - 2), n = 6;
+    const y = i => 34 + i * 62, x = i => (i % 2 ? 104 : 36);
+    let path = `M70 4 C70 20 ${x(0)} 14 ${x(0)} ${y(0)}`;
+    for (let i = 1; i < n; i++) path += ` C${x(i - 1)} ${y(i - 1) + 34} ${x(i)} ${y(i) - 34} ${x(i)} ${y(i)}`;
+    const s = sheet("Today's river", `<svg viewBox="0 0 320 ${y(n - 1) + 26}" role="img" aria-label="${careful} careful surveys today"><path d="${path}" fill="none" stroke="#bfe3ee" stroke-width="22" stroke-linecap="round"/><path class="trip" d="${path}" fill="none" stroke="#1f9fc4" stroke-width="10" stroke-linecap="round"/>${Array.from({ length: n }, (_, i) => `<g><circle cx="${x(i)}" cy="${y(i)}" r="11" fill="${from + i < done ? '#f5c542' : '#fff'}" stroke="${from + i < done ? '#a86f16' : '#0a5f7f'}" stroke-width="3"/><text x="138" y="${y(i) + 6}" font-size="17" font-weight="${from + i < done ? 800 : 600}" fill="#10252f"></text></g>`).join('')}<g class="boat"><path d="M-17 0h34l-6 10h-22z" fill="#0a5f7f"/><path d="M-10-8h17l4 8h-21z" fill="#fff" stroke="#0a5f7f" stroke-width="1.5"/></g></svg><p></p>`);
+    s.querySelectorAll('text').forEach((t, i) => { t.textContent = STOPS.length ? STOPS[(from + i) % STOPS.length] : ''; });
+    const line = s.querySelector('.trip'), total = line.getTotalLength();
+    // length along the river at each terminal, found by walking the path
+    const at = i => { let l = 0; while (l < total && line.getPointAtLength(l).y < y(i)) l += 2; return l; };
+    const k = careful / STOP - from, a = k < 1 ? 0 : at(Math.floor(k) - 1), here = a + (at(Math.floor(k)) - a) * (k % 1), pt = line.getPointAtLength(here);
+    line.style.setProperty('--len', here); line.style.strokeDasharray = `${here} ${total + 9}`;
+    s.querySelector('.boat').setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+    s.querySelector('p').textContent = `${day.length} surveys today, ${careful} of them careful. ${voyage(careful)}`;
+  };
+
   // "3 today" pill, always in view. The app calls this whenever its own counts change.
   window.showToday = saved => {
     try {
       let p = document.getElementById('today');
-      if (!p) { p = document.createElement('span'); p.id = 'today'; p.className = 'pill'; document.getElementById('stat').before(p); }
+      if (!p) { p = pill('today'); p.addEventListener('click', () => { try { river(); } catch (e) { /* decoration only */ } }); }
+      queue = saved;
       const d = new Date(), z = x => String(x).padStart(2, '0');
       const who = person();
       p.textContent = mine(saved, who, `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`).length + ' today';
@@ -220,5 +303,7 @@ section.sec.flip>h2{animation:flip .6s ease-out}
       setTimeout(() => c.remove(), 4200);
     } catch (e) { /* decoration must never disturb a save */ }
   };
-  if (typeof counts === 'function') counts(); // fills the pill now that this file has loaded
+  // Both may have run before this file loaded, so ask once more to fill the pills
+  if (typeof counts === 'function') counts();
+  if (typeof geoPill === 'function') geoPill();
 })();
