@@ -503,6 +503,7 @@ for (const f of ['sw.js', 'kolkata/sw.js', 'srinagar/sw.js']) {
     const ctx = { self: { addEventListener: (n, h) => { on[n] = h; }, skipWaiting() {}, clients: {} }, location: { origin: 'http://a' }, URL, fetch: q => net(q), caches: { open: async () => c, match: async q => cache[q.url], keys: async () => [] } };
     vm.createContext(ctx);
     vm.runInContext(read(f).replace(/^\uFEFF/, ''), ctx);
+    assert.ok(/fetch\(e\.request, \{ cache: 'no-cache' \}\)/.test(read(f)) && /new Request\(u, \{ cache: 'reload' \}\)/.test(read(f)), 'a new version is not held back by the browser cache');
     const get = async () => { let p; on.fetch({ request: { url: 'http://a/x', method: 'GET' }, respondWith: x => { p = x; } }); const r = await p; await new Promise(z => setImmediate(z)); return r.body; };
     assert.strictEqual(await get(), 'FORM');
     net = async () => ({ ok: false, body: 'ERROR', clone() { return this; } });

@@ -1,9 +1,9 @@
 // Offline shell for the Srinagar survey. Bump VERSION whenever srinagar/index.html changes.
 // Lives in srinagar/ so it controls only this app (scope /srinagar/), not the Guwahati root app.
-const VERSION = 'sri-v6';
+const VERSION = 'sri-v7';
 const SHELL = ['./', 'index.html', '../fx.js', 'manifest.json', '../icon.svg', '../icon-192.png', '../icon-512.png'];
 
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   // Only touch this app's own caches (sri-v*). Guwahati uses gwm-v*, Kolkata uses kol-v*.
   e.waitUntil((async () => {
@@ -15,7 +15,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(async r => {
+  // no-cache: GitHub Pages lets browsers reuse a file for 10 minutes, which delayed updates. This asks whether it changed.
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(async r => {
     if (!r.ok) return (await caches.match(e.request)) || r; // a server error page must not replace the saved form
     const c = r.clone(); caches.open(VERSION).then(x => x.put(e.request, c)); return r;
   })
