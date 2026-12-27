@@ -76,7 +76,7 @@ function newStore() {
 function loadCodeGs(props = {}) {
   const store = newStore();
   const ctx = {
-    SpreadsheetApp: { openById: id => store.openById(id) },
+    SpreadsheetApp: { openById: id => store.openById(id), flush() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null) }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     Utilities: { formatDate: () => '01-01-2026 00:00', newBlob: () => ({}), base64Decode: () => [] },
@@ -339,6 +339,203 @@ test('one-time move sends only Guwahati records out of the shared Kolkata queue'
   vm.runInContext(lsLine + '\n' + moveLine, ctx);
   assert.deepStrictEqual(JSON.parse(store.gwm_records).map(r => r.rec._uid), ['g1']);
   assert.deepStrictEqual(JSON.parse(store.kol_records).map(r => r.rec._uid), ['k1']);
+});
+
+// ---------- phone storage and sync, run for real ----------
+// Each app's own storage + sync code runs here against Code.gs, with a small stand-in for localStorage and IndexedDB.
+const LSKEY = { 'index.html': ['guwahati', 'GWM', 'Guwahati'], 'kolkata/index.html': ['kolkata', 'KOL', 'Kolkata'], 'srinagar/index.html': ['srinagar', 'SRI', 'Srinagar'] };
+function newPhone(quota = Infinity) {
+  const local = {}, dbs = {}, broken = new Set();
+  const later = (q, v) => (setImmediate(() => { q.result = v; q.onsuccess && q.onsuccess(); }), q);
+  const localStorage = {
+    getItem: k => (k in local ? local[k] : null),
+    setItem(k, v) { if (String(v).length > quota) throw new Error('QuotaExceededError'); local[k] = String(v); },
+    removeItem: k => { delete local[k]; },
+  };
+  const indexedDB = { open(name) {
+    const db = dbs[name] || (dbs[name] = {});
+    const q = {};
+    setImmediate(() => {
+      q.result = {
+        createObjectStore() {},
+        transaction() {
+          if (broken.has(name)) { broken.delete(name); throw new Error('InvalidStateError'); } // a connection the browser closed; reopening works
+          const tx = { objectStore: () => ({
+            put(v, k) { db[k === undefined ? v._uid : k] = JSON.parse(JSON.stringify(v)); },
+            get: k => later({}, db[k]), getAll: () => later({}, Object.values(db).map(v => JSON.parse(JSON.stringify(v)))),
+            delete(k) { delete db[k]; },
+          }) };
+          setImmediate(() => tx.oncomplete && tx.oncomplete());
+          return tx;
+        },
+      };
+      q.onsuccess();
+    });
+    return q;
+  } };
+  return { local, dbs, broken, localStorage, indexedDB };
+}
+// Loads one app's storage and sync code on a phone. server = loadCodeGs() result, or null for no network.
+function appOn(phone, f, server) {
+  const html = read(f), [city, prefix, cityName] = LSKEY[f];
+  const RK = /const RK='(\w+)'/.exec(html)[1];
+  const part = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); assert.ok(i >= 0 && j > i, f + ': cannot find ' + a); return html.slice(i, j); };
+  const els = {}, asked = [];
+  const ctx = {
+    localStorage: phone.localStorage, indexedDB: phone.indexedDB, RK, CITY: city, CITY_NAME: cityName, PREFIX: prefix, LABELS: {}, CONFIG: { BATCH: 5 }, DEFAULT_URL: 'x',
+    document: { getElementById: id => els[id] || (els[id] = { classList: { toggle() {} } }) }, esc: String, AbortController, clearTimeout, setTimeout: () => 0, console,
+    authHere: () => ({ id: 'T-' + prefix, pin: '000000' }), sendHeaders_: async () => {},
+    fetch: async (u, o) => {
+      asked.push(JSON.parse(o.body));
+      if (!server) throw new Error('offline');
+      server.ctx.__b = o.body;
+      return { text: async () => vm.runInContext('doPost({postData:{contents:__b}})', server.ctx).text };
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(/^const ls=.*$/m.exec(html)[0] + '\n' + part('function counts()', '/* ---- login:') + '\n' + part('const PHT=', '/* Download/Copy CSV'), ctx);
+  return { sync: () => vm.runInContext('sync()', ctx), els, asked, queue: () => JSON.parse(phone.local[RK] || '[]'), setQueue: q => { phone.local[RK] = JSON.stringify(q); }, run: s => vm.runInContext(s, ctx) };
+}
+const liveServer = () => { const s = loadCodeGs(); Object.values(LSKEY).forEach(([c, p]) => seed(s.ctx, 'T-' + p, '000000', c)); return s; };
+const idsIn = (s, city, tab = 'OD SP Bus Commuter') => s.call(`(function(){var h=targetSS("${city}").getSheetByName("${tab}");return h&&h.getLastRow()>2?h.getRange(3,1,h.getLastRow()-2,1).getValues().map(String):[]})()`);
+const many = (prefix, n, extra) => Array.from({ length: n }, (_, i) => ({ rec: rec(`${prefix}-${String(i).padStart(8, '0')}`, Object.assign({ resp_id: `${prefix}-T-${i}` }, extra)), synced: false }));
+
+test('one phone, two cities: archived Kolkata records never reach the Guwahati sheet, or the other way round', async () => {
+  for (const [a, b] of [['kolkata/index.html', 'index.html'], ['index.html', 'kolkata/index.html']]) {
+    const phone = newPhone(), s = liveServer(), A = appOn(phone, a, s), B = appOn(phone, b, s);
+    A.setQueue(many(LSKEY[a][1], 105));
+    await A.sync();
+    assert.strictEqual(idsIn(s, LSKEY[a][0]).length, 105);
+    assert.strictEqual(A.queue().length, 100, 'five oldest are archived');
+    await B.sync(); await B.sync();
+    assert.deepStrictEqual(idsIn(s, LSKEY[b][0]), [], b + ' must not send the other city\'s records');
+    assert.strictEqual((await A.run('ARCH.all()')).length, 5, 'the owner still has them');
+  }
+});
+
+test('an archived record whose sheet names a city belongs to that city, whatever its number says', async () => {
+  const phone = newPhone(), G = appOn(phone, 'index.html', null), K = appOn(phone, 'kolkata/index.html', null);
+  await K.run(`ARCH.put([{_uid:"odd-000001",resp_id:"GWM-KOL1-1",sheet:"Household Diary Kolkata"}])`);
+  assert.strictEqual((await G.run('ARCH.all()')).length, 0);
+  assert.strictEqual((await K.run('ARCH.all()')).length, 1);
+  // Commuter tabs have the same name in both cities: the GPS decides.
+  await K.run(`ARCH.put([{_uid:"odd-000002",resp_id:"GWM-KOL1-2",sheet:"OD SP Bus Commuter",gps_lng:88.36},{_uid:"odd-000003",resp_id:"GWM-S1-3",sheet:"OD SP Bus Commuter",gps_lng:91.74}])`);
+  assert.deepStrictEqual((await G.run('ARCH.all()')).map(r => r._uid), ['odd-000003']);
+  assert.deepStrictEqual((await K.run('ARCH.all()')).map(r => r._uid).sort(), ['odd-000001', 'odd-000002']);
+});
+
+for (const f of APPS) {
+  const [city, prefix] = LSKEY[f];
+  test(`${f}: phone full while re-sending: archived copies are kept`, async () => {
+    const phone = newPhone(60000), s = liveServer(), app = appOn(phone, f, s);
+    const old = many(prefix, 60, { note: 'x'.repeat(2000) }).map(r => r.rec);
+    await app.run(`ARCH.put(${JSON.stringify(old)})`);
+    app.setQueue([]);
+    await app.sync();
+    const left = new Set([...(await app.run('ARCH.all()')).map(r => r._uid), ...app.queue().map(r => r.rec._uid)]);
+    assert.strictEqual(left.size, 60, 'every record is still on the phone');
+  });
+  test(`${f}: records missing from the sheet are all sent again, in steps`, async () => {
+    const phone = newPhone(), s = liveServer(), app = appOn(phone, f, s);
+    await app.run(`ARCH.put(${JSON.stringify(many(prefix, 120).map(r => r.rec))})`);
+    app.setQueue([]);
+    for (let i = 0; i < 5; i++) await app.sync();
+    assert.strictEqual(new Set(idsIn(s, city)).size, 120);
+    assert.strictEqual(idsIn(s, city).length, 120, 'no duplicates');
+  });
+  test(`${f}: a photo that cannot be read once is tried again, not dropped`, async () => {
+    const phone = newPhone(), s = liveServer(), app = appOn(phone, f, s), r = many(prefix, 1)[0];
+    r.rec.hh_photo = 'stored';
+    await app.run(`PHT.put("${r.rec._uid}","data:image/jpeg;base64,AA")`);
+    app.setQueue([r]);
+    phone.broken.add(/indexedDB\.open\('(\w+_photos)'/.exec(read(f))[1]);
+    await app.sync();
+    assert.strictEqual(app.queue()[0].rec.hh_photo, 'stored', 'still marked as waiting');
+    await app.sync();
+    assert.ok(app.asked.some(b => b.action === 'photo' && b._uid === r.rec._uid), 'sent on the next sync');
+  });
+  test(`${f}: offline and lost replies keep the record and never duplicate it`, async () => {
+    const phone = newPhone(), s = liveServer(), off = appOn(phone, f, null);
+    off.setQueue(many(prefix, 3));
+    await off.sync();
+    assert.strictEqual(off.queue().filter(r => !r.synced).length, 3);
+    s.ctx.__b = JSON.stringify({ id: 'T-' + prefix, pin: '000000', target: city, records: off.queue().map(r => r.rec) });
+    vm.runInContext('doPost({postData:{contents:__b}})', s.ctx); // written, but the phone never heard back
+    const on = appOn(phone, f, s);
+    await on.sync();
+    assert.strictEqual(on.queue().filter(r => !r.synced).length, 0);
+    assert.strictEqual(idsIn(s, city).length, 3);
+  });
+  test(`${f}: removed people and legs are cleared, person 1 never is`, () => {
+    const line = /^ Object\.keys\(rec\)\.forEach.*$/m.exec(read(f))[0];
+    const left = (people, legs) => { const r = {}; for (const p of [1, 2, 10]) for (const l of [1, 2]) r[`tr_question19_p${p}_${l}_from`] = 'x'; new Function('rec', 'personCount', 'legCount', line)(r, () => people, () => legs); return Object.keys(r).filter(k => r[k]).map(k => k.slice(14, -5)); };
+    assert.deepStrictEqual(left(0, 1), ['p1_1']);
+    assert.deepStrictEqual(left(2, 2), ['p1_1', 'p1_2', 'p2_1', 'p2_2']);
+  });
+  test(`${f}: a photo write the phone aborts gives an error, so Save works again`, async () => {
+    const app = appOn(newPhone(), f, null);
+    app.run(`PHT.db={transaction(){const t={objectStore:()=>({put(){}}),error:new Error('full')};Promise.resolve().then(()=>t.onabort&&t.onabort());return t}}`);
+    await assert.rejects(Promise.race([app.run(`PHT.put('a','b')`), new Promise(r => setTimeout(r, 200))]), /full/);
+  });
+  test(`${f}: changing a price-game answer clears the later steps in every form`, () => {
+    const re = eval(/const lk=el\.name\.match\((\/.*?\/)\)/.exec(read(f))[1]);
+    for (const k of ['sp_red', 'tr_sp_red', 'hh_s1_sp_fare', 'hh_s3_sp_fac']) assert.strictEqual((re.exec(k + '_2') || [])[1], k);
+    for (const k of ['hh_p1_2', 'tr_question19_p1_2']) assert.strictEqual(re.exec(k), null);
+  });
+  test(`${f}: GPS, resume and start-up behave the same in every city`, () => {
+    const html = read(f);
+    assert.ok(html.includes('if(hi){tryFix(false);return}'), 'falls back to network location');
+    assert.ok(/visibilitychange',\(\)=>\{if\(!document\.hidden&&authHere\(\)/.test(html), 'sends when the app is shown again');
+    assert.ok(html.includes('showAuth();startGeo();if(authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync();'), 'sends pending records and photos at start-up');
+    assert.ok(html.includes('Math.min(backoff*2,60000)'), 'retries within a minute');
+  });
+}
+
+for (const f of ['sw.js', 'kolkata/sw.js', 'srinagar/sw.js']) {
+  test(`${f}: every offline file exists (one missing file would stop the update)`, () => {
+    const list = eval(/const SHELL = (\[.*?\])/.exec(read(f))[1]);
+    for (const x of list) assert.ok(fs.existsSync(path.join(ROOT, path.dirname(f), x)), x);
+  });
+  test(`${f}: a server error page never replaces the offline form`, async () => {
+    const on = {}, cache = {};
+    let net = async () => ({ ok: true, body: 'FORM', clone() { return this; } });
+    const c = { put: async (q, r) => { cache[q.url] = r; }, addAll: async () => {} };
+    const ctx = { self: { addEventListener: (n, h) => { on[n] = h; }, skipWaiting() {}, clients: {} }, location: { origin: 'http://a' }, URL, fetch: q => net(q), caches: { open: async () => c, match: async q => cache[q.url], keys: async () => [] } };
+    vm.createContext(ctx);
+    vm.runInContext(read(f).replace(/^\uFEFF/, ''), ctx);
+    const get = async () => { let p; on.fetch({ request: { url: 'http://a/x', method: 'GET' }, respondWith: x => { p = x; } }); const r = await p; await new Promise(z => setImmediate(z)); return r.body; };
+    assert.strictEqual(await get(), 'FORM');
+    net = async () => ({ ok: false, body: 'ERROR', clone() { return this; } });
+    assert.strictEqual(await get(), 'FORM', 'the saved form is shown instead of the error');
+    net = async () => { throw new Error('offline'); };
+    assert.strictEqual(await get(), 'FORM');
+  });
+}
+
+test('every write is flushed to the sheet before the lock is released', () => {
+  const s = loadCodeGs(), log = [];
+  s.ctx.SpreadsheetApp.flush = () => log.push('flush');
+  s.ctx.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => log.push('release') }) };
+  s.ctx.photoUrl_ = () => 'https://drive.google.com/x';
+  vm.runInContext('photoUrl_=function(){return "https://drive.google.com/x"}', s.ctx);
+  seed(s.ctx, 'S1', '000000');
+  const post = b => { s.ctx.__b = JSON.stringify(Object.assign({ id: 'S1', pin: '000000', target: 'guwahati' }, b)); return s.parse(vm.runInContext('doPost({postData:{contents:__b}})', s.ctx)); };
+  assert.ok(post({ action: 'headers', sheet: 'New tab', keys: ['_uid'], labels: ['ID'] }).ok);
+  assert.ok(post({ records: [rec(UID1)] }).ok);
+  assert.ok(post({ action: 'photo', sheet: 'OD SP Bus Commuter', _uid: UID1, photo: 'data:image/jpeg;base64,AA' }).ok);
+  assert.deepStrictEqual(log, ['flush', 'release', 'flush', 'release', 'flush', 'release']);
+});
+
+test('read API: column codes are the headers, rows start at row 3, helper tabs are not listed', () => {
+  const s = loadCodeGs({ READ_TOKEN: 't' });
+  s.call(`writeRecords([${JSON.stringify(rec(UID1))},${JSON.stringify(rec(UID2))}], "S1", "guwahati", {_uid:"Unique ID"})`);
+  vm.runInContext('targetSS("guwahati").insertSheet("Dashboard").getRange(1,1,3,1).setValues([["a"],["b"],["c"]])', s.ctx);
+  assert.deepStrictEqual(s.call('listTabs("guwahati")'), [{ name: 'OD SP Bus Commuter', rows: 2 }]);
+  const out = s.call('readRows("guwahati","OD SP Bus Commuter",0,1000)');
+  assert.strictEqual(out.headers[0], '_uid');
+  assert.strictEqual(out.total, 2);
+  assert.deepStrictEqual(out.rows.map(r => r[0]), [UID1, UID2]);
+  assert.deepStrictEqual(s.call('readRows("guwahati","OD SP Bus Commuter",1,1000)').rows.map(r => r[0]), [UID2]);
 });
 
 // ---------- runner ----------

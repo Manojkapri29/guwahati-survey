@@ -6,6 +6,7 @@
 <title>Water Metro OD-SP Survey · Srinagar</title>
 <meta name="theme-color" content="#f2f6ff">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -571,7 +572,7 @@ function localSpec(A){const m=M(A);return [
 {sec:'Section B: Willingness to shift',items:[
  {k:'s2_question22_willing',n:22,t:A=>`Are you willing to consider shifting if a ferry were available between ${A.s1_question18_term_o||'________'} and ${A.s1_question19_term_d||'________'}?`,ty:'radio',o:LIK3,req:1},
  {k:'s2_question22_why',t:'If No / Not sure/ Maybe: why?',ty:'radio',o:["Terminal / ghat too far", "Slow service", "Not frequent / long waiting time", "Too crowded", "Unsafe", "Timing does not suit", "Not clean", "Cannot climb", "Multiple interchanges", "Other"],show:A=>['No','Not sure/ Maybe'].includes(A.s2_question22_willing)},
- {k:'s2_question22_other',t:'If No / Not sure/ Maybe: Other, specify',ty:'text',show:A=>A.s2_question22_why==='Other'}]},
+ {k:'s2_question22_other',t:'If No / Not sure/ Maybe: Other, specify',ty:'text',show:A=>A.s2_question22_why==='Other'&&['No','Not sure/ Maybe'].includes(A.s2_question22_willing)}]},
 {sec:'Section C: What would make you shift?',items:[
  {k:'s2_question23_attract',n:23,t:'What would attract you to shift to the ferry? (choose 1 major factor)',ty:'radio',o:['Lower cost / fare','Reduction in total journey time','Less waiting time','More comfort, convenience and safety','Other','Nothing'],req:1},
  {k:'s2_question23_other',t:'Other, specify',ty:'text',show:A=>A.s2_question23_attract==='Other'},
@@ -604,6 +605,7 @@ let A=ls.get('sri_draft',null)||{};
 /* Interviewer = logged-in surveyor's name; supervisor = saved once at login (gwm_sup). Both are read-only in the form. */
 function authName(){const a=ls.get(AUTH_KEY,null);return a?a.name:''}
 function authFields(){return {interviewer:ls.get('gwm_int','')||'',supervisor:ls.get('gwm_sup','')||''}}
+const newUid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  const a=ls.get(AUTH_KEY,null);const sid=String((a&&a.id)||'NOLOGIN').replace(/[^A-Za-z0-9]/g,'');
  const o={mode:keep.mode||'bus',location:keep.location||'',...authFields()};
@@ -612,8 +614,9 @@ function fresh(keep){const d=new Date(),p=n=>String(n).padStart(2,'0');
  // Never repeats: surveyor ID + date + time to the second + random 4 chars (safe across logout, devices and days).
  const rnd=Math.random().toString(36).slice(2,6).toUpperCase();
  o.resp_id=`${PREFIX}-${sid}-${o.date.replace(/-/g,'').slice(2)}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${rnd}`;
- o._start=d.toISOString();return o}
+ o._uid=newUid();o._start=d.toISOString();return o}
 if(!A.resp_id)A=fresh(ls.get('sri_keep',{}));
+if(!A._uid)A._uid=newUid(); // a draft from before this version gets its ID now, so a second tab sees the same one
 Object.assign(A,authFields()); // a draft saved before login must show the current surveyor and supervisor
 /* Date is always today's: a draft saved on an earlier day gets today's date (answers and resp_id are kept). */
 function setToday(){const d=new Date(),p=n=>String(n).padStart(2,'0');A.date=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;A.day_type=[0,6].includes(d.getDay())?'Weekend':'Weekday'}
@@ -621,6 +624,8 @@ setToday();
 /* If the form stays open past midnight, switch the date to the new day (checked every minute and when the tab is shown again). */
 function dayCheck(){const old=A.date;setToday();if(old===A.date)return;const de=document.querySelector('input[name="date"]');if(de)de.value=A.date;document.querySelectorAll('input[name="day_type"]').forEach(r=>{r.checked=r.value===A.day_type});ls.set('sri_draft',A)}
 setInterval(dayCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)dayCheck()});
+// Pending responses and photos go up as soon as the phone is back on the page (after sleep, app switch or a dropped connection), if logged in.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync()});
 const F=document.getElementById('f');
 
 /* ---- location (GPS) ---- */
@@ -630,15 +635,19 @@ function markStart(){if(!START&&GEO.status==='ok')START={lat:GEO.lat,lng:GEO.lng
 function geoPill(){const g=document.getElementById('geo');if(!g)return;
  g.textContent=GEO.status==='ok'?`GPS ${GEO.lat}, ${GEO.lng} ±${Math.round(GEO.acc)} m`:GEO.status==='wait'?'GPS…':GEO.status==='denied'?'GPS blocked (allow location in phone/browser)':GEO.status==='unavailable'?'GPS signal not found':'GPS off';
  g.classList.toggle('warn',GEO.status!=='ok');geoBanner()}
-function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const fe=document.getElementById('f');if(fe)fe.inert=GEO.status!=='ok';document.body.classList.toggle('gps-locked',GEO.status!=='ok');const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Allow location for this site in your phone or browser settings, then reload the page.':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
+function geoBanner(){const b=document.getElementById('geoBanner');if(!b)return;b.hidden=GEO.status==='ok';const fe=document.getElementById('f');if(fe)fe.inert=GEO.status!=='ok';document.body.classList.toggle('gps-locked',GEO.status!=='ok');const m=document.getElementById('geoMsg');if(m)m.textContent=GEO.status==='denied'?'Location is blocked for this site. Chrome: tap the lock icon in the address bar > Permissions > Location > Allow. Then reload the page. (If you opened this link inside WhatsApp or another app, open it in Chrome instead.)':GEO.status==='unavailable'?'GPS signal not found. Move to an open area and keep GPS on.':'Turn on your phone GPS, then tap Allow.'}
 function startGeo(){if(!('geolocation'in navigator)){GEO.status='off';geoPill();return}
  GEO.status='wait';geoPill();
  const onOk=p=>{GEO={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:p.coords.accuracy,t:new Date().toISOString(),status:'ok'};geoPill()};
  const onErr=e=>{GEO.status=e.code===1?'denied':'unavailable';geoPill()};
  navigator.geolocation.watchPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
  /* keep asking while GPS is off, so the form opens as soon as the phone allows location (no reload needed) */
- setInterval(()=>{if(GEO.status!=='ok')navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:15000})},5000);
- document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();navigator.geolocation.getCurrentPosition(onOk,onErr,{enableHighAccuracy:true,timeout:20000})})}
+ /* Low-end phones: if high accuracy times out, try network location (faster). A denied permission is not retried (the browser will not ask again). */
+ const tryFix=hi=>navigator.geolocation.getCurrentPosition(onOk,e=>{if(e.code===1){onErr(e);return}if(hi){tryFix(false);return}onErr(e)},{enableHighAccuracy:hi,maximumAge:hi?0:60000,timeout:hi?15000:25000});
+ setInterval(()=>{if(GEO.status!=='ok'&&GEO.status!=='denied')tryFix(true)},5000);
+ /* Back from phone Settings or another app: ask again straight away, no reload needed */
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GEO.status!=='ok')tryFix(true)});
+ document.getElementById('geoBtn')?.addEventListener('click',()=>{GEO.status='wait';geoPill();tryFix(true)})}
 
 /* ---- render ---- */
 function opts(it,name,type,list,cur){const sel=type==='checkbox'?String(cur||'').split('; '):[cur];
@@ -730,14 +739,15 @@ function onInput(e){const el=e.target;
  if(el.type==='checkbox'){const it=spec(A).flatMap(s=>s.items).find(i=>i.k===el.name);const all=[...F.querySelectorAll(`input[name="${el.name}"]:checked`)];
   if(it&&all.length>it.max){el.checked=false;return}A[el.name]=all.map(x=>x.value).join('; ')}
  else A[el.name]=el.value;
- if(el.name==='hh_people'){const n=hhMembers(A);if(n!==hhN){hhN=n;render();return}}
+ if(el.name==='hh_people'){const n=hhMembers(A);if(n!==hhN){hhN=n;el.blur();render();return}}
+ if(el.name==='s1_question18_term_o'&&!termsFor(A).includes(A.s1_question19_term_d))delete A.s1_question19_term_d; // Jhelum and Dal terminals are never mixed
  if(el.name==='scr_local'||el.name==='s1_question18_term_o'){render();return}
  if(el.name==='tr_legs'){for(const k of Object.keys(A)){const m=k.match(/^tr_question19_p\d+_(\d+)_/);if(m&&+m[1]>legCount())delete A[k]}}
  if(/^(tr_question16_(ad|ch)|tr_legs|tr_same_plan)$/.test(el.name)){const it=spec(A).flatMap(s=>s.items).find(i=>i.k==='tr_question19');const h=it&&document.getElementById('pl_'+it.k);if(h)h.outerHTML=planHTML(it,it.k)} // local/tourist answer and origin terminal change which questions and options show
  if(el.name==='supervisor')ls.set('gwm_sup',el.value.trim()); // remembered for the next forms and logins
  if(el.name==='interviewer')ls.set('gwm_int',el.value.trim()); // remembered until logout
  if(/_base$/.test(el.name))A[el.name+'_edited']=el.value!=='';
- const lk=el.name.match(/^(sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
+ const lk=el.name.match(/^((?:tr_|hh_s\d+_)?sp_\w+?)_\d$/);if(lk)tidyLadder(lk[1]);
  el.closest('.q')?.classList.remove('bad');
  refresh(); if(e.type==='change')autoNext(el)}
 /* Shrinks a household photo to about 1000 px JPEG so the record stays small; the result is kept in the form and sent with the record. */
@@ -763,7 +773,9 @@ const LABELS=(()=>{const L={},tx=(it,a)=>{try{return typeof it.t==='function'?it
   else if(it.ty==='ladder'){L[it.k+'_base']=base+' - starting value (base)';MULT.forEach((_,i)=>{L[it.k+'_'+(i+1)]=base+' - step '+(i+1)+' answer'});L[it.k+'_accept_mult']=base+' - accepted multiplier';L[it.k+'_accept_value']=base+' - accepted value'}
   keysOf(it).forEach(k=>{if(!(k in L))L[k]=base});
  })));Object.keys(L).forEach(k=>{let m=k.match(/^hh_p(\d)_/),t=k.match(/^tr_question19_p(\d+)_(\d+)_/);if(m)L[k]="Member "+m[1]+" - "+L[k];else if(t)L[k]="Person "+t[1]+", leg "+t[2]+" - "+L[k]}); return L})();
-F.addEventListener('submit',async e=>{e.preventDefault();
+let saving=false; // a second tap on Save while the first is still working does nothing
+F.addEventListener('submit',async e=>{e.preventDefault();if(saving)return;saving=true;try{await saveForm()}finally{saving=false}});
+async function saveForm(){
  if(GEO.status!=='ok'){say('Location is required. Turn on GPS and tap Allow location, then save.');const gb=document.getElementById('geoBanner');if(gb)gb.hidden=false;return}
  if(!ls.get(AUTH_KEY,null)){say('Log in first: enter Surveyor ID and PIN in Records (📋).');return}
  const items=visibleItems();let first=null;
@@ -775,15 +787,20 @@ F.addEventListener('submit',async e=>{e.preventDefault();
  if(tp&&personCount()>1&&!A.tr_same_plan){say("Choose: same plan for everyone, or different for each (below Person 1's plan).");document.querySelector('.same-plan')?.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(A.tr_same_plan==='Same for all')for(let j=2;j<=personCount();j++)for(let i=1;i<=legCount();i++)['from','to','modes','min'].forEach(s=>{A[`tr_question19_p${j}_${i}_${s}`]=A[`tr_question19_p1_${i}_${s}`]??''});
  setToday(); // the date saved is the day of submission, even if the form was opened yesterday
- const rec={_uid:(crypto.randomUUID?crypto.randomUUID():A.resp_id+'-'+Date.now().toString(36)),sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
+ // The ID belongs to the form, so the same form open in two tabs is not saved twice by mistake.
+ // After a day it gets a new one: the server drops a known ID, so an old forgotten tab must never reuse it.
+ if(!A._uid||Date.now()-Date.parse(A._start)>864e5)A._uid=newUid();
+ if(ls.get(RK,[]).some(r=>r.rec._uid===A._uid)){if(!confirm('This form is already saved. Save it again as a NEW survey?')){say('Not saved again. Tap New to start the next survey.');return}const n=fresh({});A._uid=n._uid;A.resp_id=n.resp_id}
+ const rec={_uid:A._uid,sheet:M(A).sheet,mode:M(A).name,start_time:A._start,end_time:new Date().toISOString()};
  const keep=new Set(items.flatMap(keysOf));ALLKEYS.forEach(k=>{if(keep.has(k))rec[k]=A[k]??''});
+ Object.keys(rec).forEach(k=>{const m=/^tr_question19_p(\d+)_(\d+)_/.exec(k);if(m&&(+m[1]>Math.max(1,personCount())||+m[2]>legCount()))rec[k]=''}); // people or legs removed after they were filled; person 1 always stays, even if the group size is blank
  const HPH=rec.hh_photo; if(HPH){try{await PHT.put(rec._uid,HPH);rec.hh_photo='stored'}catch(e){say('Photo could not be stored on this phone. Retake the photo and save again.');return}} // photo lives in IndexedDB, not localStorage
- if(M(A).tourist)rec.stand=A.mode; // stand the tourist was interviewed at: bus / ipt / riverfront
+ if(M(A).tourist&&A.mode!=='tourist')rec.stand=A.mode; // stand the tourist was interviewed at: bus / ipt / riverfront
  rec.tr_same_plan=A.tr_same_plan||'';rec.surveyor_name=ls.get('gwm_person','')||'';rec.start_gps_lat=START?START.lat:'';rec.start_gps_lng=START?START.lng:'';rec.start_gps_map=START?'https://www.google.com/maps?q='+START.lat+','+START.lng:'';START=null;
  rec.gps_lat=GEO.lat;rec.gps_lng=GEO.lng;rec.gps_accuracy_m=GEO.acc;rec.gps_time=GEO.t;rec.gps_status=GEO.status;rec.gps_map=GEO.status==='ok'?`https://www.google.com/maps?q=${GEO.lat},${GEO.lng}`:'';
  const R=ls.get(RK,[]);R.push({rec,synced:false});if(!ls.set(RK,R)){await freeSpace(R);if(!ls.set(RK,R)){R.pop();say('Phone storage is full, so this response was NOT saved. Tap Records and sync the pending ones, then save again.');return}}if(R.length%AUTO_BACKUP_EVERY===0)autoBackup();
  const kp={mode:A.mode,location:A.location};ls.set('sri_keep',kp);
- A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()});
+ A=fresh(kp);render();counts();window.scrollTo({top:0});say(`Saved ${rec.resp_id}. New form ready.`);sync()}
 document.getElementById('bClear').addEventListener('click',()=>{A=fresh(ls.get('sri_keep',{mode:A.mode}));render();window.scrollTo({top:0});say('New blank form ready.')});
 function say(t){const m=document.getElementById('msg');m.textContent=t;m.hidden=false}
 
@@ -795,6 +812,7 @@ function counts(){const R=ls.get(RK,[]),p=R.filter(r=>!r.synced).length;
  ARCH.all().catch(()=>[]).then(a=>{document.getElementById('stat').textContent=(R.length+a.length)+' saved'}); // 100 se purane synced records ARCH (IndexedDB) mein hain, unhe bhi ginte hain
  const pe=document.getElementById('pend');pe.textContent=p+' to sync';pe.classList.toggle('warn',p>0);
  document.getElementById('rl').innerHTML=R.slice().reverse().map(r=>`<div><span>${r.synced?'✔':'•'}</span><span>${esc(r.rec.resp_id)}</span><span style="color:var(--mut)">${esc(r.rec.mode)} · ${esc(r.rec.s1_question1_from)} → ${esc(r.rec.s1_question2_to)}</span></div>`).join('')||'<div>No responses yet</div>'}
+let backMax=50; // archived records re-sent per sync; smaller when the phone is full
 let busy=false,again=false,retryT=0,backoff=5000,busySince=0;
 // Every Apps Script call gets a timeout: a dropped network or slow server must never leave sync stuck.
 const NET_TIMEOUT=150000;
@@ -804,7 +822,7 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy&&Date.now()-busySince<240000){again=true;const s=document.getElementById('sm');s.hidden=false;s.textContent='Already syncing, please wait...';return}busy=true;busySince=Date.now();clearTimeout(retryT);
- const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='';
+ const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='',unread=0;
  for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
   const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
   try{const res=await netFetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:lb,records:part.map(r=>{const c=Object.assign({},r.rec);if('hh_photo' in c)c.hh_photo='';return c})})});
@@ -816,19 +834,22 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  }
  // Household photos: one per request, only after their record is in the sheet. A photo stays on the phone until the server confirms it.
  for(const r of R){if(!r.synced||!r.rec.hh_photo)continue;
-  const ph=(await PHT.get(r.rec._uid))||(/^data:/.test(r.rec.hh_photo)?r.rec.hh_photo:'');if(!ph){delete r.rec.hh_photo;continue}
+  let ph='';try{ph=(await PHT.get(r.rec._uid))||(/^data:/.test(r.rec.hh_photo)?r.rec.hh_photo:'')}catch(e){unread++;why=why||'photo of '+r.rec.resp_id+' could not be read, will retry';continue}
+  if(!ph){delete r.rec.hh_photo;why=why||'a photo is no longer on this phone ('+r.rec.resp_id+')';continue}
   try{const res=await netFetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'photo',id:au.id,pin:au.pin,target:CITY,sheet:r.rec.sheet,_uid:r.rec._uid,photo:ph})});
    const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})();
    if(j.ok){delete r.rec.hh_photo;await PHT.del(r.rec._uid)}else{if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});why=why||j.error}
   }catch(e){if(e.auth){authErr=e.message;break}why=why||e.message;break}
  }
  const pl=R.filter(r=>r.synced&&r.rec.hh_photo).length;
- const had=R.map(r=>r.rec._uid);const rq=await verifySynced(R,url,au);await archiveOld(R);const keep=new Set(R.map(r=>r.rec._uid)),gone=new Set(had.filter(u=>!keep.has(u)));
- const cur=ls.get(RK,[]);ls.set(RK,R.concat(cur.filter(r=>!keep.has(r.rec._uid)&&!gone.has(r.rec._uid)))); // keep records saved while this sync was running
+ const had=R.map(r=>r.rec._uid);const back=[],rq=await verifySynced(R,url,au,back);await archiveOld(R);const keep=new Set(R.map(r=>r.rec._uid)),gone=new Set(had.filter(u=>!keep.has(u)));
+ const during=ls.get(RK,[]).filter(r=>!keep.has(r.rec._uid)&&!gone.has(r.rec._uid)); // keep records saved while this sync was running
+ if(ls.set(RK,R.concat(during))){backMax=50;for(const u of back)await ARCH.del(u)} // leave the archive only after the queue is stored
+ else{backMax=Math.max(1,backMax>>1);why=why||'phone storage is full';ls.set(RK,R.filter(r=>!back.includes(r.rec._uid)).concat(during))}
  busy=false;counts();
  if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
- if(fail||pl||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,300000);else backoff=5000;
+ if(fail||pl>unread||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,60000);else backoff=5000; // weak internet: retry within a minute, not 5 minutes
  sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(pl?` ${pl} photo(s) waiting.`:'')+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
@@ -856,17 +877,21 @@ document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
 document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
-const PHT={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
-async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
-async get(k){try{const db=await this.open();return await new Promise((res)=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}},
+const PHT={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{this.db=q.result;this.db.onclose=()=>{this.db=null};res(this.db)};q.onerror=()=>rej(q.error)})},
+async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(v,k);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})},
+async get(k){try{const db=await this.open();return await new Promise((res,rej)=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){this.db=null;throw e}}, // null = no such photo; an error is thrown so the photo is tried again
 async del(k){try{const db=await this.open();db.transaction('p','readwrite').objectStore('p').delete(k)}catch(e){}}};
-const ARCH={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('rows',{keyPath:'_uid'});q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
-async put(recs){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('rows','readwrite');recs.forEach(r=>tx.objectStore('rows').put(r));tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})},
-async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
-async del(k){try{const db=await this.open();return new Promise((res)=>{const tx=db.transaction('rows','readwrite');tx.objectStore('rows').delete(k);tx.oncomplete=()=>res();tx.onerror=()=>res()})}catch(e){}}};
+/* Guwahati and Kolkata share one archive on a phone (old name, kept so nothing is stranded), so each app reads only its own records.
+   Some Kolkata records carry a GWM- number: a sheet that names a city decides first, then the GPS (Kolkata is near 88 E, Guwahati near 92 E), then the number. */
+const ownRec=r=>{const c=/(Guwahati|Kolkata|Srinagar)$/.exec(r.sheet||'');if(c)return c[1]===CITY_NAME;const g=parseFloat(r.gps_lng);if(g>85&&g<97)return CITY_NAME===(g<90?'Kolkata':'Guwahati');return String(r.resp_id||'').startsWith(PREFIX+'-')};
+const ARCH={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_archive',1);q.onupgradeneeded=()=>q.result.createObjectStore('rows',{keyPath:'_uid'});q.onsuccess=()=>{this.db=q.result;this.db.onclose=()=>{this.db=null};res(this.db)};q.onerror=()=>rej(q.error)})},
+async put(recs){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('rows','readwrite');recs.forEach(r=>tx.objectStore('rows').put(r));tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})},
+async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('rows').objectStore('rows').getAll();q.onsuccess=()=>res(q.result.filter(ownRec));q.onerror=()=>rej(q.error)})},
+async del(k){try{const db=await this.open();return new Promise((res)=>{const tx=db.transaction('rows','readwrite');tx.objectStore('rows').delete(k);tx.oncomplete=tx.onerror=tx.onabort=()=>res()})}catch(e){}}};
 // Synced records older than the newest 100 move to IndexedDB (much bigger limit than localStorage). Only after the sheet accepted them.
 // Asks the server which synced records are NOT in the sheet. Only re-queues on an explicit ok reply; errors change nothing.
-async function verifySynced(R,url,au){try{
+// Archived ones go back a few at a time (backMax) so the phone's storage does not overflow; their ids are added to back.
+async function verifySynced(R,url,au,back){try{
  const by={};R.forEach(r=>{if(r.synced&&r.rec.sheet)(by[r.rec.sheet]=by[r.rec.sheet]||[]).push(r.rec._uid)});
  let arch=[];try{arch=await ARCH.all()}catch(e){}
  arch.forEach(a=>{if(a.sheet)(by[a.sheet]=by[a.sheet]||[]).push(a._uid)});
@@ -880,7 +905,8 @@ async function verifySynced(R,url,au){try{
   }}
  if(!miss.size)return 0;
  R.forEach(r=>{if(miss.has(r.rec._uid))r.synced=false});
- for(const a of arch){if(miss.has(a._uid)){R.push({rec:a,synced:false});await ARCH.del(a._uid)}}
+ const inQ=new Set(R.map(r=>r.rec._uid));
+ for(const a of arch){if(back.length>=backMax)break;if(miss.has(a._uid)&&!inQ.has(a._uid)){R.push({rec:a,synced:false});back.push(a._uid)}}
  return miss.size;
 }catch(e){return 0}}
 // Frees phone storage before giving up on a save: moves old base64 photos to IndexedDB, then archives synced records.
@@ -896,8 +922,9 @@ async function csv(only){const R=[...(await ARCH.all().catch(()=>[])).map(rec=>(
  const cols=['_uid','sheet','mode','start_time','end_time','gps_lat','gps_lng','gps_accuracy_m','gps_time','stand',...ALLKEYS.filter(k=>k!=='hh_photo')];
  const c=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
  return[cols.join(','),...R.map(r=>cols.map(k=>c(r.rec[k])).join(','))].join('\n')}
-document.getElementById('bRec').addEventListener('click',()=>{counts();dlg.showModal()});
-document.getElementById('bClose').addEventListener('click',()=>dlg.close());
+// Older iPhones (iOS before 15.4) have no dialog.showModal(); open it with the open attribute there.
+document.getElementById('bRec').addEventListener('click',()=>{counts();if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','')});
+document.getElementById('bClose').addEventListener('click',()=>{if(dlg.close)dlg.close();else dlg.removeAttribute('open')});
 document.getElementById('bSync').addEventListener('click',()=>{const s=document.getElementById('sm');s.hidden=false;s.textContent='Syncing... please wait.';sync().catch(e=>{busy=false;s.textContent='Sync error: '+(e&&e.message||e)+'. Tap Sync now again.'})});
 const AUTO_BACKUP_EVERY=5; // download a CSV backup after every N saved surveys
 async function autoBackup(){const b=new Blob(['\uFEFF'+await csv()],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}
@@ -912,7 +939,7 @@ window.addEventListener('online',sync);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent='Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart);F.addEventListener('change',markStart);
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
-render();counts();showAuth();startGeo();
+render();counts();showAuth();startGeo();if(authHere()&&ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo))sync();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js');
 }
 </script>

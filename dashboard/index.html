@@ -122,6 +122,7 @@ function parseCSV(text){
     }
   }
   if(cur.length||row.length){ row.push(cur); rows.push(row) }
+  if((rows[1]||[])[0]==='_uid') rows.shift(); // sheet CSV: row 1 = question text, row 2 = column codes
   const head=(rows.shift()||[]).map(h=>h.trim());
   return {head, rows: rows.filter(r=>r.some(v=>v!==''))};
 }
@@ -169,7 +170,7 @@ function bars(entries, max){
 function render(){
   if(!ALL.length) return;
   const surv=new Set(ALL.map(surveyorOf)).size;
-  const today=new Date().toISOString().slice(0,10);
+  const today=new Date(Date.now()+198e5).toISOString().slice(0,10); // India date
   const todayN=ALL.filter(r=>dateOf(r)===today).length;
   const noSurv=ALL.filter(r=>surveyorOf(r)==='—').length;
   document.getElementById('kpis').innerHTML=[

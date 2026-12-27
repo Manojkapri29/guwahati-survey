@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2026-12-26-safegap';
+const CODE_VERSION = '2026-12-28-flush';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -52,11 +52,11 @@ function checkReadToken(t) {
 function listTabs(city) {
   const ss = targetSS(city);
   return ss.getSheets()
-    .map(s => ({ name: s.getName(), rows: Math.max(0, s.getLastRow() - 1) }))
-    .filter(t => t.name !== SURV_TAB && t.name !== 'Sheet1');
+    .filter(s => s.getName() !== SURV_TAB && s.getLastRow() >= 2 && String(s.getRange(2, 1).getValue()) === '_uid') // skips dashboards and helper tabs
+    .map(s => ({ name: s.getName(), rows: s.getLastRow() - 2 }));
 }
 
-// One page of rows. Row 1 = headers; returns total so the dashboard knows when to stop.
+// One page of rows. Row 1 = question text, row 2 = column codes (the headers), row 3 on = responses; returns total so the dashboard knows when to stop.
 function readRows(city, tab, offset, limit) {
   const sh = targetSS(city).getSheetByName(String(tab || ''));
   if (!sh) return { ok: false, error: 'no such tab' };
@@ -64,10 +64,10 @@ function readRows(city, tab, offset, limit) {
   const lastRow = sh.getLastRow();
   const lastCol = sh.getLastColumn();
   if (lastRow < 2 || lastCol < 1) return { ok: true, headers: [], rows: [], total: 0 };
-  const headers = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(String);
-  const total = lastRow - 1;
+  const headers = sh.getRange(2, 1, 1, lastCol).getValues()[0].map(String);
+  const total = lastRow - 2;
   const n = Math.max(0, Math.min(limit, total - offset));
-  const rows = n > 0 ? sh.getRange(2 + offset, 1, n, lastCol).getValues().map(r => r.map(v => (v instanceof Date ? v.toISOString() : String(v)))) : [];
+  const rows = n > 0 ? sh.getRange(3 + offset, 1, n, lastCol).getValues().map(r => r.map(v => (v instanceof Date ? v.toISOString() : String(v)))) : [];
   return { ok: true, headers: headers, rows: rows, total: total };
 }
 
@@ -96,6 +96,7 @@ function doPost(e) {
     if (!lock.tryLock(90000)) return json({ ok: false, error: 'busy, retry' });
     try {
       const out = writeRecords(recs, who.id, who.survey, body.labels || {});
+      SpreadsheetApp.flush(); // finish writing before the next phone gets the lock
       return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
     } finally {
       lock.releaseLock();
@@ -262,6 +263,7 @@ function writeHeaders_(body, who) {
     sh.getRange(1, 1, 1, keys.length).setValues([labels]);
     sh.getRange(2, 1, 1, keys.length).setValues([keys]);
     sh.setFrozenRows(2);
+    SpreadsheetApp.flush();
     return { ok: true, headers: true, written: name, columns: keys.length };
   } finally {
     lock.releaseLock();
@@ -294,6 +296,7 @@ function attachPhoto(body, who) {
     if (idx < 0) return { ok: false, error: 'record not synced yet' };
     const url = photoUrl_(body.photo, uid);
     sh.getRange(idx + 3, iPhoto + 1).setFormula('=HYPERLINK("' + url + '","Open")');
+    SpreadsheetApp.flush();
     return { ok: true, accepted: [uid] };
   } catch (err) {
     return { ok: false, error: 'photo upload failed: ' + String(err).slice(0, 120) };
