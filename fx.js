@@ -27,7 +27,7 @@ main{padding-bottom:84px}
 .top::before{content:"";position:absolute;left:-50%;right:-50%;top:46%;height:170px;transform-origin:50% 0;transform:perspective(170px) rotateX(62deg);opacity:.55;
  background:repeating-linear-gradient(90deg,#35d6e8 0 1px,#0000 1px 44px),repeating-linear-gradient(#35d6e8 0 1px,#0000 1px 26px);animation:flow 5s ease-out}
 .top h1,.top p{position:relative;text-shadow:0 1px 6px #04202c}
-.top h1{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff}
+.top h1{background:none!important;color:#fff!important;-webkit-text-fill-color:#fff;padding-right:58px} /* room for the sun */
 .top p{color:#c9eef5!important}
 /* Sun or moon, placed by the clock; the sky colours follow it */
 .top::after{content:"";position:absolute;right:24px;top:var(--sunY,12px);width:30px;height:30px;border-radius:50%;background:var(--sun,#ffd166);box-shadow:0 0 22px var(--sun,#ffd166)}
@@ -68,6 +68,29 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
 .sheet[open] .trip{animation:trip 1.4s ease-out}
 @keyframes trip{from{stroke-dashoffset:var(--len)}}
 
+/* Boarding pass: a thank-you to turn round and show the respondent */
+#pass{background:#f5a623;color:#10252f;border-color:#a86f16}
+#cheer button{pointer-events:auto;margin-top:12px;width:100%}
+#bpass{max-width:380px;background:#0000;box-shadow:none;border:0;overflow:visible;perspective:1100px}
+#bpass .top2,#bpass .stub{background:#fff;color:#10252f;text-align:center}
+#bpass .top2{border-radius:20px 20px 0 0;overflow:hidden;animation:passIn .6s cubic-bezier(.2,.8,.3,1)}
+#bpass .head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;background:#0a5f7f;color:#fff;font-weight:800;font-size:19px}
+#bpass .river{position:relative;height:74px;background:linear-gradient(#e4f7fc 56%,#1f9fc4 56%);overflow:hidden}
+#bpass .river svg{position:absolute;left:0;top:19px;width:52px;animation:cross 3.2s .5s cubic-bezier(.4,0,.4,1) both}
+#bpass[dir=rtl] .river{transform:scaleX(-1)}
+#bpass .way{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 18px 4px}
+#bpass .way small{display:block;font-size:14px;color:#4b626d}
+#bpass .way b{font-size:20px;line-height:1.2;overflow-wrap:anywhere}
+#bpass .thanks{padding:12px 20px 18px;margin:0;font-size:19px;line-height:1.5}
+#bpass .stub{border-radius:0 0 20px 20px;border-top:3px dashed #9fb8c2;padding:12px 18px 18px;display:grid;gap:12px;transform-origin:50% 0;animation:stub .7s .4s cubic-bezier(.2,.8,.3,1) backwards}
+#bpass .stub small{font-size:14px;color:#4b626d}
+#bpass .langs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#bpass .langs button{min-height:44px;padding:6px 14px;border-radius:22px;border:1.5px solid #0a5f7f;background:#fff;color:#0a5f7f;font:inherit;font-weight:600}
+#bpass .langs [aria-pressed=true]{background:#0a5f7f;color:#fff}
+@keyframes passIn{from{opacity:0;transform:translateY(60px) rotateX(-35deg)}}
+@keyframes stub{from{transform:rotateX(-92deg)}}
+@keyframes cross{from{transform:translateX(12px)}to{transform:translateX(min(300px,calc(100vw - 100px)))}}
+
 /* Too fast: a speedboat races across, and the surveyor decides */
 #fast{background:#fff;color:#10252f;max-width:340px;text-align:center;overflow:hidden}
 #fast .sea{position:relative;height:104px;background:linear-gradient(#04202c,#0a5f7f);overflow:hidden}
@@ -81,7 +104,7 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
 @keyframes wake{from{background-position:240px 0,0 0}}
 
 /* The token: one water metro token per survey, stamped with today's number */
-#cheer{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-content:center;justify-items:center;perspective:700px;animation:cheerOut .35s ease-in 3.8s forwards}
+#cheer{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;place-content:center;justify-items:center;perspective:700px;animation:cheerOut .35s ease-in 4.6s forwards}
 #cheer .tok{position:relative;width:132px;height:132px;transform-style:preserve-3d;transform:rotateX(12deg) rotateY(-14deg);animation:drop 1.15s cubic-bezier(.2,.75,.3,1)}
 #cheer .tok>*{position:absolute;inset:0;border-radius:50%}
 #cheer .edge{background:#8a5a12}
@@ -249,6 +272,47 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
     s.querySelector('p').textContent = `${day.length} surveys today, ${careful} of them careful. ${voyage(careful)}`;
   };
 
+  // Thank-you card for the respondent. It shows only the two terminals, never an address or an answer, is kept nowhere,
+  // and can no longer be opened two minutes after the save, so the next respondent does not see it.
+  const PASS = {
+    as: { name: 'অসমীয়া', head: "ব'ৰ্ডিং পাছ", from: "ক'ৰ পৰা", to: "ক'লৈ", thanks: "সময় দিয়াৰ বাবে ধন্যবাদ। আপোনাৰ উত্তৰে ৱাটাৰ মেট্ৰ'ৰ পৰিকল্পনাত সহায় কৰিব।", note: 'এইখন ধন্যবাদ কাৰ্ড, টিকট নহয়।' },
+    bn: { name: 'বাংলা', head: 'বোর্ডিং পাস', from: 'কোথা থেকে', to: 'কোথায়', thanks: 'সময় দেওয়ার জন্য ধন্যবাদ। আপনার উত্তর ওয়াটার মেট্রোর পরিকল্পনায় সাহায্য করবে।', note: 'এটি ধন্যবাদ কার্ড, টিকিট নয়।' },
+    ur: { name: 'اردو', rtl: 1, head: 'بورڈنگ پاس', from: 'کہاں سے', to: 'کہاں تک', thanks: 'وقت دینے کا شکریہ۔ آپ کے جوابات واٹر میٹرو کی منصوبہ بندی میں مدد کریں گے۔', note: 'یہ شکریہ کارڈ ہے، ٹکٹ نہیں۔' },
+    hi: { name: 'हिन्दी', head: 'बोर्डिंग पास', from: 'कहाँ से', to: 'कहाँ तक', thanks: 'समय देने के लिए धन्यवाद। आपके जवाब वॉटर मेट्रो की योजना बनाने में मदद करेंगे।', note: 'यह धन्यवाद कार्ड है, टिकट नहीं।' },
+    en: { name: 'English', head: 'Boarding pass', from: 'From', to: 'To', thanks: 'Thank you for your time. Your answers will help plan the water metro.', note: 'This is a thank-you card, not a ticket.' },
+  };
+  const LOCAL = /\/kolkata\//.test(location.pathname) ? 'bn' : /\/srinagar\//.test(location.pathname) ? 'ur' : 'as';
+  let passFor = null, passTimer = 0;
+  const dropPass = () => { passFor = null; clearTimeout(passTimer); document.getElementById('pass')?.remove(); document.getElementById('bpass')?.close?.(); };
+  const offerPass = rec => {
+    dropPass();
+    passFor = [rec.s1_question18_term_o || '', rec.s1_question19_term_d || ''];
+    const p = pill('pass');
+    p.textContent = 'Boarding pass';
+    p.addEventListener('click', showPass);
+    passTimer = setTimeout(dropPass, 120000);
+  };
+  const showPass = () => {
+    if (!passFor || document.getElementById('bpass')) return;
+    document.getElementById('cheer')?.remove();
+    const [a, b] = passFor, d = document.createElement('dialog');
+    d.id = 'bpass';
+    d.innerHTML = `<div class="top2"><div class="head"><span></span><i class="radar" style="--c:#ffd166"></i></div><div class="river" aria-hidden="true"><svg viewBox="0 0 46 23"><path d="M2 13h42l-6 9H9z" fill="#0a5f7f"/><path d="M11 6h21l4 7H11z" fill="#fff" stroke="#0a5f7f" stroke-width="1.5"/><path d="M26 1h5v5h-5z" fill="#f5a623"/></svg></div><div class="way"${a && b && a !== b ? '' : ' hidden style="display:none"'}><div><small></small><b></b></div><div><small></small><b></b></div></div><p class="thanks"></p></div><div class="stub"><small></small><div class="langs">${[LOCAL, 'hi', 'en'].map(l => `<button type="button" data-l="${l}">${PASS[l].name}</button>`).join('')}</div><button class="btn pri" type="button">Close</button></div>`;
+    const put = l => {
+      const t = PASS[l], q = s => d.querySelector(s);
+      d.dir = t.rtl ? 'rtl' : 'ltr'; d.lang = l; d.setAttribute('aria-label', t.head);
+      q('.head span').textContent = t.head; q('.thanks').textContent = t.thanks; q('.stub small').textContent = t.note;
+      const w = d.querySelectorAll('.way small'), n = d.querySelectorAll('.way b');
+      w[0].textContent = t.from; w[1].textContent = t.to; n[0].textContent = a; n[1].textContent = b;
+      d.querySelectorAll('[data-l]').forEach(x => x.setAttribute('aria-pressed', x.dataset.l === l));
+    };
+    put(LOCAL);
+    d.addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; if (x.dataset.l) put(x.dataset.l); else if (d.close) d.close(); else d.remove(); });
+    d.addEventListener('close', () => d.remove());
+    document.body.appendChild(d);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  };
+
   // "3 today" pill, always in view. The app calls this whenever its own counts change.
   window.showToday = saved => {
     try {
@@ -287,6 +351,7 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
       day.forEach(r => { kinds[r.rec.mode] = (kinds[r.rec.mode] || 0) + 1; });
       const quick = quickOne(rec), trip = quick ? '' : voyage(day.filter(r => !quickOne(r.rec)).length), big = n % 10 === 0 || trip.startsWith('You');
       document.getElementById('cheer')?.remove();
+      document.getElementById('say')?.remove(); f.classList.remove('talk');
       const c = document.createElement('div');
       c.id = 'cheer';
       c.setAttribute('aria-hidden', 'true'); // the status line announces the save
@@ -296,11 +361,16 @@ button.pill{font:inherit;font-weight:600;min-height:34px;cursor:pointer}
       c.querySelector('p strong').textContent = (quick ? 'Saved' : LINES[n % LINES.length]) + (who ? ', ' + who.slice(0, 28) : '') + (quick ? '.' : '!');
       c.querySelector('p span').textContent = `This is your ${nth(n)} survey today.` + (quick ? ' Take the next one slow and steady for a gold token.' : '');
       if (Object.keys(kinds).length > 1) c.querySelector('p small').textContent = Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(', ');
+      offerPass(rec);
+      const see = document.createElement('button');
+      see.type = 'button'; see.className = 'btn pri'; see.textContent = 'Show boarding pass'; see.tabIndex = -1; // the pill does the same for keyboards
+      see.addEventListener('click', showPass);
+      c.querySelector('p').after(see);
       if (trip) c.querySelector('em').textContent = trip; else c.querySelector('em').remove();
       document.body.appendChild(c);
       window.playForm?.('rise');
       navigator.vibrate?.(60);
-      setTimeout(() => c.remove(), 4200);
+      setTimeout(() => c.remove(), 5000);
     } catch (e) { /* decoration must never disturb a save */ }
   };
   // Both may have run before this file loaded, so ask once more to fill the pills

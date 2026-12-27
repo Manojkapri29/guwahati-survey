@@ -627,6 +627,16 @@ for (const f of APPS) {
   });
 }
 
+test('the boarding pass shows only the two terminals, in full in every language, and says it is no ticket', () => {
+  const src = read('fx.js'), a = src.indexOf('  const PASS = {'), b = src.indexOf('  const LOCAL = ');
+  const P = new Function(src.slice(a, b) + '; return PASS;')();
+  assert.deepStrictEqual(Object.keys(P), ['as', 'bn', 'ur', 'hi', 'en']);
+  for (const l of Object.values(P)) for (const k of ['name', 'head', 'from', 'to', 'thanks', 'note']) assert.ok(l[k]);
+  const code = src.slice(b, src.indexOf('// "3 today" pill'));
+  assert.deepStrictEqual([...new Set(code.match(/rec\.\w+/g))], ['rec.s1_question18_term_o', 'rec.s1_question19_term_d']);
+  assert.ok(!/localStorage|fetch\(/.test(code), 'kept nowhere, sent nowhere');
+});
+
 // ---------- runner ----------
 (async () => {
   let pass = 0, fail = 0;
