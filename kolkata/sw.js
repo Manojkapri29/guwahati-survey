@@ -1,5 +1,5 @@
 // Offline shell for the Kolkata survey. Bump VERSION whenever kolkata/index.html changes.
-const VERSION = 'kol-v22';
+const VERSION = 'kol-v23';
 const SHELL = ['./', 'index.html', '../fx.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
