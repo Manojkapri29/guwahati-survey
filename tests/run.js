@@ -573,7 +573,7 @@ test('the voyage moves one terminal for every three careful surveys, and goes ro
   const src = read('fx.js'), a = src.indexOf('  const STOP = '), b = src.indexOf('  const LINES = [');
   const v = new Function('window', 'FAST', src.slice(a, b) + '; return voyage;')({ STOPS: ['A', 'B'] }, 180000);
   assert.deepStrictEqual([1, 2, 3, 4, 6, 7, 9].map(v), ['Next stop A: 2 careful surveys away.', 'Next stop A: 1 careful survey away.', 'You have reached A!', 'Next stop B: 2 careful surveys away.', 'You have reached B!', 'Next stop A: 2 careful surveys away.', 'You have reached A!']);
-  for (const f of APPS) assert.ok(read(f).includes('window.STOPS=TERM;'), f);
+  for (const f of APPS) assert.ok(/window\.STOPS=TERM(\.map\(shown\))?;/.test(read(f)), f);
 });
 
 // GPS, run for real with a stand-in phone and a clock the test controls.
@@ -711,6 +711,15 @@ for (const f of APPS) {
     assert.ok(h.indexOf("_seq',seq)") > h.indexOf('R.push({rec,synced:false})'), 'a survey that was not stored uses no number');
   });
 }
+
+test('index.html: the IIT terminal is shown as IIT/Amingaon and still saved as IIT', () => {
+  const ctx = {}; vm.createContext(ctx);
+  const shown = vm.runInContext(/^const shown=(.*);\r?$/m.exec(read('index.html'))[1], ctx);
+  assert.strictEqual(shown('IIT'), 'IIT/Amingaon');
+  assert.strictEqual(shown('between IIT and IIT/Amingaon?'), 'between IIT/Amingaon and IIT/Amingaon?');
+  assert.strictEqual(shown('Pandu Port'), 'Pandu Port');
+  assert.ok(form('index.html', { mode: 'bus', scr_local: 'Yes' }).find(i => i.k === 's1_question18_term_o').o.includes('IIT'), 'the value in the sheet does not change');
+});
 
 // ---------- runner ----------
 (async () => {
