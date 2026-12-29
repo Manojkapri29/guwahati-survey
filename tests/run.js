@@ -33,7 +33,8 @@ function newSheet(name) {
     getMaxColumns: () => maxCols,
     insertRowsAfter(after, n) { maxRows += n; },
     insertColumnsAfter(after, n) { maxCols += n; },
-    setFrozenRows() {}, showColumns() {}, hideColumns() {},
+    setFrozenRows() {}, showColumns() {}, hideColumns() {}, showRows() { this.rowsShown = true; },
+    getFilter() { return this.filter || null; },
     getRange(row, col, nr = 1, nc = 1) {
       const cell = (r, c) => (grid[r - 1] && grid[r - 1][c - 1] !== undefined ? grid[r - 1][c - 1] : '');
       const put = (r, c, v) => {
@@ -54,6 +55,9 @@ function newSheet(name) {
         getValue() { return cell(row, col); },
         setFormula(f) { put(row, col, f); },
         setNumberFormat() {},
+        getRow: () => row, getColumn: () => col, getNumRows: () => nr, getNumColumns: () => nc,
+        createFilter() { const sh = this.sheet; if (sh.filter) throw Error('a filter exists'); const range = this; sh.filter = { getRange: () => range, remove() { sh.filter = null; } }; return sh.filter; },
+        sheet: this,
       };
     },
   };
@@ -81,7 +85,7 @@ function loadCodeGs(props = {}) {
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     Utilities: { formatDate: () => '01-01-2026 00:00', newBlob: () => ({}), base64Decode: () => [] },
     ContentService: { createTextOutput: s => ({ text: s, setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
-    DriveApp: {}, ScriptApp: {}, Logger: { log() {} },
+    DriveApp: {}, ScriptApp: {}, Logger: { log() {} }, console: { error() {} },
   };
   vm.createContext(ctx);
   vm.runInContext(read('Code.gs'), ctx);
@@ -719,6 +723,34 @@ test('index.html: the IIT terminal is shown as IIT/Amingaon and still saved as I
   assert.strictEqual(shown('between IIT and IIT/Amingaon?'), 'between IIT/Amingaon and IIT/Amingaon?');
   assert.strictEqual(shown('Pandu Port'), 'Pandu Port');
   assert.ok(form('index.html', { mode: 'bus', scr_local: 'Yes' }).find(i => i.k === 's1_question18_term_o').o.includes('IIT'), 'the value in the sheet does not change');
+});
+
+// ---------- no survey stays hidden ----------
+const postTo = (s, body) => s.call(`JSON.parse(doPost({postData:{contents:${JSON.stringify(JSON.stringify(body))}}}).text)`);
+test('a filter left on a tab is cleared when a survey arrives, over all rows, and never costs a survey', () => {
+  const s = loadCodeGs(); seed(s.ctx, 'T1', '111111');
+  const send = uid => postTo(s, { id: 'T1', pin: '111111', records: [rec(uid)] });
+  assert.strictEqual(send('uid-0000001').ok, true);
+  const tab = n => vm.runInContext(`targetSS("guwahati").getSheetByName("${n}")`, s.ctx), sh = tab('OD SP Bus Commuter');
+  sh.getRange(1, 1, 3, 5).createFilter().hides = true;
+  let out = send('uid-0000002');
+  assert.deepStrictEqual(out.accepted, ['uid-0000002']);
+  assert.strictEqual(out.sheets, undefined, 'nothing internal goes to the phone');
+  assert.ok(sh.filter && !sh.filter.hides, 'buttons stay, nothing is hidden');
+  assert.deepStrictEqual([sh.filter.getRange().getRow(), sh.filter.getRange().getNumRows(), sh.filter.getRange().getNumColumns()], [1, 4, 5], 'covers the new row');
+  sh.getFilter = () => { throw Error('service error'); };
+  assert.deepStrictEqual(send('uid-0000003').accepted, ['uid-0000003']);
+  delete sh.getFilter;
+});
+test('the hourly run shows hidden rows on response tabs and leaves the dashboards alone', () => {
+  const s = loadCodeGs(); seed(s.ctx, 'T1', '111111');
+  postTo(s, { id: 'T1', pin: '111111', records: [rec('uid-0000001')] });
+  const dash = vm.runInContext('targetSS("guwahati").insertSheet("Dashboard")', s.ctx); dash.getRange(1, 1, 3, 2).setValues([['a', 'b'], ['c', 'd'], ['e', 'f']]);
+  dash.getRange(1, 1, 3, 2).createFilter().hides = true;
+  const sh = vm.runInContext('targetSS("guwahati").getSheetByName("OD SP Bus Commuter")', s.ctx); sh.getRange(1, 1, 3, 5).createFilter().hides = true;
+  vm.runInContext('hideUnusedColumns()', s.ctx);
+  assert.ok(sh.rowsShown && !sh.filter.hides);
+  assert.ok(!dash.rowsShown && dash.filter.hides);
 });
 
 // ---------- runner ----------

@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2026-12-28-flush';
+const CODE_VERSION = '2026-12-29-unhide';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -97,6 +97,7 @@ function doPost(e) {
     try {
       const out = writeRecords(recs, who.id, who.survey, body.labels || {});
       SpreadsheetApp.flush(); // finish writing before the next phone gets the lock
+      out.sheets.forEach(resetFilter_); // after the flush, so a filter problem can never cost a survey
       return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
     } finally {
       lock.releaseLock();
@@ -175,6 +176,7 @@ function writeRecords(recs, surveyorId, target, labels) {
     (groups[name] = groups[name] || []).push(r);
   });
   const accepted = [];
+  const sheets = []; // tabs that got new rows
   const lbl = labels || {};
   Object.keys(groups).forEach(name => {
     const list = groups[name];
@@ -218,6 +220,7 @@ function writeRecords(recs, surveyorId, target, labels) {
       accepted.push(String(r._uid));
     });
     if (rows.length) {
+      sheets.push(sh);
       // setValues stores every answer as literal text, so no answer can turn into a formula and show #ERROR!
       const first = nextRow_(sh, rows.length);
       if (sh.getMaxRows() < first + rows.length - 1) sh.insertRowsAfter(sh.getMaxRows(), first + rows.length - 1 - sh.getMaxRows());
@@ -225,7 +228,20 @@ function writeRecords(recs, surveyorId, target, labels) {
       links.forEach(l => sh.getRange(first + l.row, l.col).setFormula('=HYPERLINK("' + l.url + '","Open")'));
     }
   });
-  return { accepted: accepted, rejected: rejected };
+  return { accepted: accepted, rejected: rejected, sheets: sheets };
+}
+
+// A filter left on a response tab hides surveys from everyone, while the dashboard still counts them (29 Dec: 104 of 107 hidden).
+// Clears what the filter hides and keeps its buttons, over all rows. To look at a part only, use Data > Filter views: those are never touched.
+function resetFilter_(sh) {
+  try {
+    const f = sh.getFilter();
+    if (!f) return;
+    const r = f.getRange(), top = r.getRow();
+    f.remove();
+    sh.getRange(top, r.getColumn(), Math.max(sh.getLastRow() - top + 1, r.getNumRows()), r.getNumColumns()).createFilter();
+    SpreadsheetApp.flush();
+  } catch (e) { console.error('resetFilter_ ' + sh.getName() + ': ' + e); }
 }
 
 // First row (from row 3; rows 1-2 are headers) where n records fit without touching another record.
@@ -330,6 +346,10 @@ function hideUnusedColumns() {
       const lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
       if (lastRow < 2 || lastCol < 1) return;
       const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
+      if (codes[0] === '_uid') { // response tabs only: no survey row stays hidden, by a filter or by hand
+        resetFilter_(sh);
+        sh.showRows(1, sh.getMaxRows());
+      }
       const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
       const show = [];
       for (let c = 0; c < lastCol; c++) {
