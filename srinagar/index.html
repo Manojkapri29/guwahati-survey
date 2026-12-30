@@ -154,10 +154,10 @@ dialog::backdrop{background:#0008}
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
 const CONFIG={BATCH:5};
 const RK='sri_records';
-const APP_VERSION='sri-v11'; // same as VERSION in sw.js; saved with every survey, so old and new questions can be told apart
+const APP_VERSION='sri-v12'; // same as VERSION in sw.js; saved with every survey, so old and new questions can be told apart
 const CITY="srinagar", CITY_NAME="Srinagar", PREFIX="SRI";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
-const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "riverfront", "name": "Riverfront", "sheet": "OD SP Riverfront AN Local", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare / cost per day", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"], "screen": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Srinagar", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Srinagar", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
+const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "riverfront", "name": "Activity Node", "sheet": "OD SP Riverfront AN Local", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare / cost per day", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"], "screen": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Srinagar", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Srinagar", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
 const MODE_CODES=["1 Walk", "2 Bicycle", "3 Cycle-rickshaw", "4 E-rickshaw / toto", "5 Auto", "6 Two-wheeler", "7 Private Car / Jeep / Van", "8 Private Taxi / app cab", "9 Shared taxi / Tavera / Sumo", "10 Shared auto / magic", "11 Govt bus", "12 Private / mini bus", "13 Shikara", "14 Other"];
 const TERM_J=["Pantha Chowk", "Batwara", "K P Bagh", "Zero Bridge", "Amira Kadal Bridge", "Maharaj Ganj", "Chhatabal Weir 1", "Chhatabal Weir 2", "Sumbal Bridge", "Hajin Bridge", "Wular Lake"];
 const TERM_D=["Nehru Park", "Zabarwan Park", "Tulip Garden", "Char Chinar", "Vakeel Colony", "Nishat Garden", "Mirza Bagh", "Shalimar Bagh", "Naseem Bagh", "Dargah Hazratbal Shrine"];
@@ -263,7 +263,7 @@ ur:{
 "Accepted at":"قبول کیا گیا","Did not accept at any level":"کسی سطح پر قبول نہیں کیا",
 "Mode":"ذریعہ","Distance (km)":"فاصلہ (km)","Time (min)":"وقت (منٹ)","Wait (min)":"انتظار (منٹ)","Cost (Rs)":"خرچ (روپے)","In the vehicle (min)":"گاڑی میں (منٹ)","Choose up to":"زیادہ سے زیادہ چنیں",
 "From":"سے","To":"تک","Modes used (codes)":"استعمال شدہ ذرائع (کوڈ)","Very bad":"بہت خراب","Bad":"خراب","OK":"ٹھیک","Good":"اچھا","Very good":"بہت اچھا","Yes, the same":"ہاں، اتنا ہی",
-"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Riverfront":"ریور فرنٹ","Household":"گھرانہ",
+"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Activity Node":"ایکٹیویٹی نوڈ","Household":"گھرانہ",
 "1 Walk":"1 پیدل","2 Bicycle":"2 سائیکل","3 Cycle-rickshaw":"3 سائیکل رکشہ","4 E-rickshaw / toto":"4 ای رکشہ / ٹوٹو","5 Auto":"5 آٹو","6 Two-wheeler":"6 دو پہیہ","7 Private Car / Jeep / Van":"7 نجی کار / جیپ / وین","8 Private Taxi / app cab":"8 نجی ٹیکسی / ایپ کیب","9 Shared taxi / Tavera / Sumo":"9 شیئرڈ ٹیکسی / ٹیورا / سومو","10 Shared auto / magic":"10 شیئرڈ آٹو / میجک","11 Govt bus":"11 سرکاری بس","12 Private / mini bus":"12 نجی / منی بس","13 Shikara":"13 شکارا","14 Other":"14 دیگر"
 },
 ks:{
@@ -342,7 +342,7 @@ ks:{
 "Accepted at":"قبول کیہ گیٕو","Did not accept at any level":"کنہِ سطحس اُپرٕ قبول نٕہ کیہ",
 "Mode":"ذریعہ","Distance (km)":"فاصلہ (km)","Time (min)":"وقت (منٹ)","Wait (min)":"انتظار (منٹ)","Cost (Rs)":"خرچ (روپے)","In the vehicle (min)":"گاڑیس میہِ (منٹ)","Choose up to":"زیادٕ سٕے زیادٕ چُنِو",
 "From":"کُتھ سٕے","To":"کُتھ تایِ","Modes used (codes)":"استعمال ذرائع (کوڈ)","Very bad":"بہٕ خراب","Bad":"خراب","OK":"ٹھیک","Good":"اچھ","Very good":"بہٕ اچھ",
-"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Riverfront":"ریور فرنٹ","Household":"گھرانہ",
+"Bus":"بس","IPT / Auto":"آٹو / ٹیکسی","Activity Node":"ایکٹیویٹی نوڈ","Household":"گھرانہ",
 "1 Walk":"1 پیدل","2 Bicycle":"2 سائیکل","3 Cycle-rickshaw":"3 سائیکل رکشہ","4 E-rickshaw / toto":"4 ای رکشہ / ٹوٹو","5 Auto":"5 آٹو","6 Two-wheeler":"6 دۄ پہیٕ","7 Private Car / Jeep / Van":"7 نجی کار / جیپ / وین","8 Private Taxi / app cab":"8 نجی ٹیکسی / ایپ کیب","9 Shared taxi / Tavera / Sumo":"9 شیئرڈ ٹیکسی / ٹیورا / سومو","10 Shared auto / magic":"10 شیئرڈ آٹو / میجک","11 Govt bus":"11 سرکاری بس","12 Private / mini bus":"12 نجی / منی بس","13 Shikara":"13 شکارا","14 Other":"14 دِگر"
 }
 };
