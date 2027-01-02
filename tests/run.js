@@ -361,7 +361,7 @@ function newPhone(quota = Infinity) {
     const q = {};
     setImmediate(() => {
       q.result = {
-        createObjectStore() {},
+        createObjectStore() {}, close() {},
         transaction() {
           if (broken.has(name)) { broken.delete(name); throw new Error('InvalidStateError'); } // a connection the browser closed; reopening works
           const tx = { objectStore: () => ({
@@ -389,6 +389,7 @@ function appOn(phone, f, server) {
     window: {}, localStorage: phone.localStorage, indexedDB: phone.indexedDB, RK, CITY: city, CITY_NAME: cityName, PREFIX: prefix, LABELS: {}, CONFIG: { BATCH: 5 }, DEFAULT_URL: 'x',
     document: { getElementById: id => els[id] || (els[id] = { classList: { toggle() {} } }) }, esc: String, AbortController, clearTimeout, setTimeout: () => 0, console,
     authHere: () => ({ id: 'T-' + prefix, pin: '000000' }), sendHeaders_: async () => {},
+    navigator: { serviceWorker: { ready: Promise.resolve({ sync: { register: async t => { phone.tags = (phone.tags || []).concat(t); } } }) } },
     fetch: async (u, o) => {
       asked.push(JSON.parse(o.body));
       if (!server) throw new Error('offline');
@@ -790,6 +791,58 @@ test('a busy tab opens new answer columns too, and the lock is free before the d
   assert.ok(sh.shown.some(([a, n]) => a <= col && col < a + n));
   assert.strictEqual(log[0], 'free');
 });
+
+// ---------- sync never stops ----------
+for (const f of APPS) {
+  const [city, prefix] = LSKEY[f], bus = n => many(prefix, n);
+  test(`${f}: one bad record does not hold up the surveys behind it`, async () => {
+    const s = liveServer(), p = newPhone(), app = appOn(p, f, s);
+    vm.runInContext('w0=writeRecords;writeRecords=function(r,a,b,c){if(r.some(x=>x.bad))throw Error("cannot write");return w0(r,a,b,c)}', s.ctx);
+    const q = bus(12); q[2].rec.bad = 'x'; app.setQueue(q);
+    await app.sync();
+    assert.strictEqual(idsIn(s, city).length, 11);
+    assert.deepStrictEqual(app.queue().filter(r => !r.synced).map(r => r.rec._uid), [q[2].rec._uid], 'the bad one stays on the phone');
+  });
+  test(`${f}: an unexpected error frees the sync, and the minute timer starts it again`, async () => {
+    const s = liveServer(), p = newPhone(), app = appOn(p, f, s); app.setQueue(bus(2));
+    app.run('v0=verifySynced;verifySynced=async()=>{throw Error("storage")}');
+    await app.sync();
+    assert.strictEqual(app.run('busy'), false);
+    app.run('verifySynced=v0;heartbeat()'); await new Promise(z => setTimeout(z, 60));
+    assert.strictEqual(app.queue().filter(r => !r.synced).length, 0);
+    const n = app.asked.length; app.run('heartbeat()'); await new Promise(z => setTimeout(z, 20));
+    assert.strictEqual(app.asked.length, n, 'nothing waiting, nothing asked');
+    assert.ok(/setInterval\(heartbeat,60000\)/.test(read(f)));
+  });
+  test(`${f}: with the app closed the browser sends the surveys, and the next open doubles nothing`, async () => {
+    const s = liveServer(), p = newPhone(), q = bus(7); q[0].rec.hh_photo = 'data:image/jpeg;base64,AAAA';
+    const off = appOn(p, f, null); off.setQueue(q); await off.sync();
+    await new Promise(z => setTimeout(z, 20));
+    assert.ok(p.tags.includes('send'));
+    const on = {}, sent = [], ctx = { self: { addEventListener: (n, h) => { on[n] = h; }, clients: {} }, caches: {}, location: {}, URL, Request: class {}, indexedDB: p.indexedDB,
+      fetch: async (u, o) => { sent.push(o.body); s.ctx.__b = o.body; const t = vm.runInContext('doPost({postData:{contents:__b}})', s.ctx).text; return { json: async () => JSON.parse(t) }; } };
+    vm.createContext(ctx); vm.runInContext(read(f.replace('index.html', 'sw.js')).replace(/^\uFEFF/, ''), ctx);
+    let done; on.sync({ tag: 'send', waitUntil: x => { done = x; } }); await done;
+    assert.strictEqual(idsIn(s, city).length, 7);
+    assert.ok(!sent.join('').includes('base64,AAAA'), 'the photo waits for the app');
+    const open = appOn(p, f, s); await open.sync();
+    assert.strictEqual(idsIn(s, city).length, 7);
+    assert.strictEqual(open.queue().filter(r => !r.synced).length, 0);
+    assert.strictEqual(p.dbs[city + '_outbox'].now, undefined, 'PIN and answers do not stay in the outbox');
+  });
+  test(`${f}: a phone without a service worker, or with a stuck database, still syncs`, async () => {
+    for (const broken of ['navigator.serviceWorker.ready=new Promise(()=>{})', 'navigator.serviceWorker=undefined', 'OUT.open=()=>new Promise(()=>{});setTimeout=f=>{f();return 0}']) {
+      const s = liveServer(), app = appOn(newPhone(), f, s); app.setQueue(bus(2)); app.run(broken);
+      await app.sync();
+      assert.strictEqual(idsIn(s, city).length, 2, broken);
+    }
+  });
+  test(`${f}: a wrong PIN or a refused record is tried again`, () => {
+    const h = read(f);
+    assert.ok(h.includes('rq||waiting())retryT='));
+    assert.ok(/function heartbeat\(\)\{if\(waiting\(\)&&authHere\(\)/.test(h));
+  });
+}
 
 // ---------- runner ----------
 (async () => {

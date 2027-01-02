@@ -154,7 +154,7 @@ dialog::backdrop{background:#0008}
 /* Surveyors log in (Records dialog) with ID + PIN. Paste the Apps Script /exec URL there too. */
 const CONFIG={BATCH:5};
 const RK='sri_records';
-const APP_VERSION='sri-v12'; // same as VERSION in sw.js; saved with every survey, so old and new questions can be told apart
+const APP_VERSION='sri-v13'; // same as VERSION in sw.js; saved with every survey, so old and new questions can be told apart
 const CITY="srinagar", CITY_NAME="Srinagar", PREFIX="SRI";
 const AUTH_KEY='gwm_auth_'+CITY; // this city's own login (not shared with other cities)
 const MODES=[{"id": "bus", "name": "Bus", "sheet": "OD SP Bus Commuter", "stop": "bus stand", "veh": "Bus", "fare": "Bus fare", "prob": ["Traffic jam", "Parking", "Crowded buses", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "ipt", "name": "IPT / Auto", "sheet": "OD SP IPT Commuter", "stop": "auto / taxi stand", "veh": "Auto / Taxi", "fare": "Auto / Taxi fare", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"]}, {"id": "riverfront", "name": "Activity Node", "sheet": "OD SP Riverfront AN Local", "stop": "mode stand", "veh": "Primary mode", "fare": "Primary mode fare / cost per day", "prob": ["Traffic jam", "Parking", "Crowded auto / taxi", "Long wait", "Cost", "Safety", "Too hot / too cold", "No problem", "Other"], "screen": true}, {"id": "hh", "name": "Household", "sheet": "Household Diary Srinagar", "household": true}, {"id": "tourist", "name": "Tourist", "sheet": "Tourist OD Srinagar", "tourist": true, "stop": "place", "veh": "Tourist", "fare": "Fare", "prob": []}];
@@ -850,20 +850,35 @@ let busy=false,again=false,retryT=0,backoff=5000,busySince=0;
 // Every Apps Script call gets a timeout: a dropped network or slow server must never leave sync stuck.
 const NET_TIMEOUT=150000;
 function netFetch(u,o){const c=new AbortController();const t=setTimeout(()=>c.abort(),NET_TIMEOUT);return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t))}
+/* What still has to go is also kept in IndexedDB, where sw.js can read it: the browser then sends it when internet returns, even if the app is closed.
+   This page stays the truth. It sends again on the next open and the server drops a known _uid, so nothing is doubled. */
+const OUT={open:()=>new Promise((res,rej)=>{const q=indexedDB.open(CITY+'_outbox',1);q.onupgradeneeded=()=>q.result.createObjectStore('o');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}),
+ // Never holds up the sync: gives up after 3 seconds, and does not wait for the service worker.
+ put(v){return Promise.race([this.write(v),new Promise(r=>setTimeout(r,3000))])},
+ async write(v){try{const d=await this.open();await new Promise((res,rej)=>{const t=d.transaction('o','readwrite'),s=t.objectStore('o');v?s.put(v,'now'):s.delete('now');t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error)});d.close?.();
+  if(v)navigator.serviceWorker?.ready.then(r=>r.sync?.register('send')).catch(()=>{})}catch(e){/* an extra: the page itself still syncs */}}};
+const lite=r=>{const c=Object.assign({},r.rec);if('hh_photo' in c)c.hh_photo='';return c};
+const labelsFor=p=>{const lb={};p.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]}));return lb}; // question text for these columns
+const waiting=()=>ls.get(RK,[]).some(r=>!r.synced||r.rec.hh_photo);
+// Runs every minute while the page is open, so no error, wrong PIN or refusal can stop the sync for good.
+function heartbeat(){if(waiting()&&authHere()&&(!busy||Date.now()-busySince>240000))sync()}
+async function sync(){try{await syncRun()}catch(e){busy=false;const sm=document.getElementById('sm');sm.hidden=false;sm.textContent='Sync error: '+(e&&e.message||e)+'. Will retry automatically.'}}
 /* Marks a record synced ONLY when the server lists its _uid in "accepted". Failures retry with backoff. */
-async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm'),au=authHere();
+async function syncRun(){const url=DEFAULT_URL;const sm=document.getElementById('sm'),au=authHere();
  if(!url){sm.hidden=false;sm.textContent='Add the Apps Script URL to send responses to Google Sheets.';return}
  if(!au){sm.hidden=false;sm.textContent='Log in first (ID and PIN in Records).';return}
  if(busy&&Date.now()-busySince<240000){again=true;const s=document.getElementById('sm');s.hidden=false;s.textContent='Already syncing, please wait...';return}busy=true;busySince=Date.now();clearTimeout(retryT);
  const R=ls.get(RK,[]),todo=R.filter(r=>!r.synced);let ok=0,fail=0,authErr='',why='',unread=0;
- for(let i=0;i<todo.length;i+=CONFIG.BATCH){const part=todo.slice(i,i+CONFIG.BATCH);
-  const lb={};part.forEach(r=>Object.keys(r.rec).forEach(k=>{if(LABELS[k])lb[k]=LABELS[k]})); // question text for this batch's columns
-  try{const res=await netFetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:lb,records:part.map(r=>{const c=Object.assign({},r.rec);if('hh_photo' in c)c.hh_photo='';return c})})});
+ if(todo.length)await OUT.put({url,id:au.id,pin:au.pin,target:CITY,labels:labelsFor(todo),records:todo.map(lite)});
+ let one=0; // up to here records go one by one, after the server failed on their batch
+ for(let i=0,n;i<todo.length;i+=n){n=i<one?1:CONFIG.BATCH;const part=todo.slice(i,i+n);
+  try{const res=await netFetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id:au.id,pin:au.pin,target:CITY,labels:labelsFor(part),records:part.map(lite)})});
    const txt=await res.text();if(/too many scripts/i.test(txt))throw new Error('Google busy, retrying');const j=(()=>{try{return JSON.parse(txt)}catch(e){throw new Error('server reply unreadable, please try again')}})(); // Google's per-account limit page is retried like "busy"
-   if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw new Error(j.error||'server')}
+   if(!j.ok){if(/PIN|ID|locked|inactive/.test(j.error||''))throw Object.assign(new Error(j.error),{auth:1});throw Object.assign(new Error(j.error||'server'),{server:!/busy/.test(j.error||'')})}
    const acc=new Set(j.accepted||[]);part.forEach(r=>{if(acc.has(r.rec._uid)){r.synced=true;ok++}});
    (j.rejected||[]).forEach(x=>{why=why||x.reason}); // server says why a record was not saved; it stays queued and retries
-  }catch(e){if(e.auth)authErr=e.message;fail=todo.length-i;break}
+  }catch(e){if(e.server){why=why||e.message;if(part.length>1){one=i+part.length;n=0}else fail++;continue} // one bad record must not hold up the ones behind it
+   if(e.auth)authErr=e.message;why=why||e.message;fail+=todo.length-i;break}
  }
  // Household photos: one per request, only after their record is in the sheet. A photo stays on the phone until the server confirms it.
  for(const r of R){if(!r.synced||!r.rec.hh_photo)continue;
@@ -879,10 +894,11 @@ async function sync(){const url=DEFAULT_URL;const sm=document.getElementById('sm
  const during=ls.get(RK,[]).filter(r=>!keep.has(r.rec._uid)&&!gone.has(r.rec._uid)); // keep records saved while this sync was running
  if(ls.set(RK,R.concat(during))){backMax=50;for(const u of back)await ARCH.del(u)} // leave the archive only after the queue is stored
  else{backMax=Math.max(1,backMax>>1);why=why||'phone storage is full';ls.set(RK,R.filter(r=>!back.includes(r.rec._uid)).concat(during))}
+ if(!ls.get(RK,[]).some(r=>!r.synced))await OUT.put(null); // a waiting photo does not need the copy
  busy=false;counts();
- if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Sync paused: ${authErr}. Contact your supervisor.`;return}
+ if(authErr){again=false;backoff=5000;sm.hidden=false;sm.textContent=`Not sent yet: ${authErr}. Trying again every minute. Contact your supervisor.`;return}
  if(again){again=false;setTimeout(sync,0)}
- if(fail||pl>unread||rq)retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,60000);else backoff=5000; // weak internet: retry within a minute, not 5 minutes
+ if(fail||pl>unread||rq||waiting())retryT=setTimeout(sync,backoff),backoff=Math.min(backoff*2,60000);else backoff=5000; // weak internet: retry within a minute, not 5 minutes
  sm.hidden=false;sm.textContent=(fail?`${ok} confirmed, ${fail} waiting. Will retry automatically.`:`${ok} confirmed by Google Sheets.`)+(pl?` ${pl} photo(s) waiting.`:'')+(why?` Reason: ${why}`:'')}
 /* ---- login: checks ID + PIN on the server, then keeps them on this device ---- */
 /* Gate (full screen) is shown until a surveyor is logged in. Logout shows it again. */
@@ -909,7 +925,7 @@ ls.set('gwm_person',pname);if(A.resp_id)A.resp_id=A.resp_id.replace(/^([A-Z]+)-[
 document.getElementById('bLogin').addEventListener('click',login);
 document.getElementById('gLogin').addEventListener('click',login);
 document.getElementById('gpin').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-document.getElementById('bLogout').addEventListener('click',()=>{localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
+document.getElementById('bLogout').addEventListener('click',()=>{const left=ls.get(RK,[]).filter(r=>!r.synced).length;if(left&&!confirm(left+' survey(s) are not in Google Sheets yet. They wait until somebody logs in here again. Log out?'))return;localStorage.removeItem(AUTH_KEY);localStorage.removeItem('gwm_int');showAuth()});
 const PHT={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{const q=indexedDB.open('sri_photos',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{this.db=q.result;this.db.onclose=()=>{this.db=null};res(this.db)};q.onerror=()=>rej(q.error)})},
 async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(v,k);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>rej(tx.error)})},
 async get(k){try{const db=await this.open();return await new Promise((res,rej)=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(e){this.db=null;throw e}}, // null = no such photo; an error is thrown so the photo is tried again
@@ -968,7 +984,7 @@ function fillTabs(){const s=document.getElementById('selTab');if(s.options.lengt
 fillTabs();
 document.getElementById('bTabCsv').addEventListener('click',async()=>{const s=document.getElementById('sm'),tab=document.getElementById('selTab').value;s.hidden=false;s.textContent='Downloading '+tab+' from server...';try{const pend=ls.get(RK,[]).filter(r=>!r.synced).length;const txt=await csvFromServer(tab);const b=new Blob(['\uFEFF'+txt],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sri_'+tab.replace(/[^A-Za-z0-9]+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();s.textContent='Downloaded '+tab+'. '+(pend?pend+' phone record(s) not synced yet, so not in this file. Sync first.':'All phone records are synced.')}catch(e){s.textContent='Tab CSV error: '+(e&&e.message||e)}});
 document.getElementById('bCopy').addEventListener('click',async()=>{const t=document.getElementById('csvbox');t.value=await csvFor();t.hidden=false;try{await navigator.clipboard.writeText(t.value);document.getElementById('sm').hidden=false;document.getElementById('sm').textContent='CSV copied.'}catch(e){t.select()}});
-window.addEventListener('online',sync);
+window.addEventListener('online',sync);setInterval(heartbeat,60000);
 function updateProgress(){const p=document.getElementById('prog');if(!p)return;const v=visibleItems();const d=v.filter(it=>it.k&&!it.ro&&String(A[it.k]??'').trim()!=='').length;p.textContent=stopTour(A)?'Stopped at screening':'Answered '+d+' / '+v.length}
 F.addEventListener('input',markStart,true);F.addEventListener('change',markStart,true); // capture: before the draft is stored
 F.addEventListener('input',updateProgress);F.addEventListener('change',updateProgress);
