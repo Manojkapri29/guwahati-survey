@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2026-12-29-unhide';
+const CODE_VERSION = '2027-01-02-show';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -97,7 +97,7 @@ function doPost(e) {
     try {
       const out = writeRecords(recs, who.id, who.survey, body.labels || {});
       SpreadsheetApp.flush(); // finish writing before the next phone gets the lock
-      out.sheets.forEach(resetFilter_); // after the flush, so a filter problem can never cost a survey
+      out.sheets.forEach(s => { resetFilter_(s.sh); showAnswered_(s.sh, s.rows, s.links); }); // after the flush, so a display problem can never cost a survey
       return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
     } finally {
       lock.releaseLock();
@@ -220,7 +220,7 @@ function writeRecords(recs, surveyorId, target, labels) {
       accepted.push(String(r._uid));
     });
     if (rows.length) {
-      sheets.push(sh);
+      sheets.push({ sh: sh, rows: rows, links: links });
       // setValues stores every answer as literal text, so no answer can turn into a formula and show #ERROR!
       const first = nextRow_(sh, rows.length);
       if (sh.getMaxRows() < first + rows.length - 1) sh.insertRowsAfter(sh.getMaxRows(), first + rows.length - 1 - sh.getMaxRows());
@@ -229,6 +229,23 @@ function writeRecords(recs, surveyorId, target, labels) {
     }
   });
   return { accepted: accepted, rejected: rejected, sheets: sheets };
+}
+
+// The hourly run hides columns without answers, so on a new tab the first surveys would show only their ID for up to an hour.
+// Opens the columns these new rows have answers in. shortcut: only while a tab is young; on a long one the hourly run is enough and saving stays quick.
+function showAnswered_(sh, rows, links) {
+  try {
+    if (sh.getLastRow() > 200) return;
+    const has = c => rows.some(r => r[c] !== '' && r[c] !== undefined) || links.some(l => l.col === c + 1); // a link is blank in rows
+    for (let c = 0, n = rows[0].length; c < n; c++) {
+      if (!has(c)) continue;
+      let end = c;
+      while (end + 1 < n && has(end + 1)) end++;
+      sh.showColumns(c + 1, end - c + 1);
+      c = end;
+    }
+    SpreadsheetApp.flush();
+  } catch (e) { console.error('showAnswered_ ' + sh.getName() + ': ' + e); }
 }
 
 // A filter left on a response tab hides surveys from everyone, while the dashboard still counts them (29 Dec: 104 of 107 hidden).

@@ -33,7 +33,7 @@ function newSheet(name) {
     getMaxColumns: () => maxCols,
     insertRowsAfter(after, n) { maxRows += n; },
     insertColumnsAfter(after, n) { maxCols += n; },
-    setFrozenRows() {}, showColumns() {}, hideColumns() {}, showRows() { this.rowsShown = true; },
+    setFrozenRows() {}, showColumns(a, n) { this.shown = (this.shown || []).concat([[a, n]]); }, hideColumns() {}, showRows() { this.rowsShown = true; },
     getFilter() { return this.filter || null; },
     getRange(row, col, nr = 1, nc = 1) {
       const cell = (r, c) => (grid[r - 1] && grid[r - 1][c - 1] !== undefined ? grid[r - 1][c - 1] : '');
@@ -528,7 +528,7 @@ test('every write is flushed to the sheet before the lock is released', () => {
   assert.ok(post({ action: 'headers', sheet: 'New tab', keys: ['_uid'], labels: ['ID'] }).ok);
   assert.ok(post({ records: [rec(UID1)] }).ok);
   assert.ok(post({ action: 'photo', sheet: 'OD SP Bus Commuter', _uid: UID1, photo: 'data:image/jpeg;base64,AA' }).ok);
-  assert.deepStrictEqual(log, ['flush', 'release', 'flush', 'release', 'flush', 'release']);
+  assert.deepStrictEqual(log.filter((x, i) => x !== log[i - 1]), ['flush', 'release', 'flush', 'release', 'flush', 'release']);
 });
 
 test('read API: column codes are the headers, rows start at row 3, helper tabs are not listed', () => {
@@ -751,6 +751,18 @@ test('the hourly run shows hidden rows on response tabs and leaves the dashboard
   vm.runInContext('hideUnusedColumns()', s.ctx);
   assert.ok(sh.rowsShown && !sh.filter.hides);
   assert.ok(!dash.rowsShown && dash.filter.hides);
+});
+
+test('the first surveys of a tab open the columns they have answers in, and an error there costs no survey', () => {
+  const s = loadCodeGs(); seed(s.ctx, 'T1', '111111');
+  const send = (uid, extra) => postTo(s, { id: 'T1', pin: '111111', records: [rec(uid, extra)] });
+  send('uid-0000001', { q_a: 'x', q_b: '', q_c: 'z' });
+  const sh = vm.runInContext('targetSS("guwahati").getSheetByName("OD SP Bus Commuter")', s.ctx), head = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0];
+  const open = () => new Set(sh.shown.flatMap(([a, n]) => Array.from({ length: n }, (_, i) => head[a - 1 + i])));
+  assert.ok(open().has('q_a') && open().has('q_c') && open().has('_uid'));
+  assert.ok(!open().has('q_b'), 'a column without an answer stays hidden');
+  sh.showColumns = () => { throw Error('service error'); };
+  assert.deepStrictEqual(send('uid-0000002', { q_b: 'y' }).accepted, ['uid-0000002']);
 });
 
 // ---------- runner ----------
