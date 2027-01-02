@@ -33,7 +33,7 @@ function newSheet(name) {
     getMaxColumns: () => maxCols,
     insertRowsAfter(after, n) { maxRows += n; },
     insertColumnsAfter(after, n) { maxCols += n; },
-    setFrozenRows() {}, showColumns(a, n) { this.shown = (this.shown || []).concat([[a, n]]); }, hideColumns() {}, showRows() { this.rowsShown = true; },
+    setFrozenRows() {}, showColumns(a, n) { this.shown = (this.shown || []).concat([[a, n]]); }, hideColumns(a, n) { this.hid = (this.hid || []).concat([[a, n]]); }, showRows() { this.rowsShown = true; }, isSheetHidden() { return !!this.tabHidden; }, showSheet() { this.tabHidden = false; },
     getFilter() { return this.filter || null; },
     getRange(row, col, nr = 1, nc = 1) {
       const cell = (r, c) => (grid[r - 1] && grid[r - 1][c - 1] !== undefined ? grid[r - 1][c - 1] : '');
@@ -763,6 +763,32 @@ test('the first surveys of a tab open the columns they have answers in, and an e
   assert.ok(!open().has('q_b'), 'a column without an answer stays hidden');
   sh.showColumns = () => { throw Error('service error'); };
   assert.deepStrictEqual(send('uid-0000002', { q_b: 'y' }).accepted, ['uid-0000002']);
+});
+
+test('the hourly run brings back a hidden tab, and a tab without surveys shows all its questions', () => {
+  const s = loadCodeGs(); seed(s.ctx, 'T1', '111111');
+  postTo(s, { id: 'T1', pin: '111111', records: [rec('uid-0000001', { q_a: 'x', q_b: '' })] });
+  const at = n => vm.runInContext(`targetSS("guwahati").getSheetByName("${n}")`, s.ctx), sh = at('OD SP Bus Commuter');
+  sh.tabHidden = true;
+  vm.runInContext('e=targetSS("guwahati").insertSheet("OD SP IPT Commuter");e.getRange(1,1,2,3).setValues([["ID","Q1","Q2"],["_uid","q_1","q_2"]])', s.ctx);
+  vm.runInContext('hideUnusedColumns()', s.ctx);
+  assert.strictEqual(sh.tabHidden, false);
+  const col = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('q_b') + 1;
+  assert.ok(sh.hid.some(([a, n]) => a <= col && col < a + n), 'a column without answers is still hidden where there are surveys');
+  assert.strictEqual(at('OD SP IPT Commuter').hid, undefined);
+});
+test('a busy tab opens new answer columns too, and the lock is free before the display work', () => {
+  const s = loadCodeGs(), log = []; seed(s.ctx, 'T1', '111111');
+  const many = Array.from({ length: 50 }, (_, i) => i);
+  for (let b = 0; b < 5; b++) postTo(s, { id: 'T1', pin: '111111', records: many.map(i => rec(`uid-${b}-${i}-00000`)) });
+  const sh = vm.runInContext('targetSS("guwahati").getSheetByName("OD SP Bus Commuter")', s.ctx);
+  assert.ok(sh.getLastRow() > 200); sh.shown = [];
+  s.ctx.LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => log.push('free') }) };
+  const show = sh.showColumns; sh.showColumns = function (a, n) { log.push('show'); return show.call(this, a, n); };
+  postTo(s, { id: 'T1', pin: '111111', records: [rec('uid-new-000001', { q_new: 'y' })] });
+  const col = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('q_new') + 1;
+  assert.ok(sh.shown.some(([a, n]) => a <= col && col < a + n));
+  assert.strictEqual(log[0], 'free');
 });
 
 // ---------- runner ----------

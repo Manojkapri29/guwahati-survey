@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2027-01-02-show';
+const CODE_VERSION = '2027-01-02-all';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -94,14 +94,16 @@ function doPost(e) {
     // so queued phones wait instead of getting "busy". Apps Script docs: tryLock returns false on timeout.
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(90000)) return json({ ok: false, error: 'busy, retry' });
+    let out;
     try {
-      const out = writeRecords(recs, who.id, who.survey, body.labels || {});
+      out = writeRecords(recs, who.id, who.survey, body.labels || {});
       SpreadsheetApp.flush(); // finish writing before the next phone gets the lock
-      out.sheets.forEach(s => { resetFilter_(s.sh); showAnswered_(s.sh, s.rows, s.links); }); // after the flush, so a display problem can never cost a survey
-      return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
     } finally {
       lock.releaseLock();
     }
+    // The surveys are safe by now, and the next phone does not wait for this.
+    out.sheets.forEach(s => { resetFilter_(s.sh); showAnswered_(s.sh, s.rows, s.links); });
+    return json({ ok: true, accepted: out.accepted, rejected: out.rejected });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
@@ -231,11 +233,10 @@ function writeRecords(recs, surveyorId, target, labels) {
   return { accepted: accepted, rejected: rejected, sheets: sheets };
 }
 
-// The hourly run hides columns without answers, so on a new tab the first surveys would show only their ID for up to an hour.
-// Opens the columns these new rows have answers in. shortcut: only while a tab is young; on a long one the hourly run is enough and saving stays quick.
+// The hourly run hides columns without answers, so an answer in such a column would stay hidden for up to an hour.
+// Opens the columns these new rows have answers in.
 function showAnswered_(sh, rows, links) {
   try {
-    if (sh.getLastRow() > 200) return;
     const has = c => rows.some(r => r[c] !== '' && r[c] !== undefined) || links.some(l => l.col === c + 1); // a link is blank in rows
     for (let c = 0, n = rows[0].length; c < n; c++) {
       if (!has(c)) continue;
@@ -364,6 +365,7 @@ function hideUnusedColumns() {
       if (lastRow < 2 || lastCol < 1) return;
       const codes = sh.getRange(2, 1, 1, lastCol).getValues()[0];
       if (codes[0] === '_uid') { // response tabs only: no survey row stays hidden, by a filter or by hand
+        if (sh.isSheetHidden()) sh.showSheet();
         resetFilter_(sh);
         sh.showRows(1, sh.getMaxRows());
       }
@@ -372,7 +374,7 @@ function hideUnusedColumns() {
       for (let c = 0; c < lastCol; c++) {
         const keep = KEEP_VISIBLE.indexOf(String(codes[c])) >= 0;
         const answered = data.some(r => String(r[c]).trim() !== '');
-        show.push(keep || answered);
+        show.push(keep || answered || (!data.length && String(codes[c]) !== '')); // a tab without surveys shows all its questions
       }
       // One API call per run of equal state (not per column). Re-hiding a hidden column is harmless.
       let start = 0;
