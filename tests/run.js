@@ -19,7 +19,7 @@ function newSheet(name) {
   let maxRows = 1000, maxCols = 26;
   const isBlank = v => v === '' || v === null || v === undefined;
   return {
-    getName: () => name,
+    getName() { return this.title || name; }, getSheetId() { return this.gid; },
     getLastRow() {
       for (let r = grid.length - 1; r >= 0; r--) if (grid[r] && grid[r].some(v => !isBlank(v))) return r + 1;
       return 0;
@@ -843,6 +843,25 @@ for (const f of APPS) {
     assert.ok(/function heartbeat\(\)\{if\(waiting\(\)&&authHere\(\)/.test(h));
   });
 }
+
+test('a renamed tab keeps getting its surveys, and no second tab appears', () => {
+  const s = loadCodeGs(); seed(s.ctx, 'S1', '111111', 'srinagar');
+  const N = 'OD SP Riverfront AN Local', send = b => postTo(s, Object.assign({ id: 'S1', pin: '111111', target: 'srinagar' }, b));
+  send({ records: [rec('uid-0000001', { sheet: N })] });
+  const ss = vm.runInContext('targetSS("srinagar")', s.ctx), sh = ss.getSheetByName(N); sh.gid = 1920751352;
+  const byName = ss.getSheetByName; ss.getSheetByName = n => (n === N ? null : byName(n)); ss.insertSheet = () => { throw Error('a second tab'); }; // renamed in Google Sheets
+  assert.deepStrictEqual(send({ records: [rec('uid-0000002', { sheet: N })] }).accepted, ['uid-0000002']);
+  assert.strictEqual(sh.getLastRow(), 4);
+  assert.deepStrictEqual(send({ action: 'verify', sheet: N, uids: ['uid-0000001', 'uid-0000002'] }).missing, [], 'phones do not send old surveys again');
+});
+test('every tab the apps write to is known by its id', () => {
+  for (const f of APPS) {
+    const h = read(f), city = LSKEY[f][0], ids = vm.runInContext('TAB_IDS', loadCodeGs().ctx)[city];
+    const names = new Set([...h.matchAll(/"?sheet"?: ?["']((?:OD SP|Tourist|Household)[^"']*)["']/g), ...h.matchAll(/'((?:Tourist|Household Diary) [^']*(?:Guwahati|Kolkata|Srinagar))'/g)].map(m => m[1]));
+    assert.ok(names.size >= 5);
+    names.forEach(n => assert.ok(ids[n], f + ': ' + n));
+  }
+});
 
 // ---------- runner ----------
 (async () => {

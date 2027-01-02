@@ -6,7 +6,7 @@
 // Surveyors need NO Google account: the script writes to the sheet as you (Execute as: Me).
 
 // Bump this on every deploy. The health check (open /exec) shows it, so you can see which version is live.
-const CODE_VERSION = '2027-01-02-all';
+const CODE_VERSION = '2027-01-02-tabid';
 const UID_RE = /^[A-Za-z0-9-]{8,80}$/; // accepted record id (crypto.randomUUID or fallback)
 const MAX_BATCH = 50;                  // phone sends 20 per request
 const SURV_TAB = 'Surveyors';          // columns: id | pin | name | active (yes/no) | fails | survey (guwahati/kolkata/srinagar)
@@ -19,6 +19,25 @@ const TARGET_SHEETS = {
   kolkata: '1jBqOrjchaCrHJe34EmXnncyUWVJEBguoVDesMnZywBQ',  // Kolkata OD-SP Responses
   srinagar: '1FtLHhirflbG2zFpwuuxxXFzw5dYRk3rKg6lXrHxrDgg'  // Srinagar OD-SP Responses
 };
+// Each survey tab by its permanent id. A tab can be renamed in Google Sheets: phones go on using the name on the left.
+// (2 Jan: a renamed tab made the server start a second one, and phones sent their old surveys again into it.)
+const TAB_IDS = {
+  guwahati: { 'Household Diary Guwahati': 981034548, 'Tourist OD Guwahati': 1123071747, 'OD SP Ferry Commuter': 1059794989, 'OD SP Bus Commuter': 1586228829,
+    'OD SP Metro Commuter': 1084043710, 'OD SP Rail Commuter': 1727334508, 'OD SP IPT Commuter': 1941767590, 'OD SP Ghat_AN': 2064708342,
+    'Tourist Bus Guwahati': 281710013, 'Tourist IPT Guwahati': 86327958, 'Tourist Ferry Guwahati': 1033508468, 'Tourist Ghat Guwahati': 705863681,
+    'Tourist Metro Guwahati': 1180882451, 'Tourist Rail Guwahati': 1675059465 },
+  kolkata: { 'Household Diary Kolkata': 469620982, 'Tourist OD Kolkata': 830632431, 'OD SP Ferry Commuter': 1569350450, 'OD SP Bus Commuter': 878483536,
+    'OD SP Metro Commuter': 598299222, 'OD SP Rail Commuter': 90204708, 'OD SP IPT Commuter': 60702700, 'OD SP Ghat': 1275698228,
+    'Tourist Bus Kolkata': 2118533915, 'Tourist IPT Kolkata': 61742168, 'Tourist Ferry Kolkata': 519095478, 'Tourist Ghat Kolkata': 1113465535,
+    'Tourist Metro Kolkata': 429195750, 'Tourist Rail Kolkata': 546133241 },
+  srinagar: { 'Household Diary Srinagar': 539585936, 'Tourist OD Srinagar': 1400302352, 'OD SP Riverfront AN Local': 1920751352, 'OD SP Bus Commuter': 1567154885,
+    'OD SP IPT Commuter': 204050700, 'Tourist Bus Srinagar': 895259148, 'Tourist IPT Srinagar': 1198801659, 'Tourist Riverfront Srinagar': 672009425 },
+};
+// The tab for a name the app sends: by id, then by name (a deleted tab, or one not listed above).
+function tab_(survey, name) {
+  const ss = targetSS(survey), id = (TAB_IDS[survey || 'guwahati'] || {})[name];
+  return (id !== undefined && ss.getSheets().find(s => s.getSheetId() === id)) || ss.getSheetByName(name);
+}
 function targetSS(survey) {
   const id = TARGET_SHEETS[survey || 'guwahati'];
   if (!id) throw new Error('unknown survey: ' + survey);
@@ -133,7 +152,7 @@ function checkLogin(id, pin) {
 function exportTab_(body, who) {
   const name = String(body.sheet || '');
   if (!name || name === SURV_TAB || name === 'Sheet1' || name === 'Viewer') return { ok: false, error: 'not allowed' };
-  const sh = targetSS(who.survey).getSheetByName(name);
+  const sh = tab_(who.survey, name);
   if (!sh || sh.getLastRow() < 1 || sh.getLastColumn() < 1) return { ok: false, error: 'no such tab' };
   // getDisplayValues = the text the sheet shows (dates, HYPERLINK "Open", numbers as typed).
   const vals = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getDisplayValues();
@@ -182,7 +201,7 @@ function writeRecords(recs, surveyorId, target, labels) {
   const lbl = labels || {};
   Object.keys(groups).forEach(name => {
     const list = groups[name];
-    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    const sh = tab_(target, name) || ss.insertSheet(name);
     // Layout: row 1 = question text for every column, row 2 = column codes (keys), row 3 onward = responses.
     // Column A is always _uid. A key the sheet does not have yet is added as a new column at the end.
     const headers = sh.getLastRow() >= 2 ? sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String) : [];
@@ -289,7 +308,7 @@ function writeHeaders_(body, who) {
   if (!lock.tryLock(90000)) return { ok: false, error: 'busy, retry' };
   try {
     const ss = targetSS(who.survey);
-    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    const sh = tab_(who.survey, name) || ss.insertSheet(name);
     if (sh.getLastRow() >= 2 && sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].some(v => String(v).trim() !== '')) {
       return { ok: true, headers: true, skipped: name };
     }
@@ -315,7 +334,7 @@ function attachPhoto(body, who) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(90000)) return { ok: false, error: 'busy, retry' };
   try {
-    const sh = targetSS(who.survey).getSheetByName(name);
+    const sh = tab_(who.survey, name);
     if (!sh || sh.getLastRow() < 3) return { ok: false, error: 'record not synced yet' };
     const headers = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
     let iPhoto = headers.indexOf('hh_photo');
@@ -402,7 +421,7 @@ function verifyUids_(body, who) {
   const name = String(body.sheet || '').replace(/[\[\]*?\/\\:]/g, ' ').slice(0, 99);
   if (!name || name === SURV_TAB) return { ok: false, error: 'not allowed' };
   const want = (body.uids || []).map(String).filter(u => UID_RE.test(u)).slice(0, 300);
-  const sh = targetSS(who.survey).getSheetByName(name);
+  const sh = tab_(who.survey, name);
   if (!sh || sh.getLastRow() < 3) return { ok: true, missing: want };
   const have = new Set(sh.getRange(3, 1, sh.getLastRow() - 2, 1).getValues().map(r => String(r[0])));
   return { ok: true, missing: want.filter(u => !have.has(u)) };
