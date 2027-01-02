@@ -770,7 +770,7 @@ test('the hourly run brings back a hidden tab, and a tab without surveys shows a
   postTo(s, { id: 'T1', pin: '111111', records: [rec('uid-0000001', { q_a: 'x', q_b: '' })] });
   const at = n => vm.runInContext(`targetSS("guwahati").getSheetByName("${n}")`, s.ctx), sh = at('OD SP Bus Commuter');
   sh.tabHidden = true;
-  vm.runInContext('e=targetSS("guwahati").insertSheet("OD SP IPT Commuter");e.getRange(1,1,2,3).setValues([["ID","Q1","Q2"],["_uid","q_1","q_2"]])', s.ctx);
+  vm.runInContext('e=targetSS("guwahati").insertSheet("OD SP IPT Commuter");e.getRange(1,1,2,3).setValues([["ID","Q1","Q2"],["_uid","q_1","q_2"]]);e.getLastRow=()=>1000', s.ctx); // formula cells below the headers
   vm.runInContext('hideUnusedColumns()', s.ctx);
   assert.strictEqual(sh.tabHidden, false);
   const col = sh.getRange(2, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('q_b') + 1;

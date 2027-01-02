@@ -370,11 +370,13 @@ function hideUnusedColumns() {
         sh.showRows(1, sh.getMaxRows());
       }
       const data = lastRow > 2 ? sh.getRange(3, 1, lastRow - 2, lastCol).getValues() : [];
+      // By _uid, not by row count: formula cells that show nothing still count as rows.
+      const noSurvey = codes[0] === '_uid' && !data.some(r => String(r[0]).trim() !== '');
       const show = [];
       for (let c = 0; c < lastCol; c++) {
         const keep = KEEP_VISIBLE.indexOf(String(codes[c])) >= 0;
         const answered = data.some(r => String(r[c]).trim() !== '');
-        show.push(keep || answered || (!data.length && String(codes[c]) !== '')); // a tab without surveys shows all its questions
+        show.push(keep || answered || (noSurvey && String(codes[c]) !== '')); // a tab without surveys shows all its questions
       }
       // One API call per run of equal state (not per column). Re-hiding a hidden column is harmless.
       let start = 0;
